@@ -38,8 +38,10 @@ import '../../domain/utils/purchase_product_custom_fields.dart';
 import '../../domain/utils/purchase_cart_line.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import '../../../billing/domain/utils/medical_storage_location.dart';
+import '../../../billing/domain/utils/pharmacy_stock_policy.dart';
 import 'purchase_settings_page.dart';
 import 'invoice_scanner_page.dart';
+import '../widgets/drug_schedule_field.dart';
 import '../widgets/purchase_company_pick_sheet.dart';
 import '../widgets/purchase_unit_pick_sheet.dart';
 import '../widgets/quick_add_party_sheet.dart';
@@ -53,6 +55,7 @@ import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:uuid/uuid.dart';
 import '../widgets/unit_chain_fields.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class PurchasePage extends StatefulWidget {
   final bool isEmbedded;
@@ -216,6 +219,12 @@ class _PurchasePageState extends State<PurchasePage>
   /// Medical shops: compartment / rack where the medicine is stored.
   final _storageLocationController = TextEditingController();
 
+  /// Medical shops also choose the drug schedule of the medicine.
+  bool _isPharmacy = false;
+
+  /// Chosen here for one product; null while nothing was changed.
+  ({String productId, String? schedule})? _drugScheduleChoice;
+
   bool _isLoading = false;
   List<Product> _products = [];
   List<Product> _filteredProducts = [];
@@ -311,8 +320,9 @@ class _PurchasePageState extends State<PurchasePage>
   Future<void> _loadPharmacyFlag() async {
     try {
       // Touch shop details so tenant prefs are warm; compartment is for all shops.
-      await ShopRepository().getShopDetails();
+      final shop = await ShopRepository().getShopDetails();
       if (!mounted) return;
+      setState(() => _isPharmacy = shop.isPharmacy);
       // Re-seed if the user already picked a product before shop load finished.
       if (_selectedProduct != null) {
         setState(() => _seedStorageLocationFromProduct(_selectedProduct));
@@ -326,6 +336,42 @@ class _PurchasePageState extends State<PurchasePage>
     _storageLocationController.text = MedicalStorageLocation.seedForPurchase(
       productStorageLocation: product?.storageLocation,
     );
+  }
+
+  String? _drugScheduleOf(Product product) {
+    final choice = _drugScheduleChoice;
+    return choice != null && choice.productId == product.id
+        ? choice.schedule
+        : product.drugSchedule;
+  }
+
+  /// The schedule belongs to the medicine, not to this purchase, so it is
+  /// saved on the product, and only when it was changed here.
+  Future<void> _saveDrugSchedule(Product product) async {
+    final choice = _drugScheduleChoice;
+    if (!_isPharmacy || choice == null || choice.productId != product.id) {
+      return;
+    }
+    final schedule = choice.schedule;
+    try {
+      final controller = ProductOfflineController.instance;
+      final localId = parseLocalProductId(product.id);
+      final saved = localId != null
+          ? await controller.getProductById(localId)
+          : await controller.getProductByServerId(product.id);
+      if (saved == null ||
+          PharmacyStockPolicy.normalizeSchedule(saved.drugSchedule) ==
+              schedule) {
+        return;
+      }
+      await controller.updateProduct(
+        id: saved.id,
+        drugSchedule: schedule,
+        updateDrugSchedule: true,
+      );
+    } catch (e) {
+      debugPrint('[Purchase] Drug schedule not saved: $e');
+    }
   }
 
   void _onScroll() {
@@ -461,6 +507,7 @@ class _PurchasePageState extends State<PurchasePage>
     // (and stamped onto the product by processPurchase) — not during add.
     Map<String, dynamic>? sheetSelectedCompany;
     Map<String, dynamic>? sheetSelectedSupplier;
+    String? drugSchedule;
 
     // Custom fields controllers and values
     final customColumns = ProductSettingsService.instance.activeCustomColumns;
@@ -522,6 +569,7 @@ class _PurchasePageState extends State<PurchasePage>
                       customColumns,
                       customTextControllers,
                       customFieldValues,
+                      drugSchedule,
                     ),
             ),
             body: Column(
@@ -602,6 +650,15 @@ class _PurchasePageState extends State<PurchasePage>
                             );
                           }
                         },
+                      ),
+                    ],
+                    if (_isPharmacy) ...[
+                      const SizedBox(height: 14),
+                      DrugScheduleField(
+                        value: drugSchedule,
+                        localizations: _localizations,
+                        onChanged: (value) =>
+                            setSheetState(() => drugSchedule = value),
                       ),
                     ],
                     // Custom fields sit as normal inputs — no "CUSTOM FIELDS" label.
@@ -811,6 +868,7 @@ class _PurchasePageState extends State<PurchasePage>
     List<CustomColumn> customColumns,
     Map<String, TextEditingController> customTextControllers,
     Map<String, dynamic> customFieldValues,
+    String? drugSchedule,
   ) async {
     try {
       final textValues = <String, String>{
@@ -840,6 +898,7 @@ class _PurchasePageState extends State<PurchasePage>
         cgstPercent: 0.0,
         sgstPercent: 0.0,
         hsnCode: null,
+        drugSchedule: drugSchedule,
         customFieldsJson: customFieldsJson,
       );
 
@@ -1120,7 +1179,7 @@ class _PurchasePageState extends State<PurchasePage>
   Future<Map<String, dynamic>?> _showInlineSupplierPicker(
     BuildContext parentContext,
   ) async {
-    return await showDialog<Map<String, dynamic>>(
+    return await showAppDialog<Map<String, dynamic>>(
       context: parentContext,
       builder: (context) {
         var filtered = _suppliers.toList();
@@ -3101,6 +3160,7 @@ class _PurchasePageState extends State<PurchasePage>
         defaultSalesUnit: _chainSalesUnit(purchasePackUnit, stockUnit),
         purchaseLink: unitLink,
       );
+      unawaited(_saveDrugSchedule(product));
       if (mounted) Navigator.of(context).pop(line);
       return;
     }
@@ -3143,6 +3203,7 @@ class _PurchasePageState extends State<PurchasePage>
         );
       }
 
+      await _saveDrugSchedule(product);
       debugPrint(
         '[DEBUG] Purchase fully processed: PurchaseEntity + PurchaseBatch + StockLedger + Product stock updated',
       );
@@ -3262,6 +3323,7 @@ class _PurchasePageState extends State<PurchasePage>
           _expiryDateController.clear();
           _batchNumberController.clear();
           _storageLocationController.clear();
+          _drugScheduleChoice = null;
           _clearSplitUnits();
           _buyAsPack = false;
           _purchasePackUnit = null;
@@ -3826,6 +3888,19 @@ class _PurchasePageState extends State<PurchasePage>
             icon: Icons.grid_view_rounded,
           ),
           const SizedBox(height: 14),
+          if (_isPharmacy && _selectedProduct != null) ...[
+            DrugScheduleField(
+              value: _drugScheduleOf(_selectedProduct!),
+              localizations: _localizations,
+              onChanged: (value) => setState(
+                () => _drugScheduleChoice = (
+                  productId: _selectedProduct!.id,
+                  schedule: value,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           if (_splitUnitsOn) ..._buildSplitUnitFields(),
           if (!_hasBoughtUnit) ...[
             _buildTextField(

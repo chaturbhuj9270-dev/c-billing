@@ -55,6 +55,7 @@ import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Lets the dashboard download button trigger the visible purchase report.
 class PurchaseScreenActions {
@@ -1688,7 +1689,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   Future<Map<String, dynamic>?> _showSupplierPickerDialog(
     BuildContext parentContext,
   ) async {
-    return await showDialog<Map<String, dynamic>>(
+    return await showAppDialog<Map<String, dynamic>>(
       context: parentContext,
       builder: (context) {
         var filtered = _suppliers.toList();
@@ -1814,7 +1815,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
   // Confirm and delete a purchase batch
   void _confirmDeletePurchase(PurchaseBatchEntity purchase) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/services/local_database.dart';
@@ -547,19 +548,15 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     int skipped = 0;
     int updated = 0;
 
-    await _db.transaction(() async {
-      // One table read for the whole import (see ImportIndex).
-      final index = ImportIndex<PurchaseBatchEntity>(
-        serverBatches.isEmpty ? const [] : await _db.loadBatches(),
-        idOf: (b) => b.id,
-        keysOf: (b) => [b.serverId, _businessKey(b)],
-      );
-      Future<void> save(PurchaseBatchEntity batch) async {
-        await _db.saveBatch(batch);
-        index.put(batch);
-      }
+    late final ImportIndex<PurchaseBatchEntity> index;
+    Future<void> save(PurchaseBatchEntity batch) async {
+      await _db.saveBatch(batch);
+      index.put(batch);
+    }
 
-      for (final data in serverBatches) {
+    await LocalImport.rows(
+      serverBatches,
+      (data, later) async {
         final entity = PurchaseBatchEntity.fromServer(data);
 
         // 1. Check if batch already exists by serverId
@@ -574,13 +571,19 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
           entity,
         );
 
+        if (later && existing != null) {
+          // The shop may have changed or deleted it since the import began.
+          existing = await _db.loadBatchById(existing.id);
+          if (existing == null) return;
+        }
+
         if (existing != null) {
           // Never overwrite a batch with pending local changes (e.g. stock
           // consumed by a bill on this device that is not pushed yet).
           if (existing.serverId != null &&
               existing.syncStatus != BatchSyncStatus.synced) {
             skipped++;
-            continue;
+            return;
           }
           // Update existing if server version is newer
           if (entity.updatedAt.isAfter(existing.updatedAt) ||
@@ -607,8 +610,17 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
           await save(entity);
           imported++;
         }
-      }
-    });
+      },
+      db: _db,
+      prepare: () async {
+        // One table read for the whole import (see ImportIndex).
+        index = ImportIndex<PurchaseBatchEntity>(
+          serverBatches.isEmpty ? const [] : await _db.loadBatches(),
+          idOf: (b) => b.id,
+          keysOf: (b) => [b.serverId, _businessKey(b)],
+        );
+      },
+    );
 
     debugPrint(
       '[BatchOffline] Import complete: $imported new, $updated updated, $skipped skipped (total ${serverBatches.length})',

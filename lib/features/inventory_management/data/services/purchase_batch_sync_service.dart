@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_signal_service.dart';
@@ -66,7 +67,7 @@ class PurchaseBatchSyncService extends ChangeNotifier {
   bool _isSyncing = false;
 
   // Mutex to prevent concurrent full sync operations
-  bool _isFullSyncing = false;
+  Future<PurchaseBatchSyncResult>? _fullSync;
 
   PurchaseBatchSyncService._({
     PurchaseBatchOfflineController? offlineController,
@@ -145,7 +146,7 @@ class PurchaseBatchSyncService extends ChangeNotifier {
     _lastSyncTime = null;
     _lastError = null;
     _isSyncing = false;
-    _isFullSyncing = false;
+    _fullSync = null;
     _status = PurchaseBatchSyncServiceStatus.idle;
   }
 
@@ -409,19 +410,18 @@ class PurchaseBatchSyncService extends ChangeNotifier {
   }
 
   // Force a full sync (re-download all from server)
+  // Callers during a running full sync share it.
   Future<PurchaseBatchSyncResult> forceFullSync() async {
-    // Prevent concurrent full syncs
-    if (_isFullSyncing) {
-      debugPrint(
-        '[PurchaseBatchSync] Full sync already in progress, skipping...',
-      );
-      return PurchaseBatchSyncResult(
-        success: false,
-        errorMessage: 'Full sync already in progress',
-        duration: Duration.zero,
-      );
+    final sync = _fullSync ??= _runFullSync();
+    try {
+      return await sync;
+    } finally {
+      // Not when another account signed in meanwhile and started its own.
+      if (identical(_fullSync, sync)) _fullSync = null;
     }
+  }
 
+  Future<PurchaseBatchSyncResult> _runFullSync() async {
     if (!_apiService.isAuthenticated) {
       return PurchaseBatchSyncResult(
         success: false,
@@ -430,15 +430,17 @@ class PurchaseBatchSyncService extends ChangeNotifier {
       );
     }
 
-    _isFullSyncing = true;
-
     try {
-      // First upload any local changes
-      await syncNow();
-
-      // Then download all from server
-      final serverBatches = await _apiService.getBatches();
-      await _offlineController.importFromServer(serverBatches);
+      // Upload local changes. Without a cursor (first sync after sign-in) this
+      // also downloads every batch, so stock must not be downloaded again.
+      final hadCursor = SyncQueryHelper.effectiveSince(_lastSyncTime) != null;
+      final synced = await syncNow();
+      var downloaded = synced.downloadedCount;
+      if (hadCursor || !synced.success || downloaded == 0) {
+        final serverBatches = await _apiService.getBatches();
+        await _offlineController.importFromServer(serverBatches);
+        downloaded = serverBatches.length;
+      }
 
       // Run deduplication to clean up any existing duplicates
       final removedDupes = await _offlineController.deduplicateBatches();
@@ -449,7 +451,7 @@ class PurchaseBatchSyncService extends ChangeNotifier {
       }
 
       // Notify dashboard to refresh after full sync (affects low stock calculation)
-      if (serverBatches.isNotEmpty) {
+      if (downloaded > 0) {
         DashboardRefreshService.instance.notifyDataChanged(
           DataChangeType.purchase,
         );
@@ -457,7 +459,7 @@ class PurchaseBatchSyncService extends ChangeNotifier {
 
       return PurchaseBatchSyncResult(
         success: true,
-        downloadedCount: serverBatches.length,
+        downloadedCount: downloaded,
         duration: Duration.zero,
       );
     } catch (e) {
@@ -467,8 +469,6 @@ class PurchaseBatchSyncService extends ChangeNotifier {
         errorMessage: e.toString(),
         duration: Duration.zero,
       );
-    } finally {
-      _isFullSyncing = false;
     }
   }
 

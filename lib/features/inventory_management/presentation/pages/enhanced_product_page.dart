@@ -47,6 +47,7 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Lets the desktop shell header open the add-product sheet.
 class ProductScreenActions {
@@ -1446,7 +1447,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
   // ━━━ DELETE CONFIRMATION ━━━
 
   void _showDeleteConfirmation(ProductEntity product) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -3786,7 +3787,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     }
     var selected = options.first;
     final factorController = TextEditingController(text: '1');
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(

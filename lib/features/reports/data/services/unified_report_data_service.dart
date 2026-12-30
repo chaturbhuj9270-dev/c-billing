@@ -149,6 +149,7 @@ class UnifiedReportDataService {
           'CGST: Rs ${_rs(sumCgst)} | SGST: Rs ${_rs(sumSgst)} | '
           'IGST: Rs ${_rs(sumIgst)} | Tax: Rs ${_rs(sumTax)} | '
           'Total: Rs ${_rs(sumFinal)}',
+      totals: {'Taxable': _rs(sumTaxable), 'CGST': _rs(sumCgst), 'SGST': _rs(sumSgst), 'IGST': _rs(sumIgst), 'Total Tax': _rs(sumTax), 'Invoice Value': _rs(sumFinal)},
     );
   }
 
@@ -203,6 +204,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Return lines: ${rows.length} | Value: Rs ${_rs(sum)}',
+      totals: {'Return Value': _rs(sum)},
     );
   }
 
@@ -249,6 +251,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Entries: ${rows.length} | Total: Rs ${_rs(sum)}',
+      totals: {'Total': _rs(sum)},
     );
   }
 
@@ -301,6 +304,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Returns: ${rows.length} | Total: Rs ${_rs(sum)}',
+      totals: {'Amount': _rs(sum)},
     );
   }
 
@@ -356,6 +360,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Orders: ${rows.length} | Total: Rs ${_rs(sum)}',
+      totals: {'Amount': _rs(sum)},
     );
   }
 
@@ -413,6 +418,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Quotations: ${rows.length} | Total: Rs ${_rs(sum)}',
+      totals: {'Amount': _rs(sum)},
     );
   }
 
@@ -455,6 +461,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Expenses: ${rows.length} | Total: Rs ${_rs(sum)}',
+      totals: {'Amount': _rs(sum)},
     );
   }
 
@@ -509,8 +516,10 @@ class UnifiedReportDataService {
     final headers = ['Sr', 'Name', 'Phone', 'GSTIN', 'Address', 'Pending'];
     final rows = <List<String>>[];
     var i = 0;
+    double sum = 0;
     for (final c in list) {
       i++;
+      sum += c.currentPendingAmount;
       rows.add([
         '$i',
         c.name,
@@ -526,6 +535,7 @@ class UnifiedReportDataService {
       headers: headers,
       rows: rows,
       summaryLine: 'Customers: ${rows.length}',
+      totals: {'Pending': _rs(sum)},
     );
   }
 

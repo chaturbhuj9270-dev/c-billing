@@ -13,6 +13,7 @@ import '../../../inventory_management/offline/entities/purchase_batch_entity.dar
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/billing_stock_availability.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Max available stock for a bill line (batch-aware), same logic as billing page.
 // Never invents stock (old 999 fallback allowed negative / oversell).
@@ -642,7 +643,7 @@ void showEditBillItemSellPriceDialog({
     );
   }
 
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (context, setDialogState) {

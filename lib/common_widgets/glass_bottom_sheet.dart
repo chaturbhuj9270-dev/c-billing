@@ -7,6 +7,7 @@ import '../core/ui/desktop_canvas.dart';
 import '../features/app_tour/app_tour.dart';
 import 'desktop_drawer_scope.dart';
 import 'glass_bevel_frame.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Side drawers fill the panel. Phone sheets keep their shorter height.
 double drawerSheetSize(double mobile) =>
@@ -283,6 +284,7 @@ Future<T?> showAppBottomSheet<T>({
   }
   return showModalBottomSheet<T>(
     context: context,
+    sheetAnimationStyle: AppMotion.sheetStyle,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     isDismissible: isDismissible,
@@ -341,7 +343,7 @@ Future<T?> _showDesktopSideDrawer<T>({
     barrierColor: AppTheme.black.withValues(
       alpha: AppColors.isDark(context) ? 0.56 : 0.32,
     ),
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: AppMotion.sheet,
     pageBuilder: (dialogContext, animation, secondaryAnimation) {
       final media = MediaQuery.of(dialogContext);
       final fraction = wide ? 0.5 : 0.34;
@@ -433,16 +435,7 @@ Future<T?> _showDesktopSideDrawer<T>({
         ),
       );
     },
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      final slide = Tween<Offset>(
-        begin: const Offset(0.12, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-      return FadeTransition(
-        opacity: animation,
-        child: SlideTransition(position: slide, child: child),
-      );
-    },
+    transitionBuilder: AppMotion.sideDrawerTransition,
   );
 }
 

@@ -1309,6 +1309,13 @@ GROUP BY name''',
     return rows.map(transactionFromRecord).toList();
   }
 
+  /// Highest local id, 0 when there are no rows.
+  Future<int> newestTransactionId() async {
+    final newest = customerTransactionRecords.id.max();
+    final query = selectOnly(customerTransactionRecords)..addColumns([newest]);
+    return (await query.getSingle()).read(newest) ?? 0;
+  }
+
   /// New local rows with no server id, used to link a pulled cloud txn.
   Future<List<CustomerTransactionEntity>> loadUnsyncedTwinCandidates(
     Set<String> customerIds,
@@ -1437,6 +1444,13 @@ GROUP BY name''',
   Future<List<SupplierTransactionEntity>> loadSupplierTransactions() async {
     final rows = await select(supplierTransactionRecords).get();
     return rows.map(supplierTransactionFromRecord).toList();
+  }
+
+  Future<SupplierTransactionEntity?> loadSupplierTransactionById(int id) async {
+    final row = await (select(
+      supplierTransactionRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : supplierTransactionFromRecord(row);
   }
 
   Stream<List<SupplierTransactionEntity>> watchSupplierTransactions() {

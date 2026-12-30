@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
 import 'glass_bevel_frame.dart';
+import '../core/ui/app_motion.dart';
 
 // Green pill used by the billing Print button.
 class AppPillButton extends StatelessWidget {
@@ -76,16 +77,23 @@ class AppPillButton extends StatelessWidget {
                         expanded ? MainAxisSize.max : MainAxisSize.min,
                     children: loading
                         ? [
-                            const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                valueColor: AlwaysStoppedAnimation(
-                                  AppTheme.white,
+                            if (icon == Icons.print_rounded)
+                              const PrintingIcon(
+                                printing: true,
+                                size: 20,
+                                color: AppTheme.white,
+                              )
+                            else
+                              const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    AppTheme.white,
+                                  ),
                                 ),
                               ),
-                            ),
                             const SizedBox(width: 10),
                             _pillLabel(
                               'Please wait…',

@@ -2,42 +2,34 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/printing/bill_print_column_widths.dart';
-import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/printing/pharmacy_print_columns.dart';
-import '../../../../core/printing/report_branding_footer.dart';
+import '../../../../core/printing/report_layout.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../domain/entities/bill.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/bill_report_custom_fields.dart';
 import '../../domain/utils/bill_report_table_columns.dart';
 import 'package:c_billing/core/utils/qty.dart';
-import 'package:c_billing/core/theme/app_theme.dart';
 
 // Fast PDF generator for Bill Reports. Generates reports with columns based on user's Bill Report Settings.
 class BillReportPdfGenerator {
   BillReportPdfGenerator._();
 
   static final _dateFmt = DateFormat('dd MMM yyyy');
-  static final _dateTimeFmt = DateFormat('dd MMM yyyy, hh:mm a');
 
   // Generate PDF bytes directly from bill entities. Uses BillReportSettingsService to determine visible columns.
   static Future<Uint8List> generate({
     required List<Bill> bills,
     String? filterDescription,
+    Shop? shop,
   }) async {
     debugPrint('[BillReport] START: ${bills.length} bills');
 
     try {
-      final now = DateTime.now();
-      final pdf = pw.Document();
-
-      debugPrint('[BillReport] Document created');
-
       // Prefer local settings cache so enabled toggles always reach the PDF
       // (avoids stale Firestore reload / init timeout dropping columns).
       try {
@@ -101,7 +93,7 @@ class BillReportPdfGenerator {
       );
 
       // Build table data - one row per bill item
-      final data = <List<String>>[headers];
+      final data = <List<String>>[];
       int srNo = 0;
 
       for (final bill in bills) {
@@ -110,9 +102,9 @@ class BillReportPdfGenerator {
           srNo++;
           final row = <String>[];
           row.add('$srNo');
-          row.add(_truncate(bill.billNumber, 15));
+          row.add(bill.billNumber);
           row.add(_dateFmt.format(bill.billDate));
-          row.add(_truncate(bill.customerName ?? '-', 12));
+          row.add(ReportLayout.clip(bill.customerName ?? '-', indic: 12));
 
           for (final _ in itemColumns) {
             row.add('-');
@@ -132,9 +124,9 @@ class BillReportPdfGenerator {
           // Bill-level info (only show on first item of each bill)
           if (itemIdx == 0) {
             row.add('$srNo');
-            row.add(_truncate(bill.billNumber, 15));
+            row.add(bill.billNumber);
             row.add(_dateFmt.format(bill.billDate));
-            row.add(_truncate(bill.customerName ?? '-', 12));
+            row.add(ReportLayout.clip(bill.customerName ?? '-', indic: 12));
           } else {
             row.add('$srNo');
             row.add(''); // Empty bill number for subsequent items
@@ -170,177 +162,41 @@ class BillReportPdfGenerator {
 
       // Calculate column widths from the same item column list used for headers
       final columnWidths = _calculateColumnWidths(itemColumns);
+      final firstMoney = headers.length - 3;
 
-      // Warm Devanagari (Gboard Marathi/Hindi) so Customer/Product cells are
-      // PNG glyphs — Helvetica fromTextArray would print □□□.
-      final filterText =
-          filterDescription == null ? null : 'Filter: $filterDescription';
-      final indic = await IndicPdfTable.warm(
-        data,
-        extraTexts: [
-          'Bill Report',
-          ?filterText,
+      final bytes = await ReportLayout.tableReport(
+        title: 'Sales Report',
+        description: filterDescription,
+        shop: shop,
+        headers: headers,
+        rows: data,
+        flex: columnWidths,
+        stats: [
+          ReportStat('Bills', '${bills.length}'),
+          ReportStat('Items', '$totalItems'),
+          ReportStat('Quantity', ReportLayout.quantity(totalQuantity)),
+          ReportStat('Amount', ReportLayout.rupees(totalAmount)),
+          if (totalDiscount > 0)
+            ReportStat('Discount', '- ${ReportLayout.rupees(totalDiscount)}'),
+          if (totalTax > 0) ReportStat('Tax', ReportLayout.rupees(totalTax)),
+          ReportStat('Total Sales', ReportLayout.rupees(totalFinal)),
+          ReportStat(
+            'Paid',
+            ReportLayout.rupees(totalPaid),
+            tone: ReportTone.good,
+          ),
+          ReportStat(
+            'Pending',
+            ReportLayout.rupees(totalPending),
+            tone: totalPending > 0 ? ReportTone.bad : ReportTone.normal,
+          ),
         ],
-        headerFontSize: 8,
-        cellFontSize: 7,
-        fontSizes: const [9, 10, 20],
+        totals: {
+          firstMoney: ReportLayout.money(totalFinal),
+          firstMoney + 1: ReportLayout.money(totalPaid),
+          firstMoney + 2: ReportLayout.money(totalPending),
+        },
       );
-
-      await ReportBrandingFooter.ensureLogoLoaded();
-
-      // Add page with table
-      pdf.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(20),
-          header: (context) => ReportBrandingFooter.withTopRightMark(
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    indic.text(
-                      'Bill Report',
-                      style: pw.TextStyle(
-                        fontSize: 20,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                      asciiSafe: IndicPdfTable.pdfSafe,
-                    ),
-                    pw.Text(
-                      _dateTimeFmt.format(now),
-                      style: const pw.TextStyle(fontSize: 10),
-                    ),
-                  ],
-                ),
-                pw.SizedBox(height: 8),
-                pw.Divider(thickness: 2),
-                pw.SizedBox(height: 4),
-                if (filterText != null)
-                  indic.text(
-                    filterText,
-                    style: const pw.TextStyle(fontSize: 9),
-                    asciiSafe: IndicPdfTable.pdfSafe,
-                  ),
-                pw.SizedBox(height: 8),
-              ],
-            ),
-          ),
-          footer: (context) => ReportBrandingFooter.below(
-            pw.Column(
-              children: [
-                pw.Divider(),
-                pw.SizedBox(height: 4),
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text(
-                      'Page ${context.pageNumber} of ${context.pagesCount}',
-                      style: const pw.TextStyle(fontSize: 8),
-                    ),
-                    pw.Row(
-                      children: [
-                        pw.Text(
-                          'Bills: ${bills.length}',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(width: 12),
-                        pw.Text(
-                          'Items: $totalItems',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(width: 12),
-                        pw.Text(
-                          'Qty: $totalQuantity',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(width: 12),
-                        pw.Text(
-                          'Amount: Rs ${totalAmount.toStringAsFixed(2)}',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        if (totalDiscount > 0) ...[
-                          pw.SizedBox(width: 12),
-                          pw.Text(
-                            'Disc: -Rs ${totalDiscount.toStringAsFixed(2)}',
-                            style: pw.TextStyle(
-                              fontSize: 8,
-                              fontWeight: pw.FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                        if (totalTax > 0) ...[
-                          pw.SizedBox(width: 12),
-                          pw.Text(
-                            'Tax: Rs ${totalTax.toStringAsFixed(2)}',
-                            style: pw.TextStyle(
-                              fontSize: 8,
-                              fontWeight: pw.FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                        pw.SizedBox(width: 12),
-                        pw.Text(
-                          'Total: Rs ${totalFinal.toStringAsFixed(2)}',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                pw.SizedBox(height: 3),
-                pw.Align(
-                  alignment: pw.Alignment.centerRight,
-                  child: pw.Text(
-                    'Paid: Rs ${totalPaid.toStringAsFixed(2)}    '
-                    'Pending: Rs ${totalPending.toStringAsFixed(2)}',
-                    style: pw.TextStyle(
-                      fontSize: 8,
-                      fontWeight: pw.FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          build: (context) => [
-            IndicPdfTable.fromTextArray(
-              cache: indic,
-              headerStyle: pw.TextStyle(
-                fontSize: 8,
-                fontWeight: pw.FontWeight.bold,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-              headerDecoration: pw.BoxDecoration(
-                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
-              ),
-              cellHeight: 20,
-              columnWidths: columnWidths,
-              data: data,
-            ),
-          ],
-        ),
-      );
-
-      debugPrint('[BillReport] Page added, saving...');
-
-      final bytes = await pdf.save();
 
       debugPrint('[BillReport] DONE: ${bytes.length} bytes');
       return bytes;
@@ -354,14 +210,8 @@ class BillReportPdfGenerator {
   // Bill-level money cells: total, paid, pending (same order as the headers).
   static List<String> _billMoneyCells(Bill bill) => [
     for (final amount in [bill.finalAmount, bill.paidAmount, bill.pendingAmount])
-      'Rs.${amount.toStringAsFixed(2)}',
+      amount.toStringAsFixed(2),
   ];
-
-  // Truncate string to max length
-  static String _truncate(String text, int maxLength) {
-    if (text.length <= maxLength) return text;
-    return '${text.substring(0, maxLength)}...';
-  }
 
   // Load custom fields for products referenced by bill lines (read-only).
   static Future<Map<String, Map<String, dynamic>>> _loadProductCustomFields(
@@ -440,14 +290,14 @@ class BillReportPdfGenerator {
   ) {
     switch (columnId) {
       case 'product_name':
-        return _truncate(item.productName, 20);
+        return ReportLayout.clip(item.productName, indic: 20);
       case 'hsn_code':
         return item.hsnCode ?? '-';
       case 'company':
-        return _truncate(item.companyName ?? '-', 12);
+        return ReportLayout.clip(item.companyName ?? '-', indic: 12);
       case 'batch_no':
         final b = item.batchNumber?.trim();
-        return (b == null || b.isEmpty) ? '-' : _truncate(b, 12);
+        return (b == null || b.isEmpty) ? '-' : ReportLayout.clip(b, indic: 12);
       case 'expiry':
         final exp = item.expiryDateTime;
         return exp == null ? '-' : PharmacyPrintColumns.formatExpiry(exp);
@@ -551,26 +401,26 @@ class BillReportPdfGenerator {
   }
 
   // Calculate column widths based on item columns that appear on the PDF
-  static Map<int, pw.TableColumnWidth> _calculateColumnWidths(
+  static Map<int, double> _calculateColumnWidths(
     List<({String id, String name})> itemColumns,
   ) {
-    final widths = <int, pw.TableColumnWidth>{};
+    final widths = <int, double>{};
 
     // Fixed columns (first 4): Sr, Bill No, Date, Customer
-    widths[0] = const pw.FlexColumnWidth(0.5); // Sr
-    widths[1] = const pw.FlexColumnWidth(1.5); // Bill No
-    widths[2] = const pw.FlexColumnWidth(1.2); // Date
-    widths[3] = const pw.FlexColumnWidth(1.3); // Customer
+    widths[0] = 0.5; // Sr
+    widths[1] = 1.8; // Bill No
+    widths[2] = 1.2; // Date
+    widths[3] = 1.8; // Customer
 
     int colIdx = 4;
     for (final col in itemColumns) {
-      widths[colIdx] = pw.FlexColumnWidth(_getColumnFlex(col.id));
+      widths[colIdx] = _getColumnFlex(col.id);
       colIdx++;
     }
 
     // Last columns: Bill Total, Paid, Pending
     for (var i = 0; i < 3; i++) {
-      widths[colIdx + i] = const pw.FlexColumnWidth(1.2);
+      widths[colIdx + i] = 1.2;
     }
 
     return widths;

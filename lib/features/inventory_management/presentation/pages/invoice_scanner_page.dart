@@ -24,6 +24,7 @@ import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
 import '../../data/services/purchase_batch_sync_service.dart';
 import '../../data/services/purchase_sync_service.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class InvoiceScannerPage extends StatefulWidget {
   const InvoiceScannerPage({super.key});
@@ -337,7 +338,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
 
   void _editItem(int index) {
     final item = _scannedData!.items[index];
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => _EditItemDialog(
         item: item,

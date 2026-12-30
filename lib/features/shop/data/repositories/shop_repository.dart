@@ -14,6 +14,9 @@ class ShopRepository {
   /// Shared across every [ShopRepository] instance in the app.
   static Shop? _cachedShop;
 
+  @visibleForTesting
+  static set debugShop(Shop? shop) => _cachedShop = shop;
+
   /// Raised by every save / clear, so a slow reply requested before it cannot
   /// bring old details back.
   static int _cacheVersion = 0;

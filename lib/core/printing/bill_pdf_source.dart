@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import '../../common_widgets/file_preview_page.dart';
 import '../../features/shop/data/repositories/shop_repository.dart';
 import '../../features/shop/domain/entities/shop.dart';
+import '../database/local_import.dart';
 import 'models/print_bill_data.dart';
 import 'receipt_font.dart';
 import 'report_branding_footer.dart';
@@ -109,6 +110,8 @@ class BillPdfSource implements PdfPreviewSource {
   Future<File> writeFile(Uint8List bytes) =>
       _service.writePdfFile(billData, bytes);
 
-  Future<Uint8List> _build(Shop shop) =>
-      _service.buildPdfBytes(billData: billData, shopDetails: shop);
+  // Before the first download after sign-in goes on, so the bill never waits.
+  Future<Uint8List> _build(Shop shop) => LocalImport.first(
+    () => _service.buildPdfBytes(billData: billData, shopDetails: shop),
+  );
 }

@@ -41,6 +41,7 @@ import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 final _cardDateFormat = DateFormat('dd MMM, hh:mm a');
 
@@ -1567,7 +1568,7 @@ Future<bool> showBillDetailsView(BuildContext context, Bill bill) async {
   if (DesktopCanvas.isDesktopPlatform) {
     result = await _showDesktopBillDetailsDialog(context, bill);
   } else {
-    result = await showDialog<_BillDialogResult>(
+    result = await showAppDialog<_BillDialogResult>(
       context: context,
       builder: (_) => _BillDetailsDialog(bill: bill),
     );
@@ -1598,7 +1599,8 @@ Future<_BillDialogResult?> _showDesktopBillDetailsDialog(
     barrierDismissible: true,
     barrierLabel: 'Close bill details',
     barrierColor: AppTheme.black.withValues(alpha: 0.55),
-    transitionDuration: const Duration(milliseconds: 180),
+    transitionDuration: AppMotion.popup,
+    transitionBuilder: AppMotion.popupTransition,
     pageBuilder: (dialogContext, _, _) {
       final size = MediaQuery.sizeOf(dialogContext);
       final width = (size.width - 48).clamp(920.0, 1180.0);

@@ -327,13 +327,17 @@ class CustomerTransactionSyncService extends ChangeNotifier {
         lastSync: _lastSyncTime,
       );
 
+      final newest = await _offlineController.newestLocalId();
       // Fetch transactions from server (with optional since parameter)
       final serverTransactions = await _apiService.getTransactions(
         updatedSince: lastSync,
       );
 
       if (serverTransactions.isNotEmpty) {
-        await _offlineController.importFromServer(serverTransactions);
+        await _offlineController.importFromServer(
+          serverTransactions,
+          newestLocalId: newest,
+        );
       }
 
       return serverTransactions.length;
@@ -364,11 +368,15 @@ class CustomerTransactionSyncService extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final newest = await _offlineController.newestLocalId();
       // Get all transactions from server (no date filter)
       final serverTransactions = await _apiService.getTransactions();
 
       // Import all
-      await _offlineController.importFromServer(serverTransactions);
+      await _offlineController.importFromServer(
+        serverTransactions,
+        newestLocalId: newest,
+      );
 
       _status = CustomerTransactionSyncStatus.success;
       _lastSyncTime = DateTime.now();

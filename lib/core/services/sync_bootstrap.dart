@@ -197,12 +197,23 @@ class SyncBootstrap {
     );
   }
 
+  /// Stock rows first: a product that can be billed always has them, so the
+  /// first bill after sign-in reduces the stock.
+  static Future<ProductSyncResult> loadStockAndProducts() async {
+    try {
+      await PurchaseBatchSyncService.instance.forceFullSync();
+    } catch (e) {
+      debugPrint('[SyncBootstrap] Stock load failed: $e');
+    }
+    return ProductSyncService.instance.forceFullRefresh();
+  }
+
   static Future<void> _runFullRefreshJobs() async {
     final jobs = <String, Future<dynamic> Function()>{
       'customers': () => CustomerSyncService.instance.forceFullRefresh(),
       'customer_transactions': () =>
           CustomerTransactionSyncService.instance.forceFullRefresh(),
-      'products': () => ProductSyncService.instance.forceFullRefresh(),
+      'products': loadStockAndProducts,
       'suppliers': () => SupplierSyncService.instance.forceFullSync(),
       'supplier_transactions': () =>
           SupplierTransactionSyncService.instance.forceFullRefresh(),

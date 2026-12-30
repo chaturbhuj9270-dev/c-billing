@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/services/sync_sent_check.dart';
@@ -337,10 +338,11 @@ class PurchaseOfflineController extends ChangeNotifier {
   Future<void> importFromServer(
     List<Map<String, dynamic>> serverPurchases,
   ) async {
-    await _db.transaction(() async {
-      for (final data in serverPurchases) {
+    await LocalImport.rows(
+      serverPurchases,
+      (data, _) async {
         final serverId = data['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         PurchaseEntity? existing = await _db.loadPurchaseByServerId(serverId);
 
@@ -361,7 +363,7 @@ class PurchaseOfflineController extends ChangeNotifier {
               existing.serverId = serverId;
               existing.syncStatus = PurchaseSyncStatus.synced;
               await _db.savePurchase(existing);
-              continue;
+              return;
             }
           }
         }
@@ -374,8 +376,9 @@ class PurchaseOfflineController extends ChangeNotifier {
           updated.id = existing.id;
           await _db.savePurchase(updated);
         }
-      }
-    });
+      },
+      db: _db,
+    );
 
     debugPrint(
       '[PurchaseOffline] Imported ${serverPurchases.length} purchases from server',

@@ -23,6 +23,7 @@ import '../gst_export_actions.dart';
 import 'gst_fix_issues_page.dart';
 import '../widgets/gst_desktop_home.dart';
 import 'gst_tax_details_page.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 /// My GST home — shop-owner friendly summary with CA export & fix checklist.
 /// Read-only aggregation via [LiveRefreshMixin]; no ledger writes.
@@ -99,7 +100,7 @@ class _GstModulePageState extends State<GstModulePage>
     if (!_canExport) return;
     if (!_periodHasActivity) {
       final loc = AppLocalizations(LanguageService.instance.currentLanguage);
-      final go = await showDialog<bool>(
+      final go = await showAppDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(loc.gstExportNilTitle),

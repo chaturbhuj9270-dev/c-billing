@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop the popup calendar for a date range, and the movement of pages, drawers and popups are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -334,3 +334,31 @@ Business rules:
 Source: `lib/common_widgets/range_calendar_sheet.dart` (`showAppRangeCalendar`, `AppRangeCalendarPage`, `_AppRangeCalendarPageState._selectDay`, `_applyPreset`, `_applyTypedRange`, `_tryParse`, `_clamp`, `_apply`, `_title`), `lib/features/gst/presentation/pages/gst_module_page.dart` (`_GstModulePageState._selectPreset`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_showDateFilterDialog`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`_showCustomDatePicker`), `lib/features/customer/presentation/widgets/customer_filter_widget.dart` (`_pickCustomRange`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_showCustomDateRangePicker`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_showCustomDateRangePicker`), `lib/features/expense/presentation/pages/expenses_page.dart` (`_showCustomDatePicker`), `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` (`_showCustomDatePicker`), `lib/features/reports/presentation/pages/unified_reports_page.dart` (`_pickCustomRange`)
 
 Inventory IDs: INV-CORE-033, INV-CORE-034, INV-CORE-035, INV-CORE-036, INV-CORE-037
+
+### US-CORE-014: See where a page, drawer or popup comes from
+Status: Implemented
+
+As a shop owner or employee, I want pages, drawers and popups to move softly when they open and close, so that I can follow what happens on the screen.
+
+Acceptance criteria:
+- Success (page): Given a screen narrower than 700, when a page opens, then it slides in from the right and fades in, and the page below moves a little to the left. Going back does the opposite.
+- Success (page, wide): Given a screen at least 700 wide, when a page opens, then it rises a little and fades in.
+- Success (page, iPhone and iPad): Given iOS, then pages keep the movement of the system and the swipe from the left edge that goes back.
+- Success (tabs): Given the main screen on a phone, when I choose another tab, then it glides in from the side it is on. On web, Windows and macOS a section of the menu rises a little.
+- Success (drawers): Given a bottom drawer on a phone or a side drawer on web, Windows and macOS, when it opens or closes, then it slides from the bottom or from the right.
+- Success (popups): Given a question or message, the preview, the bill details or the stock report as a popup, when it opens or closes, then it grows or shrinks a little and fades.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given the first section after sign-in, then it is there without movement.
+- Permissions: None in code.
+
+Business rules:
+- It is only movement. What a page, drawer or button does is not changed, and nothing waits for it.
+- What I typed and how far I scrolled in a section stays when I change the section.
+- Times: page 320 milliseconds, going back 260; bottom drawer 340, closing 240; side drawer 340; popup and section 240.
+- When animations are switched off on the device, sections do not move. For pages, drawers and popups the app leaves this to Flutter, which shortens the movement.
+- The popup calendar (US-CORE-013), the side menu and the first question of the app tour keep their own movement.
+
+Source: `lib/core/ui/app_motion.dart` (`AppMotion`, `AppPageTransitionsBuilder`, `PaneEntrance`, `showAppDialog`), `lib/core/theme/app_theme.dart` (`AppTheme`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebContent`, `_mobilePanes`), `lib/common_widgets/glass_bottom_sheet.dart` (`showAppBottomSheet`, `_showDesktopSideDrawer`)
+
+Inventory IDs: INV-CORE-038, INV-CORE-039, INV-CORE-040

@@ -15,6 +15,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class ReportPreviewScreen extends StatefulWidget {
   final List<ReportItem> reportItems;
@@ -61,7 +62,8 @@ class ReportPreviewScreen extends StatefulWidget {
       barrierDismissible: true,
       barrierLabel: 'Close report',
       barrierColor: AppTheme.black.withValues(alpha: 0.62),
-      transitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: AppMotion.popup,
+    transitionBuilder: AppMotion.popupTransition,
       pageBuilder: (dialogContext, _, _) {
         final size = MediaQuery.sizeOf(dialogContext);
         final width = size.width >= 1200 ? 1040.0 : size.width - 48;

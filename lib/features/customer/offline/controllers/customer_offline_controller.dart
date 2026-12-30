@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/date_time_parser.dart';
@@ -302,23 +303,24 @@ class CustomerOfflineController extends ChangeNotifier {
   Future<void> importFromServer(
     List<Map<String, dynamic>> serverCustomers,
   ) async {
-    await _db.transaction(() async {
-      // One table read for the whole import (see ImportIndex).
-      final index = ImportIndex<CustomerEntity>(
-        serverCustomers.isEmpty ? const [] : await _db.loadCustomers(),
-        idOf: (c) => c.id,
-        keysOf: (c) => [c.serverId, c.mobile],
-      );
-      Future<void> save(CustomerEntity customer) async {
-        await _db.saveCustomer(customer);
-        index.put(customer);
-      }
+    late final ImportIndex<CustomerEntity> index;
+    Future<void> save(CustomerEntity customer) async {
+      await _db.saveCustomer(customer);
+      index.put(customer);
+    }
 
-      for (final customerData in serverCustomers) {
+    await LocalImport.rows(
+      serverCustomers,
+      (customerData, later) async {
         final serverId = customerData['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         CustomerEntity? existing = index.first(0, serverId);
+        if (later && existing != null) {
+          // The shop may have changed or deleted it since the import began.
+          existing = await _db.loadCustomerById(existing.id);
+          if (existing == null) return;
+        }
 
         // Fallback: check by mobile number (handles locally-created records without serverId yet)
         if (existing == null) {
@@ -327,12 +329,17 @@ class CustomerOfflineController extends ChangeNotifier {
                   .toString();
           if (mobile.isNotEmpty) {
             existing = index.first(1, mobile);
+            if (later && existing != null) {
+              // The shop may have changed or deleted it since the import began.
+              existing = await _db.loadCustomerById(existing.id);
+              if (existing == null) return;
+            }
             // If found by mobile, update its serverId
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
               existing.isSynced = true;
               await save(existing);
-              continue; // Already linked, skip further update
+              return; // Already linked, skip further update
             }
           }
         }
@@ -358,8 +365,17 @@ class CustomerOfflineController extends ChangeNotifier {
           final newCustomer = CustomerEntity.fromCustomer(customerData);
           await save(newCustomer);
         }
-      }
-    });
+      },
+      db: _db,
+      prepare: () async {
+        // One table read for the whole import (see ImportIndex).
+        index = ImportIndex<CustomerEntity>(
+          serverCustomers.isEmpty ? const [] : await _db.loadCustomers(),
+          idOf: (c) => c.id,
+          keysOf: (c) => [c.serverId, c.mobile],
+        );
+      },
+    );
 
     notifyListeners();
   }

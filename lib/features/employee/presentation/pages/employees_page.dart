@@ -23,6 +23,7 @@ import '../../offline/entities/salary_slip_entity.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class EmployeeScreenActions {
   static VoidCallback? add;
@@ -113,7 +114,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
     final loc = AppLocalizations(LanguageService.instance.currentLanguage);
     final resolved = limit ?? await _repo.employeeLoginLimit();
     if (!mounted) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(loc.employeeLoginLimitTitle),
@@ -1210,7 +1211,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
     final erPfCtrl = TextEditingController(text: '0');
     final erEsiCtrl = TextEditingController(text: '0');
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
@@ -1393,7 +1394,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
 
   Future<void> _markSalarySlipPaid(SalarySlipEntity slip) async {
     var paymentType = slip.paymentType ?? 'cash';
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
@@ -1519,7 +1520,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
         setState(() => _saving = false);
         if (e is EmployeeLoginLimitException) {
           final loc = AppLocalizations(LanguageService.instance.currentLanguage);
-          await showDialog<void>(
+          await showAppDialog<void>(
             context: context,
             builder: (ctx) => AlertDialog(
               title: Text(loc.employeeLoginLimitTitle),

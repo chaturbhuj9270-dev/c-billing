@@ -35,6 +35,7 @@ import 'package:c_billing/core/services/live_sync_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Built once: creating these for every ledger row slowed scrolling.
 final _rowDateFormat = DateFormat('dd MMM yyyy, hh:mm a');
@@ -1131,7 +1132,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
   }
 
   Future<void> _deleteTransaction(CustomerTransactionEntity transaction) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Transaction?'),

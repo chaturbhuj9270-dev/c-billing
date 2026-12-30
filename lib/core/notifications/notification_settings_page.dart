@@ -8,6 +8,7 @@ import 'package:c_billing/core/theme/app_theme.dart';
 
 import 'app_notifications.dart';
 import 'notification_settings.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 AppLocalizations get _loc =>
     AppLocalizations.of(LanguageService.instance.currentLanguage);
@@ -360,7 +361,7 @@ const _promptButton = AppTextStyle(
 Future<void> showNotificationPrompt(BuildContext context) async {
   await NotificationSettings.markAsked();
   if (!context.mounted) return;
-  final accepted = await showDialog<bool>(
+  final accepted = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       icon: CircleAvatar(

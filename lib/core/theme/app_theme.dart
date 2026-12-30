@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../services/theme_service.dart';
 import 'app_font.dart';
 import 'brand_accent.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 export 'app_font.dart';
 export 'brand_accent.dart';
@@ -378,6 +379,7 @@ class AppTheme {
       canvasColor: scaffold,
       cardColor: card,
       dividerColor: divider,
+      pageTransitionsTheme: AppPageTransitionsBuilder.theme,
       primaryColor: action,
       extensions: <ThemeExtension<dynamic>>[brandAccent],
       appBarTheme: AppBarTheme(

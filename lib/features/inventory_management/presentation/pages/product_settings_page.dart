@@ -5,6 +5,7 @@ import '../../../../core/services/product_settings_service.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class ProductSettingsPage extends StatefulWidget {
   const ProductSettingsPage({super.key});
@@ -373,7 +374,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
   }
 
   void _showDeleteConfirmation(CustomColumn column) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -437,7 +438,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
         existingColumn?.type ?? CustomColumnType.text;
     bool isRequired = existingColumn?.isRequired ?? false;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => BackdropFilter(

@@ -6,6 +6,7 @@ import '../../domain/entities/event_service_charge.dart';
 import '../../offline/controllers/event_order_offline_controller.dart';
 import '../../offline/entities/event_order_entity.dart';
 import 'event_order_api_service.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
@@ -413,10 +414,10 @@ class EventOrderSyncService extends ChangeNotifier {
   Future<void> _importFromServer(
     List<Map<String, dynamic>> serverOrders,
   ) async {
-    for (final orderData in serverOrders) {
+    await LocalImport.rows(serverOrders, (orderData, _) async {
       try {
         final serverId = orderData['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         // Check if exists locally by serverId
         final existing = await _offlineController.getEventOrderByServerId(
@@ -440,7 +441,7 @@ class EventOrderSyncService extends ChangeNotifier {
       } catch (e) {
         debugPrint('[EventOrderSync] Failed to import order: $e');
       }
-    }
+    });
   }
 
   // Create order from server data

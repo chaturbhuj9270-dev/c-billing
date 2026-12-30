@@ -6,6 +6,7 @@ import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Custom fields of orders. Schedule fields (made for older bookings) are
 // offered only to shops that already have some.
@@ -454,7 +455,7 @@ class _EventOrderCustomColumnsPageState
   }
 
   void _showDeleteConfirmation(EventCustomColumn column) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -527,7 +528,7 @@ class _EventOrderCustomColumnsPageState
             : EventColumnTarget.subEvent);
     bool isRequired = existingColumn?.isRequired ?? false;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => BackdropFilter(

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
@@ -1124,15 +1125,24 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     return _db.loadTransactionsNeedingPush();
   }
 
+  /// Newest row on this phone. Read it before a download starts.
+  Future<int> newestLocalId() => _db.newestTransactionId();
+
   // Import transactions from server This will upsert based on serverId
+  /// [newestLocalId]: rows saved on this phone after it cannot be in the
+  /// download, so a new payment is never taken for an old one of the same
+  /// amount.
   Future<void> importFromServer(
-    List<Map<String, dynamic>> serverTransactions,
-  ) async {
+    List<Map<String, dynamic>> serverTransactions, {
+    int? newestLocalId,
+  }) async {
     if (serverTransactions.isEmpty) return;
 
     debugPrint(
       '[TransactionOffline] Importing ${serverTransactions.length} transactions from server',
     );
+
+    final newest = newestLocalId ?? await _db.newestTransactionId();
 
     // First, build a map of customer IDs to names This needs to be done outside the write transaction
     final customerNames = <String, String>{};
@@ -1148,10 +1158,11 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       }
     }
 
-    await _db.transaction(() async {
-      for (final data in serverTransactions) {
+    await LocalImport.rows(
+      serverTransactions,
+      (data, _) async {
         final serverId = data['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         // Check if we already have this transaction locally
         final existingTransaction = await _db.loadTransactionByServerId(
@@ -1183,21 +1194,25 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
                 '[TransactionOffline] Skipping amount overwrite for $serverId '
                 '(local ${existingTransaction.amount} vs cloud ${incoming.amount})',
               );
-              continue;
+              return;
             }
             await _db.saveTransaction(incoming);
           }
         } else {
           // Link unsynced local twin (same bill + type + amount) instead of duplicating.
-          final twin = await _findUnsyncedTwin(data);
+          final twin = await _findUnsyncedTwin(data, newest);
           if (twin != null) {
             twin.serverId = serverId;
             twin.syncStatus = TransactionSyncStatus.synced;
             twin.updatedAt = DateTime.now();
             await _db.saveTransaction(twin);
-          } else if (await _linkOrSkipCoveredPayment(data, serverId)) {
+          } else if (await _linkOrSkipCoveredPayment(
+            data,
+            serverId,
+            newest,
+          )) {
             // Full cloud RECEIVED already represented by split local payments.
-            continue;
+            return;
           } else {
             final entity = _createEntityFromServerData(data, null, customerName);
             if (entity.amount.abs() > 0.009) {
@@ -1205,11 +1220,13 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
             }
           }
         }
-      }
-    });
+      },
+      db: _db,
+    );
 
     // Recompute AR from ledger (also purges dual-write ghost payments).
-    for (final customerId in uniqueCustomerIds) {
+    // Never at the same time as a bill, which also writes this balance.
+    await LocalImport.rows(uniqueCustomerIds, (customerId, _) async {
       try {
         await recomputeCustomerPending(customerId!, onlyIfChanged: true);
       } catch (e) {
@@ -1217,7 +1234,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
           '[TransactionOffline] Pending recompute failed for $customerId: $e',
         );
       }
-    }
+    });
 
     debugPrint('[TransactionOffline] Import completed');
     notifyListeners();
@@ -1226,6 +1243,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   /// Match an unsynced local row to a server txn to avoid double-counting on pull.
   Future<CustomerTransactionEntity?> _findUnsyncedTwin(
     Map<String, dynamic> data,
+    int newestLocalId,
   ) async {
     final billId = data['billId'] as String?;
     final customerId = (data['customerId'] as String?) ?? '';
@@ -1254,6 +1272,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     final aliases = await _aliasesForCustomerKey(customerId);
     aliases.add(customerId);
     for (final tx in await _db.loadUnsyncedTwinCandidates(aliases)) {
+      if (tx.id > newestLocalId) continue;
       if (tx.transactionType != expected) continue;
       if ((tx.amount - matchAmount).abs() > 0.05) continue;
       if (billId != null && billId.isNotEmpty) {
@@ -1275,6 +1294,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   Future<bool> _linkOrSkipCoveredPayment(
     Map<String, dynamic> data,
     String serverId,
+    int newestLocalId,
   ) async {
     final serverType =
         (data['transactionType'] as String?)?.toUpperCase() ?? '';
@@ -1295,6 +1315,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       if (tx.serverId == serverId) return true;
       // Skip rows already tied to a different cloud payment.
       if (tx.serverId != null && tx.serverId!.isNotEmpty) continue;
+      if (tx.id > newestLocalId) continue;
       final delta = tx.transactionDate.difference(serverTime).abs();
       if (delta > const Duration(minutes: 15)) continue;
       candidates.add(tx);

@@ -26,6 +26,7 @@ import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Lets the desktop shell header open the add-supplier sheet.
 class SupplierScreenActions {
@@ -593,7 +594,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     BuildContext ctx,
     void Function(void Function()) setSheetState,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Supplier'),

@@ -1,4 +1,5 @@
 import '../database/app_database.dart';
+import '../database/local_import.dart';
 
 class LocalDatabase {
   LocalDatabase._();
@@ -29,7 +30,7 @@ class LocalDatabase {
   }
 
   Future<void> clearAllData() async {
-    await _db?.clearAll();
+    await LocalImport.clear(() async => _db?.clearAll());
   }
 
   Future<int> getDatabaseSize() async {

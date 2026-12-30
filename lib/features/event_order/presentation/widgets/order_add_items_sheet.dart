@@ -11,6 +11,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/billing/domain/utils/billing_product_ranking.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 /// Quantity, rate per stock unit and discount chosen for one order line.
 typedef OrderLineInput = ({int quantity, double rate, double discount});
@@ -65,7 +66,7 @@ Future<OrderLineInput?> showOrderQuantityDialog({
   required String productName,
   ProductEntity? product,
   OrderLineInput? existing,
-}) => showDialog<OrderLineInput>(
+}) => showAppDialog<OrderLineInput>(
   context: context,
   builder: (_) => _OrderQuantityDialog(
     l10n: l10n,

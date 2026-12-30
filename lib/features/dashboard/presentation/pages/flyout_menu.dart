@@ -37,6 +37,7 @@ import '../../../app_tour/tour_words.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../billing/presentation/pages/customer_display_settings_page.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class FlyoutMenu extends StatefulWidget {
   const FlyoutMenu({super.key});
@@ -503,7 +504,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   }
 
   void _showSettingsDialog(BuildContext dialogContext) {
-    showDialog(
+    showAppDialog(
       context: dialogContext,
       builder: (_) => _SelectedTheme(
         child: _SettingsDialog(
@@ -516,7 +517,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   }
 
   void _showLanguageDialog(BuildContext dialogContext) {
-    showDialog(
+    showAppDialog(
       context: dialogContext,
       builder: (_) => _SelectedTheme(
         child: _LanguageDialog(

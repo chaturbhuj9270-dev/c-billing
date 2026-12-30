@@ -3,6 +3,7 @@ import 'package:c_billing/core/services/stock_report_settings_service.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Page for managing which columns appear in stock reports
 class StockReportSettingsPage extends StatefulWidget {
@@ -47,7 +48,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
   }
 
   Future<void> _resetToDefaults() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(

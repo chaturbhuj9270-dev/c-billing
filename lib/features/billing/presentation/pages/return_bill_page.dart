@@ -29,6 +29,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Return Bill Page for processing bill returns Allows searching by bill number or customer mobile and processing returns
 class ReturnBillPage extends StatefulWidget {
@@ -275,7 +276,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
   Future<void> _showReturnConfirmationDialog() async {
     if (_currentBill == null || !_hasItemsToReturn) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => _ReturnConfirmationDialog(
         bill: _currentBill!,

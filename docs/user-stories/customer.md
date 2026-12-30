@@ -49,6 +49,7 @@ Business rules:
 - If the ledger has payments for a bill that is not found on the device, a returned bill without its own payment entry keeps its saved paid amount.
 - A difference below 0.0001 counts as unchanged. For the amounts of a bill it is 0.05.
 - When a bill of the customer is deleted on this device, the customer is always sent after the recalculation.
+- The recalculation after a download does not run while a bill is being saved on the Billing page (US-SYNC-006).
 
 Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.recomputeCustomerPending`, `repairAndRecomputePending`, `reconcileBillBalancesFromLedger`, `importFromServer`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/customer/presentation/pages/customer_finance_page.dart` (`CustomerFinancePage`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController`)
 
@@ -267,6 +268,8 @@ Acceptance criteria:
 
 Business rules:
 - The total is the pending amount shown on the customer card. The report changes nothing in the ledger.
+- The PDF is titled "Pending Amount Statement". It shows the number of pending bills and orders, the message, the open bills and orders with their amounts, and other amounts. At the end the payment QR stands next to TOTAL PENDING; without a UPI ID or with nothing to pay there is no QR.
+- The page layout follows US-REPT-002.
 - Reading the open bills and orders may take 8 seconds each. If it takes longer or fails, they are left out without a message, and their amount is in the row "Opening balance / adjustments" (see Q-101).
 - The file is named "Pending_Report_<customer name>.pdf".
 

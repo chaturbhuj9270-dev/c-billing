@@ -14,7 +14,7 @@ import '../../../event_order/domain/entities/order_item.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
-import '../../../product/data/services/product_sync_service.dart';
+import '../../../../core/services/sync_bootstrap.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -133,7 +133,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
     try {
       var entities = await ProductOfflineController.instance.getAllProducts();
       if (entities.isEmpty) {
-        await ProductSyncService.instance.forceFullRefresh();
+        await SyncBootstrap.loadStockAndProducts();
         entities = await ProductOfflineController.instance.getAllProducts();
       }
 

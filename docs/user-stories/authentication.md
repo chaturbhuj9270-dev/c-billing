@@ -163,6 +163,7 @@ Acceptance criteria:
 
 Business rules:
 - The reason is not shown to the user, and all open pages are closed (see Q-067).
+- Clearing the old data also stops downloaded records that are still being saved (US-SYNC-007).
 - Waiting for a running sync has no time limit. Until it ends, the open app keeps working with the old shop and its modules.
 - Changes for the old shop that are not sent when that sync has ended are removed with its data. This includes what is saved while the app waits.
 

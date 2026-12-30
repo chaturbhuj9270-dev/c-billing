@@ -2,12 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 
-import 'package:c_billing/core/printing/indic_pdf_table.dart';
-import 'package:c_billing/core/printing/report_branding_footer.dart';
-import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/printing/report_layout.dart';
+import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import '../../domain/models/unified_report_kind.dart';
 
 class UnifiedReportExportResult {
@@ -33,6 +30,7 @@ class UnifiedReportExportService {
   Future<UnifiedReportExportResult> export({
     required UnifiedReportTable table,
     required UnifiedExportFormat format,
+    Shop? shop,
   }) async {
     final safeTitle = table.title
         .replaceAll(RegExp(r'[^\w\s-]'), '')
@@ -41,7 +39,7 @@ class UnifiedReportExportService {
 
     switch (format) {
       case UnifiedExportFormat.pdf:
-        final bytes = await _toPdf(table);
+        final bytes = await _toPdf(table, shop);
         return UnifiedReportExportResult(
           bytes: bytes,
           fileName: '$base.pdf',
@@ -57,134 +55,58 @@ class UnifiedReportExportService {
     }
   }
 
-  Future<Uint8List> _toPdf(UnifiedReportTable table) async {
-    final now = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final headers =
-        table.headers.map(IndicPdfTable.pdfSafe).toList(growable: false);
-    final rows = table.rows
-        .map((r) => r.map(IndicPdfTable.pdfSafe).toList(growable: false))
-        .toList(growable: false);
-    final summary = table.summaryLine == null
-        ? null
-        : IndicPdfTable.pdfSafe(table.summaryLine!);
-    final filter = IndicPdfTable.pdfSafe(table.filterDescription);
-    final title = IndicPdfTable.pdfSafe(table.title);
-
-    final cache = await IndicPdfTable.warm(
-      [headers, ...rows],
-      extraTexts: [title, filter, ?summary],
-      headerFontSize: 8,
-      cellFontSize: 7,
-      fontSizes: const [9, 16],
+  Future<Uint8List> _toPdf(UnifiedReportTable table, Shop? shop) async {
+    final hasSerial = table.headers.first == 'Sr';
+    final bytes = await ReportLayout.tableReport(
+      title: table.title,
+      description: table.filterDescription,
+      shop: shop,
+      headers: table.headers,
+      rows: table.rows,
+      stats: _stats(table.summaryLine),
+      totals: {
+        for (final (i, header) in table.headers.indexed)
+          i: ?table.totals[header],
+      },
+      rowKind: hasSerial ? _rowKind : null,
+      landscape: table.headers.length > 7,
     );
-
-    await ReportBrandingFooter.ensureLogoLoaded();
-    final pdf = pw.Document();
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(18),
-        header: (context) => ReportBrandingFooter.withTopRightMark(
-          pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Expanded(
-                    child: cache.text(
-                      title,
-                      style: pw.TextStyle(
-                        fontSize: 16,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                      asciiSafe: IndicPdfTable.pdfSafe,
-                    ),
-                  ),
-                  pw.Text(now, style: const pw.TextStyle(fontSize: 10)),
-                ],
-              ),
-              pw.SizedBox(height: 4),
-              cache.text(
-                filter,
-                style: const pw.TextStyle(fontSize: 9),
-                asciiSafe: IndicPdfTable.pdfSafe,
-              ),
-              pw.SizedBox(height: 6),
-              pw.Divider(thickness: 1.2),
-              pw.SizedBox(height: 6),
-            ],
-          ),
-        ),
-        footer: (context) => ReportBrandingFooter.below(
-          pw.Column(
-            children: [
-              pw.Divider(),
-              pw.SizedBox(height: 4),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text(
-                    'Page ${context.pageNumber} of ${context.pagesCount}',
-                    style: const pw.TextStyle(fontSize: 8),
-                  ),
-                  if (summary != null && summary.isNotEmpty)
-                    pw.Expanded(
-                      child: cache.text(
-                        summary,
-                        style: pw.TextStyle(
-                          fontSize: 8,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                        textAlign: pw.TextAlign.right,
-                        asciiSafe: IndicPdfTable.pdfSafe,
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        build: (context) => [
-          if (rows.isEmpty)
-            pw.Padding(
-              padding: const pw.EdgeInsets.all(24),
-              child: pw.Center(
-                child: pw.Text(
-                  'No records for this selection.',
-                  style: const pw.TextStyle(fontSize: 12),
-                ),
-              ),
-            )
-          else
-            IndicPdfTable.fromTextArray(
-              cache: cache,
-              headers: headers,
-              data: rows,
-              headerStyle: pw.TextStyle(
-                fontSize: 8,
-                fontWeight: pw.FontWeight.bold,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-              headerDecoration: pw.BoxDecoration(
-                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
-              ),
-              cellPadding: const pw.EdgeInsets.symmetric(
-                horizontal: 3,
-                vertical: 2,
-              ),
-            ),
-        ],
-      ),
-    );
-
-    final bytes = await pdf.save();
     if (bytes.isEmpty ||
         bytes.length < 4 ||
         String.fromCharCodes(bytes.take(4)) != '%PDF') {
       throw Exception('PDF generation produced an invalid file');
     }
     return bytes;
+  }
+
+  /// "Bills: 4 | Total: Rs 100.00" as separate figures.
+  static List<ReportStat> _stats(String? summary) {
+    final stats = <ReportStat>[];
+    for (final part in (summary ?? '').split(' | ')) {
+      final colon = part.indexOf(': ');
+      if (colon < 1) continue;
+      final value = part.substring(colon + 2).trim();
+      stats.add(
+        ReportStat(
+          part.substring(0, colon).trim(),
+          value.startsWith('Rs ')
+              ? 'Rs. ${ReportLayout.figure(value)}'
+              : value,
+        ),
+      );
+    }
+    return stats;
+  }
+
+  /// Rows without a serial number are the summary block that some reports
+  /// (expenses) add below their records.
+  static ReportRowKind _rowKind(List<String> row) {
+    if (row.first.isNotEmpty) return ReportRowKind.normal;
+    if (row.every((cell) => cell.isEmpty)) return ReportRowKind.spacer;
+    if (row.last.isEmpty) return ReportRowKind.heading;
+    return row.any((cell) => cell.startsWith('TOTAL'))
+        ? ReportRowKind.total
+        : ReportRowKind.normal;
   }
 
   /// UTF-8 BOM CSV — opens cleanly in Excel / Google Sheets / Numbers.

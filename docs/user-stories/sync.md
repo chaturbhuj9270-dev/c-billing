@@ -1,6 +1,6 @@
 # Sync (SYNC)
 
-Coverage: partial. Only when the app sends and gets changes while it is open is described here. The full download after sign-in, how each kind of record is sent and merged, removing records deleted on another device, the database on the device and the server access rules are not written yet.
+Coverage: partial. Only when the app sends and gets changes while it is open, and working while records are being downloaded, are described here. The other parts of the full download after sign-in, how each kind of record is sent and merged, removing records deleted on another device, the database on the device and the server access rules are not written yet.
 
 These records are kept in step: customers, customer transactions, suppliers, supplier transactions, companies, products, purchases, purchase batches, bills, orders, expenses and salary slips. Each kind syncs on its own.
 
@@ -120,3 +120,79 @@ Business rules:
 Source: `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.deleteProduct`, `clearDeletedRecords`), `lib/features/product/data/services/product_sync_service.dart` (`ProductSyncService`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.deleteEventOrder`, `purgeDeletedRecords`), `lib/features/event_order/data/services/event_order_sync_service.dart` (`EventOrderSyncService._pushLocalChanges`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.removeAfterServerDelete`), `lib/features/customer/offline/controllers/customer_offline_controller.dart` (`CustomerOfflineController.deleteCustomer`), `lib/features/customer/data/services/customer_transaction_sync_service.dart` (`CustomerTransactionSyncService._pushLocalChanges`), `lib/features/supplier/data/services/supplier_transaction_sync_service.dart` (`SupplierTransactionSyncService._pushLocalChanges`), `lib/features/supplier/offline/controllers/supplier_offline_controller.dart` (`SupplierOfflineController.deleteSupplier`), `lib/features/company/offline/controllers/company_offline_controller.dart` (`CompanyOfflineController.deleteCompany`), `lib/features/expense/offline/controllers/expense_offline_controller.dart` (`ExpenseOfflineController.deleteExpense`), `lib/features/employee/offline/controllers/salary_slip_offline_controller.dart` (`SalarySlipOfflineController.softDelete`), `lib/features/inventory_management/offline/controllers/purchase_offline_controller.dart` (`PurchaseOfflineController.deletePurchase`)
 
 Inventory IDs: INV-SYNC-010, INV-SYNC-011
+
+### US-SYNC-006: Make a bill while the data is still being downloaded
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to save and see my first bill right after signing in, so that a customer does not wait until all data of the shop is on the device.
+
+Acceptance criteria:
+- Success: Given the first download after sign-in is running, when I confirm the payment of a bill, then saving downloaded records pauses, the bill, the ledger entry and the payment are saved, and the pause ends before the preview opens.
+- Success (preview): Given downloaded records are being saved, when the PDF of a bill or quotation is made for its preview, then saving them pauses until the PDF is ready.
+- Success (screen): Given many records are being saved, when I tap or scroll, then the app keeps reacting.
+- Success (stock): Given the first download, when products appear in Billing, then their stock was asked for first, so the bill reduces it.
+- Success (stock changed meanwhile): Given a bill has just reduced the stock of a product, when an older version of that stock comes later in the same download, then the reduced stock stays.
+- Validation: None in code.
+- Errors: Given saving the bill fails, when the error is shown, then the download goes on.
+- Errors (payment): Given the payment of the saved bill was not recorded, when the payment sheet opens again (US-BILL-004), then the download goes on while I choose.
+- Errors (stock): Given the stock cannot be downloaded, then the products are downloaded anyway (see Q-115).
+- Empty states: Given no products are on the device and no sync is running, when I open Billing, then stock and then products are downloaded in the background. If a sync is running, Billing starts no download of its own.
+- Empty states (quotation): Given no products are on the device, when the product list of a quotation opens, then it waits for the download of stock and then products.
+- Permissions: None in code.
+
+Business rules:
+- This holds for every download, not only the first one, and for customers, customer transactions, suppliers, supplier transactions, companies, products, purchases, purchase batches, bills, orders, expenses and salary slips.
+- Records are saved in steps. After 8 milliseconds of work the screen gets a turn. A step ends after about 300 milliseconds. Only one step runs at a time.
+- A bill or PDF waits for the running step, but at most 5 seconds. After that it goes on beside that step.
+- The pause starts after the payment is chosen, never while the app waits for the user. For a replacement it also covers the return of the old products.
+- Only saving a bill on the Billing page and making these PDFs pause the download. Other saves, such as a purchase, a return, an order or a payment on the ledger page, do not.
+- Only saving on the device is paused. Records can still arrive from the server meanwhile.
+- After the first step, a customer, supplier, company, product, purchase batch or supplier transaction that already exists is read again before it is replaced. If it was removed from the device meanwhile, it is skipped.
+- In the first download the stock is downloaded once. Requests for it that come at the same time share that download. If nothing came or it failed, it is asked for once more.
+- The balances of customers and suppliers are recalculated after their transactions, also in these steps and not while a bill is being saved.
+
+Source: `lib/core/database/local_import.dart` (`LocalImport.rows`, `step`, `pause`, `first`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_loadProducts`), `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource._build`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.loadStockAndProducts`, `_runFullRefreshJobs`), `lib/features/inventory_management/data/services/purchase_batch_sync_service.dart` (`PurchaseBatchSyncService.forceFullSync`, `_runFullSync`), `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` (`_QuotationProductsPanelState._loadProducts`), `lib/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart` (`PurchaseBatchOfflineController.importFromServer`), `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.importFromServer`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.importFromServer`), `lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart` (`SupplierTransactionOfflineController.importFromServer`)
+
+Inventory IDs: INV-SYNC-012, INV-SYNC-013, INV-SYNC-014, INV-SYNC-015, INV-SYNC-016
+
+### US-SYNC-007: Stop saving the old shop's records when the shop changes
+Status: Implemented
+
+As the system, I want to stop saving downloaded records when the data on the device is cleared, so that records of one shop do not appear in another.
+
+Acceptance criteria:
+- Success: Given downloaded records are being saved, when the data on the device is cleared for another shop or at logout, then the step that is running stops, the data is cleared, and the rest of these records are not saved.
+- Success (new shop): Given the data was cleared, when the records of the new shop are downloaded, then they are saved normally.
+- Validation: None in code.
+- Errors: Given the saving was stopped this way, then no message is shown for it.
+- Errors (still on the way): Given records of the old shop have not arrived yet when the data is cleared, then this check does not stop them (see Q-116).
+- Empty states: Given no records are being saved, when the data is cleared, then it is cleared at once.
+- Permissions: None in code.
+
+Business rules:
+- When the server names another shop for a signed-in account, the app also waits until the running sync has ended (US-AUTH-006).
+
+Source: `lib/core/database/local_import.dart` (`LocalImport.clear`, `rows`), `lib/core/services/local_database.dart` (`LocalDatabase.clearAllData`), `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.ensureBoundToCurrentUser`, `clearAllUserData`), `lib/core/services/logout_service.dart` (`LogoutService.logout`)
+
+Inventory IDs: INV-SYNC-017
+
+### US-SYNC-008: Keep a new customer payment apart from an older one
+Status: Implemented
+
+As a shop owner or employee, I want a payment I save during a download to count as a new payment, so that the customer's balance is right.
+
+Acceptance criteria:
+- Success: Given a customer has an older payment of 100 on the server, when I save a new payment of 100 while the ledger is being downloaded, then both payments count.
+- Success (already sent): Given an entry was saved on this device before the download started and only its server number is missing here, when the same entry is downloaded, then the two are joined and it counts once.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given nothing was saved during the download, then downloaded entries are compared with all unsent entries on the device.
+- Permissions: None in code.
+
+Business rules:
+- Before the ledger is requested, the app notes the newest entry on the device. Later entries are never joined with a downloaded one.
+- This holds for all kinds of customer ledger entries, in the first and in later downloads. The supplier ledger has no such check (see Q-117).
+
+Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.newestLocalId`, `importFromServer`, `_findUnsyncedTwin`, `_linkOrSkipCoveredPayment`), `lib/features/customer/data/services/customer_transaction_sync_service.dart` (`CustomerTransactionSyncService.forceFullRefresh`, `_pullServerChanges`), `lib/core/database/local_store.dart` (`newestTransactionId`)
+
+Inventory IDs: INV-SYNC-018

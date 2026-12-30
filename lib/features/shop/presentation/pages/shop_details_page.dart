@@ -25,6 +25,7 @@ import '../../domain/entities/shop_type.dart';
 import '../../domain/shop_details_save_policy.dart';
 import '../../offline/controllers/shop_image_cache_controller.dart';
 import 'package:c_billing/core/services/bill_report_settings_service.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class ShopDetailsPage extends StatefulWidget {
   final bool isEmbedded;
@@ -614,7 +615,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       exportBackgroundColor: AppTheme.white,
     );
 
-    final result = await showDialog<bool>(
+    final result = await showAppDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {

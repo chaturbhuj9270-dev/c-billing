@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
@@ -315,48 +316,59 @@ class SupplierOfflineController extends ChangeNotifier {
   ) async {
     var imported = 0;
 
-    await _db.transaction(() async {
-      // One table read for the whole import (see ImportIndex).
-      final index = ImportIndex<SupplierEntity>(
-        serverSuppliers.isEmpty ? const [] : await _db.loadSuppliers(),
-        idOf: (s) => s.id,
-        keysOf: (s) => [s.serverId, s.contact, s.supplierCode],
-      );
-      Future<void> save(SupplierEntity supplier) async {
-        await _db.saveSupplier(supplier);
-        index.put(supplier);
-      }
+    late final ImportIndex<SupplierEntity> index;
+    Future<void> save(SupplierEntity supplier) async {
+      await _db.saveSupplier(supplier);
+      index.put(supplier);
+    }
 
-      for (final supplierData in serverSuppliers) {
+    await LocalImport.rows(
+      serverSuppliers,
+      (supplierData, later) async {
         final serverId = supplierData['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         SupplierEntity? existing = index.first(0, serverId);
+        if (later && existing != null) {
+          // The shop may have changed or deleted it since the import began.
+          existing = await _db.loadSupplierById(existing.id);
+          if (existing == null) return;
+        }
 
         // Fallback: check by contact (handles locally-created records without serverId yet)
         if (existing == null) {
           final contact = (supplierData['contact'] ?? '').toString();
           if (contact.isNotEmpty) {
             existing = index.first(1, contact);
+            if (later && existing != null) {
+              // The shop may have changed or deleted it since the import began.
+              existing = await _db.loadSupplierById(existing.id);
+              if (existing == null) return;
+            }
             if (existing != null && existing.serverId == null) {
               // Link local record with server ID and mark synced
               existing.serverId = serverId;
               existing.syncStatus = SupplierSyncStatus.synced;
               await save(existing);
               imported++;
-              continue;
+              return;
             }
           }
           // Also check by supplierCode
           final supplierCode = (supplierData['supplierCode'] ?? '').toString();
           if (existing == null && supplierCode.isNotEmpty) {
             existing = index.first(2, supplierCode);
+            if (later && existing != null) {
+              // The shop may have changed or deleted it since the import began.
+              existing = await _db.loadSupplierById(existing.id);
+              if (existing == null) return;
+            }
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
               existing.syncStatus = SupplierSyncStatus.synced;
               await save(existing);
               imported++;
-              continue;
+              return;
             }
           }
         }
@@ -387,8 +399,17 @@ class SupplierOfflineController extends ChangeNotifier {
           await save(newSupplier);
           imported++;
         }
-      }
-    });
+      },
+      db: _db,
+      prepare: () async {
+        // One table read for the whole import (see ImportIndex).
+        index = ImportIndex<SupplierEntity>(
+          serverSuppliers.isEmpty ? const [] : await _db.loadSuppliers(),
+          idOf: (s) => s.id,
+          keysOf: (s) => [s.serverId, s.contact, s.supplierCode],
+        );
+      },
+    );
 
     if (imported > 0) {
       notifyListeners();

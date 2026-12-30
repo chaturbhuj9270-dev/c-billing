@@ -21,6 +21,7 @@ import '../../../core/ui/glassy_toast.dart';
 import '../data/services/gst_export_service.dart';
 import '../domain/gst_models.dart';
 import '../domain/gst_tally_models.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 /// Shared export sheet + handlers for My GST screens (read-only aggregation).
 class GstExportActions {
@@ -156,6 +157,7 @@ class GstExportActions {
 
     return showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheetStyle,
       isScrollControlled: true,
       backgroundColor: AppColors.surface(context),
       shape: const RoundedRectangleBorder(

@@ -7,7 +7,9 @@ import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/core/database/local_import.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
+import 'package:c_billing/core/services/sync_bootstrap.dart';
 import 'package:c_billing/features/billing/data/repositories/firebase_bill_repository.dart';
 import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
@@ -96,6 +98,7 @@ import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class BillingPage extends StatefulWidget {
   final bool isEmbedded;
@@ -747,13 +750,12 @@ class _BillingPageState extends State<BillingPage> {
 
       // Never block the billing UI on a full Firebase pull. Post-login sync
       // (and the product stream) will refill when data arrives.
-      if (allProducts.isEmpty) {
+      if (allProducts.isEmpty && !SyncBootstrap.isSyncing) {
         debugPrint(
           '[BillingPage] No local products — background sync, UI continues',
         );
         unawaited(
-          ProductSyncService.instance
-              .forceFullRefresh()
+          SyncBootstrap.loadStockAndProducts()
               .timeout(
                 const Duration(seconds: 25),
                 onTimeout: () {
@@ -1102,7 +1104,7 @@ class _BillingPageState extends State<BillingPage> {
     final phoneController = TextEditingController(text: phoneNumber);
     final formKey = GlobalKey<FormState>();
 
-    showDialog(
+    showAppDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
@@ -1952,7 +1954,7 @@ class _BillingPageState extends State<BillingPage> {
   /// rest to hand back.
   Future<bool> _confirmNothingToCollect() async {
     final back = BillReplacement.amountToPayBack(_returnCredit, _finalAmount);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(_localizations.replaceProducts),
@@ -2140,6 +2142,8 @@ class _BillingPageState extends State<BillingPage> {
     }
 
     setState(() => _isSavingBill = true);
+    // Set while the first download after sign-in has to wait for this bill.
+    void Function()? resumeImports;
 
     try {
       // Only a phone typed: finish the customer lookup now, so a known customer
@@ -2210,6 +2214,8 @@ class _BillingPageState extends State<BillingPage> {
           return;
         }
       }
+
+      resumeImports = await LocalImport.pause();
 
       // Replaced products come back first, as a normal return. Its paid money
       // then pays the new bill. Saved once, also when printing is tried again.
@@ -2418,6 +2424,7 @@ class _BillingPageState extends State<BillingPage> {
             ? null
             : await BillOfflineController.instance.getBillById(billEntity.id);
         if (!mounted) rethrow;
+        resumeImports.call();
         await showBillPostPrintPaymentSheet(
           context: context,
           bill: stored == null ? unpaidBill : Bill.fromBillEntity(stored),
@@ -2455,6 +2462,7 @@ class _BillingPageState extends State<BillingPage> {
         billEntity.id,
       );
       final createdBill = Bill.fromBillEntity(paidEntity ?? billEntity);
+      resumeImports.call();
 
       _updateLocalStock(savedItems);
       _loadProducts(showLoader: false);
@@ -2477,6 +2485,7 @@ class _BillingPageState extends State<BillingPage> {
         isError: true,
       );
     } finally {
+      resumeImports?.call();
       if (mounted) setState(() => _isSavingBill = false);
     }
   }
@@ -2732,7 +2741,7 @@ class _BillingPageState extends State<BillingPage> {
 
   Future<void> _resumeHeldBill(HeldBillDraft draft) async {
     if (_billItems.isNotEmpty) {
-      final replace = await showDialog<bool>(
+      final replace = await showAppDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Replace current bill?'),
@@ -6861,7 +6870,7 @@ class _BillingPageState extends State<BillingPage> {
     String? errorText;
     final maxInSubUnit = maxStock * 1000;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -7076,7 +7085,7 @@ class _BillingPageState extends State<BillingPage> {
       );
     }
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {

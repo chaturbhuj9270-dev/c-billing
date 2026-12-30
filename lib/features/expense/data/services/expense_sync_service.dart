@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../offline/controllers/expense_offline_controller.dart';
 import '../../offline/entities/expense_entity.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/database/local_import.dart';
 import 'package:c_billing/core/services/sync_cost_gate.dart';
 import 'package:c_billing/core/services/sync_cost_policy.dart';
 import 'package:c_billing/core/services/sync_query_helper.dart';
@@ -386,10 +387,10 @@ class ExpenseSyncService extends ChangeNotifier {
     }
 
     final serverDocs = await SyncQueryHelper.fetchChanged(_expensesCollection);
-    for (final data in serverDocs) {
+    await LocalImport.rows(serverDocs, (data, _) async {
       final expense = ExpenseEntity.fromJson(data);
       await _offlineController.importFromServer(expense);
-    }
+    });
 
     _lastSyncTime = DateTime.now();
     debugPrint(

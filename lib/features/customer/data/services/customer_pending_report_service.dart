@@ -9,8 +9,7 @@ import '../../../event_order/domain/entities/event_order.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../shop/domain/entities/shop.dart';
-import '../../../../core/printing/indic_pdf_table.dart';
-import '../../../../core/printing/report_branding_footer.dart';
+import '../../../../core/printing/report_layout.dart';
 import '../../../../core/printing/upi_payment_uri.dart';
 
 /// One unpaid bill in the report.
@@ -215,120 +214,32 @@ class CustomerPendingReportService {
     String? message,
   }) async {
     final note = (message ?? '').trim().replaceAll('\u20B9', 'Rs.');
-    await ReportBrandingFooter.ensureLogoLoaded();
-    final doc = pw.Document();
-    const accent = PdfColors.blueGrey800;
-    const light = PdfColors.grey200;
+    String cell(double v) => ReportLayout.money(v);
 
-    String money(double v) => 'Rs. ${v.toStringAsFixed(2)}';
-
-    final billHeaders = ['Bill', 'Date', 'Bill total', 'Received', 'Pending'];
+    final billHeaders = ['Bill', 'Date', 'Bill Total', 'Received', 'Pending'];
     final billRows = [
       for (final b in report.bills)
-        [
-          b.billNo,
-          formatDate(b.date),
-          money(b.total),
-          money(b.paid),
-          money(b.pending),
-        ],
+        [b.billNo, formatDate(b.date), cell(b.total), cell(b.paid), cell(b.pending)],
     ];
-    final eventHeaders = [
-      'Order',
-      'Date',
-      'Total',
-      'Advance',
-      'Pending',
-    ];
-    final eventRows = [
+    final orderHeaders = ['Order', 'Date', 'Total', 'Advance', 'Pending'];
+    final orderRows = [
       for (final e in report.events)
-        [
-          e.name,
-          formatDate(e.date),
-          money(e.total),
-          money(e.paid),
-          money(e.pending),
-        ],
+        [e.name, formatDate(e.date), cell(e.total), cell(e.paid), cell(e.pending)],
     ];
-    final customerLabel =
-        report.customerName.isEmpty ? '-' : report.customerName;
-    final shopLabel = shop.shopName.isEmpty ? 'Statement' : shop.shopName;
+    const flex = {0: 2.4, 1: 1.2, 2: 1.2, 3: 1.2, 4: 1.2};
+    final customerLabel = report.customerName.isEmpty
+        ? '-'
+        : report.customerName;
+    final total = ReportLayout.rupees(report.totalPending);
 
-    final indic = await IndicPdfTable.warm(
-      [billHeaders, ...billRows, eventHeaders, ...eventRows],
-      extraTexts: [
-        shopLabel,
-        shop.address,
-        customerLabel,
-        note,
-      ],
-      headerFontSize: 9,
-      cellFontSize: 9,
-      fontSizes: const [8, 10, 12, 13, 16, 18],
+    final layout = await ReportLayout.prepare(
+      title: 'Pending Amount Statement',
+      description: 'As on ${formatDate(report.generatedAt)}',
+      shop: shop,
+      tables: [billHeaders, ...billRows, orderHeaders, ...orderRows],
+      texts: [customerLabel, note],
+      cellSize: 9,
     );
-
-    pw.Widget t(
-      String text, {
-      pw.TextStyle? style,
-      pw.TextAlign? textAlign,
-    }) =>
-        indic.text(
-          text,
-          style: style,
-          textAlign: textAlign,
-          asciiSafe: IndicPdfTable.pdfSafe,
-        );
-
-    pw.Widget? noteBox;
-    if (note.isNotEmpty) {
-      noteBox = pw.Container(
-        width: double.infinity,
-        padding: const pw.EdgeInsets.all(10),
-        decoration: pw.BoxDecoration(
-          color: PdfColors.blue50,
-          border: pw.Border.all(color: PdfColors.blueGrey200, width: 0.5),
-          borderRadius: pw.BorderRadius.circular(4),
-        ),
-        child: t(
-          note,
-          style: const pw.TextStyle(fontSize: 10, lineSpacing: 2),
-        ),
-      );
-    }
-
-    pw.Widget sectionTitle(String text) => pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
-      child: pw.Text(
-        text,
-        style: pw.TextStyle(
-          fontSize: 12,
-          fontWeight: pw.FontWeight.bold,
-          color: accent,
-        ),
-      ),
-    );
-
-    pw.Widget table(List<String> headers, List<List<String>> rows) {
-      return IndicPdfTable.fromTextArray(
-        cache: indic,
-        headers: headers,
-        data: rows,
-        headerStyle: pw.TextStyle(
-          fontSize: 9,
-          fontWeight: pw.FontWeight.bold,
-          color: PdfColors.white,
-        ),
-        headerDecoration: const pw.BoxDecoration(color: accent),
-        cellStyle: const pw.TextStyle(fontSize: 9),
-        cellAlignments: {
-          for (var i = 0; i < headers.length; i++)
-            i: i <= 1 ? pw.Alignment.centerLeft : pw.Alignment.centerRight,
-        },
-        cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.4),
-        oddRowDecoration: const pw.BoxDecoration(color: light),
-      );
-    }
 
     final upi = (shop.upiId ?? '').trim();
     final showQr = upi.isNotEmpty && report.totalPending > 0;
@@ -344,203 +255,106 @@ class CustomerPendingReportService {
           )
         : null;
 
-    doc.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
-        header: (context) => ReportBrandingFooter.withTopRightMark(
-          pw.SizedBox(height: 0),
-        ),
-        build: (context) => [
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    t(
-                      shopLabel,
-                      style: pw.TextStyle(
-                        fontSize: 18,
-                        fontWeight: pw.FontWeight.bold,
-                        color: accent,
-                      ),
-                    ),
-                    if (shop.address.isNotEmpty)
-                      t(
-                        shop.address,
-                        style: const pw.TextStyle(fontSize: 9),
-                      ),
-                    if (shop.phone.isNotEmpty)
-                      pw.Text(
-                        'Phone: ${shop.phone}',
-                        style: const pw.TextStyle(fontSize: 9),
-                      ),
-                    if ((shop.gstNumber ?? '').isNotEmpty)
-                      pw.Text(
-                        'GSTIN: ${shop.gstNumber}',
-                        style: const pw.TextStyle(fontSize: 9),
-                      ),
-                  ],
-                ),
-              ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text(
-                    'PENDING AMOUNT STATEMENT',
-                    style: pw.TextStyle(
-                      fontSize: 13,
-                      fontWeight: pw.FontWeight.bold,
-                    ),
-                  ),
-                  pw.Text(
-                    'As on ${formatDate(report.generatedAt)}',
-                    style: const pw.TextStyle(fontSize: 9),
-                  ),
-                ],
-              ),
+    return layout.save(
+      content: [
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            layout.text('Statement for', color: PdfColors.grey700),
+            pw.SizedBox(height: 2),
+            layout.text(customerLabel, size: 14, bold: true),
+            if (report.phone.isNotEmpty) ...[
+              pw.SizedBox(height: 2),
+              layout.text(report.phone),
             ],
-          ),
-          pw.Divider(color: PdfColors.grey500),
+          ],
+        ),
+        pw.SizedBox(height: 10),
+        layout.statStrip([
+          if (report.bills.isNotEmpty)
+            ReportStat('Pending Bills', '${report.bills.length}'),
+          if (report.events.isNotEmpty)
+            ReportStat('Pending Orders', '${report.events.length}'),
+          ReportStat('Total Pending', total, tone: ReportTone.bad),
+        ]),
+        if (note.isNotEmpty)
           pw.Container(
-            padding: const pw.EdgeInsets.all(10),
+            padding: const pw.EdgeInsets.fromLTRB(10, 8, 10, 8),
             decoration: pw.BoxDecoration(
-              color: light,
-              borderRadius: pw.BorderRadius.circular(4),
+              border: pw.Border(
+                left: pw.BorderSide(color: ReportLayout.accent, width: 2),
+              ),
+            ),
+            child: layout.text(note, size: 10, lineSpacing: 2),
+          ),
+        if (report.bills.isNotEmpty) ...[
+          layout.sectionTitle('Pending Bills'),
+          layout.sectionTable(billHeaders, billRows, flex: flex),
+        ],
+        if (report.events.isNotEmpty) ...[
+          layout.sectionTitle('Pending Orders'),
+          layout.sectionTable(orderHeaders, orderRows, flex: flex),
+        ],
+        if (report.hasOther) ...[
+          layout.sectionTitle('Other'),
+          layout.sectionTable(
+            const ['Description', 'Amount'],
+            [
+              ['Opening balance / adjustments', cell(report.otherAmount)],
+            ],
+            flex: const {0: 6, 1: 1.2},
+          ),
+        ],
+        pw.SizedBox(height: 14),
+        // The amount to pay stays on one page with the QR that pays it.
+        pw.Inseparable(
+          child: pw.Container(
+            padding: const pw.EdgeInsets.all(12),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: ReportLayout.accent, width: 1),
+              borderRadius: pw.BorderRadius.circular(6),
             ),
             child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      'Customer',
-                      style: const pw.TextStyle(
-                        fontSize: 8,
-                        color: PdfColors.grey700,
-                      ),
+                if (qrData != null) ...[
+                  pw.BarcodeWidget(
+                    barcode: pw.Barcode.qrCode(),
+                    data: qrData,
+                    width: 80,
+                    height: 80,
+                  ),
+                  pw.SizedBox(width: 12),
+                  pw.Expanded(
+                    child: layout.text(
+                      'Scan to pay $total via UPI\n$upi',
+                      size: 9,
                     ),
-                    t(
-                      customerLabel,
-                      style: pw.TextStyle(
-                        fontSize: 12,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                    if (report.phone.isNotEmpty)
-                      pw.Text(
-                        report.phone,
-                        style: const pw.TextStyle(fontSize: 9),
-                      ),
-                  ],
-                ),
+                  ),
+                ] else
+                  pw.Spacer(),
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    pw.Text(
-                      'Total pending',
-                      style: const pw.TextStyle(
-                        fontSize: 8,
-                        color: PdfColors.grey700,
-                      ),
-                    ),
-                    pw.Text(
-                      money(report.totalPending),
-                      style: pw.TextStyle(
-                        fontSize: 16,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.red800,
-                      ),
+                    layout.text('TOTAL PENDING', bold: true),
+                    pw.SizedBox(height: 3),
+                    layout.text(
+                      total,
+                      size: 16,
+                      bold: true,
+                      color: PdfColors.red800,
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          if (noteBox != null) ...[pw.SizedBox(height: 10), noteBox],
-          if (report.bills.isNotEmpty) ...[
-            sectionTitle('Pending bills'),
-            table(billHeaders, billRows),
-          ],
-          if (report.events.isNotEmpty) ...[
-            sectionTitle('Pending orders'),
-            table(eventHeaders, eventRows),
-          ],
-          if (report.hasOther) ...[
-            sectionTitle('Other'),
-            table(
-              ['Description', '', '', '', 'Amount'],
-              [
-                [
-                  'Opening balance / adjustments',
-                  '',
-                  '',
-                  '',
-                  money(report.otherAmount),
-                ],
-              ],
-            ),
-          ],
-          pw.SizedBox(height: 14),
-          pw.Align(
-            alignment: pw.Alignment.centerRight,
-            child: pw.Container(
-              padding: const pw.EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
-              decoration: pw.BoxDecoration(
-                color: accent,
-                borderRadius: pw.BorderRadius.circular(4),
-              ),
-              child: pw.Text(
-                'TOTAL PENDING: ${money(report.totalPending)}',
-                style: pw.TextStyle(
-                  fontSize: 12,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-              ),
-            ),
-          ),
-          if (qrData != null) ...[
-            pw.SizedBox(height: 16),
-            pw.Row(
-              children: [
-                pw.BarcodeWidget(
-                  barcode: pw.Barcode.qrCode(),
-                  data: qrData,
-                  width: 80,
-                  height: 80,
-                ),
-                pw.SizedBox(width: 10),
-                pw.Expanded(
-                  child: pw.Text(
-                    'Scan to pay ${money(report.totalPending)} via UPI\n$upi',
-                    style: const pw.TextStyle(fontSize: 9),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          pw.SizedBox(height: 18),
-          pw.Text(
-            'Kindly clear the pending amount at the earliest. Thank you!',
-            style: pw.TextStyle(
-              fontSize: 9,
-              fontStyle: pw.FontStyle.italic,
-              color: PdfColors.grey700,
-            ),
-          ),
-          ReportBrandingFooter.build(),
-        ],
-      ),
+        ),
+        pw.SizedBox(height: 12),
+        layout.text(
+          'Kindly clear the pending amount at the earliest. Thank you!',
+          color: PdfColors.grey700,
+        ),
+      ],
     );
-
-    return doc.save();
   }
 }

@@ -7,24 +7,24 @@
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off | 2026-12-30 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu | 2026-12-29 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-29 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-28 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-30 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-30 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
-| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, and the exact price of an edited purchase | 2026-12-29 |
+| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, and the drug schedule in Add Purchase | 2026-12-30 |
 | PRET | `purchase-return.md` | Partial | Everything except starting a return | 2026-12-29 |
-| STOCK | `availability.md` | Not started | Everything |  |
-| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-29 |
+| STOCK | `availability.md` | Partial | Everything except the figures and layout of the stock report PDF | 2026-12-30 |
+| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-30 |
 | QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-26 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the content of the HSN tab, `lib/core/gst` | 2026-12-29 |
-| REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
+| REPT | `reports.md` | Partial | Everything except the content of the Orders report, the common page layout of the report PDFs and the total of the Customers report | 2026-12-30 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
-| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
-| PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-29 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range | 2026-12-29 |
+| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, and working during a download | 2026-12-30 |
+| PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-30 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, and the movement of pages, drawers and popups | 2026-12-30 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 | TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2026-12-30 |
 
@@ -288,6 +288,8 @@
 | INV-PRNT-032 | Background job | Shop details loaded after sign-in, before the first download | `lib/core/services/sync_bootstrap.dart` | US-PRNT-006 |
 | INV-PRNT-033 | Loading state | Preview waits at most 700 milliseconds for the shop details | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
 | INV-PRNT-034 | Integration | Shared Bluetooth connection ends when Billing or Invoices is closed, and can be made again | `lib/core/printing/services/pos_printer_service.dart` | US-PRNT-010 |
+| INV-PRNT-035 | Loading state | Document comes out like paper in the preview | `lib/common_widgets/file_preview_page.dart` | US-PRNT-011 |
+| INV-PRNT-036 | Loading state | Printer sign on the Print buttons | `lib/core/ui/app_motion.dart` | US-PRNT-011 |
 
 ## CORE
 
@@ -330,6 +332,9 @@
 | INV-CORE-035 | Form field | Typed first and last date | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
 | INV-CORE-036 | Validation | Only a full range inside the allowed days can be applied | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
 | INV-CORE-037 | Error state | Message for typed dates that cannot be read | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
+| INV-CORE-038 | Business rule | Movement of pages, drawers and popups | `lib/core/ui/app_motion.dart` | US-CORE-014 |
+| INV-CORE-039 | Business rule | Sections of the main screen glide in and keep their content | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-CORE-014 |
+| INV-CORE-040 | Business rule | Sections do not move when animations are switched off | `lib/core/ui/app_motion.dart` | US-CORE-014 |
 
 ## PURC
 
@@ -370,6 +375,10 @@
 | INV-PURC-033 | Form field | Also Sell In, size and price | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-009 |
 | INV-PURC-034 | Calculation | Price of the second unit from the main price | `lib/core/services/unit_catalog_service.dart` | US-PURC-009 |
 | INV-PURC-035 | Business rule | Untouched price keeps its exact value | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-010 |
+| INV-PURC-036 | Form field | Drug Schedule in Add New Product from Add Purchase (medical shops) | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-011 |
+| INV-PURC-037 | Form field | Drug Schedule on the purchase form (medical shops) | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-012 |
+| INV-PURC-038 | Business rule | A changed drug schedule is saved on the product with the purchase or the cart line | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-012 |
+| INV-PURC-039 | Business rule | A schedule outside H, H1 and X is shown as its own choice | `lib/features/inventory_management/presentation/widgets/drug_schedule_field.dart` | US-PURC-012 |
 
 ## PROD
 
@@ -404,6 +413,14 @@
 | INV-PRET-001 | Button | Start return in the page heading on web and desktop | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-PRET-001 |
 | INV-PRET-002 | Button | Round + button on the tab New Return on a phone | `lib/features/purchase_return/presentation/pages/purchase_return_screen.dart` | US-PRET-001 |
 | INV-PRET-003 | Dialog | List of suppliers before a return | `lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart` | US-PRET-001 |
+
+## STOCK
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-STOCK-001 | Export | Stock report PDF | `lib/core/services/inventory_report_service.dart` | US-STOCK-001 |
+| INV-STOCK-002 | Calculation | Low Stock and Out Of Stock counts | `lib/core/services/inventory_report_service.dart` | US-STOCK-001 |
+| INV-STOCK-003 | Business rule | Landscape page with more than 7 columns | `lib/core/services/inventory_report_service.dart` | US-STOCK-001 |
 
 ## EVNT
 
@@ -514,6 +531,11 @@
 | ID | Type | Name | File | Story |
 |---|---|---|---|---|
 | INV-REPT-001 | Export | Orders Report of a period | `lib/features/reports/data/services/unified_report_data_service.dart` | US-REPT-001 |
+| INV-REPT-002 | Export | Common page layout of the report PDFs | `lib/core/printing/report_layout.dart` | US-REPT-002 |
+| INV-REPT-003 | Business rule | Writing of figures, long names and status colours in reports | `lib/core/printing/report_layout.dart` | US-REPT-002 |
+| INV-REPT-004 | Empty state | No records for this selection | `lib/core/printing/report_layout.dart` | US-REPT-002 |
+| INV-REPT-005 | Export | PDF of the Business Reports and expenses | `lib/features/reports/data/services/unified_report_export_service.dart` | US-REPT-002 |
+| INV-REPT-006 | Calculation | Total pending of all customers | `lib/features/reports/data/services/unified_report_data_service.dart` | US-REPT-003 |
 
 ## GST
 
@@ -586,6 +608,13 @@
 | INV-SYNC-009 | Business rule | Compare a record with what was sent before marking it as sent | `lib/core/services/sync_sent_check.dart` | US-SYNC-004 |
 | INV-SYNC-010 | Sync behaviour | Remove a deleted record only after the server delete | `lib/features/event_order/data/services/event_order_sync_service.dart` | US-SYNC-005 |
 | INV-SYNC-011 | Sync behaviour | Remove a deleted ledger entry only after the server delete | `lib/features/customer/data/services/customer_transaction_sync_service.dart` | US-SYNC-005 |
+| INV-SYNC-012 | Sync behaviour | Save downloaded records in short steps | `lib/core/database/local_import.dart` | US-SYNC-006 |
+| INV-SYNC-013 | Business rule | Saving a bill pauses the download | `lib/features/billing/presentation/pages/billing_page.dart` | US-SYNC-006 |
+| INV-SYNC-014 | Business rule | Making a bill or quotation PDF pauses the download | `lib/core/printing/bill_pdf_source.dart` | US-SYNC-006 |
+| INV-SYNC-015 | Sync behaviour | Stock is downloaded before products | `lib/core/services/sync_bootstrap.dart` | US-SYNC-006 |
+| INV-SYNC-016 | Sync behaviour | One shared stock download in the first sync | `lib/features/inventory_management/data/services/purchase_batch_sync_service.dart` | US-SYNC-006 |
+| INV-SYNC-017 | Session rule | Clearing the data stops records that are being saved | `lib/core/database/local_import.dart` | US-SYNC-007 |
+| INV-SYNC-018 | Business rule | A new ledger entry is not joined with an older downloaded one | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-SYNC-008 |
 
 ## TOUR
 

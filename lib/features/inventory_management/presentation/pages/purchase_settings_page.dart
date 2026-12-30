@@ -12,6 +12,7 @@ import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class PurchaseSettingsPage extends StatefulWidget {
   const PurchaseSettingsPage({super.key});
@@ -1055,7 +1056,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
 
   // Show remove custom unit dialog
   void _showRemoveCustomUnitDialog(String unit) async {
-    final confirm = await showDialog<bool>(
+    final confirm = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -1347,7 +1348,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
   // Show add custom warranty dialog
   void _showAddCustomWarrantyDialog() {
     final controller = TextEditingController();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

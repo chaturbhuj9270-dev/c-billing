@@ -207,7 +207,7 @@
         "Print opens the payment sheet BEFORE the bill is saved (_saveBill \u2192 showBillPostPrintPaymentSheet without billLocalId). Closing it saves and prints nothing and keeps the cart. After a choice: processBill (unpaid) \u2192 addBillTransaction \u2192 applyBillPostPrintPayment \u2192 _clearBill \u2192 PDF preview built from the re-read bill, so the print, bill and ledger show the same Paid / Balance Due.",
         "A bill with no selected customer and no typed name skips the payment sheet: it is recorded as paid in full with the cart's Paid via (BillPostPrintPaymentSheetResult.paidInFull) and writes no customer ledger row.",
         "If recording the payment fails after the bill is saved, the same sheet reopens with billLocalId and cannot be closed by back, swipe or outside tap until the payment status is recorded. A partial payment with no amount is rejected; leaving a bill unpaid needs an explicit Pay later with a customer.",
-        "Bill Report PDF shows Bill Total, Paid and Pending once per bill (first item row) plus Paid / Pending totals in the footer, read from the stored bill."
+        "Bill Report PDF shows Bill Total, Paid and Pending once per bill (first item row) plus Paid / Pending totals in the summary strip and the TOTAL row, read from the stored bill."
       ],
       "anchors": [
         {
@@ -577,6 +577,7 @@
       "id": "realtime-sync",
       "name": "Cross-device sync (Firestore <-> local database), low Firestore cost",
       "files": [
+        "lib/core/database/local_import.dart",
         "lib/core/services/live_sync_service.dart",
         "lib/core/services/live_sync_policy.dart",
         "lib/core/services/live_refresh_mixin.dart",
@@ -603,6 +604,10 @@
         "Every incremental pull goes through SyncQueryHelper.fetchChanged (queries both Timestamp and ISO-string typed fields).",
         "A newly synced collection needs ALL of: a firestore.rules match block, a sync service, an entry in LiveSyncService, and a registry entry here.",
         "importFromServer must never overwrite rows that have unsynced local changes.",
+        "Downloaded rows are written only through LocalImport (lib/core/database/local_import.dart): short steps that give the screen a turn every 8 ms, one import at a time. One transaction over a whole download froze the app after a new sign-in, so the first bill did not come out. After the first step a row found in ImportIndex is read again before it is replaced.",
+        "Saving a bill (_saveBill, after the payment choice) and building its PDF (BillPdfSource) pause imports with LocalImport.pause / first. Never keep the pause while the user is asked something, and never start an import inside it.",
+        "First download: stock rows (purchase batches) before products (SyncBootstrap.loadStockAndProducts), also from the empty-list fallbacks of Billing and Quotation. A product without its batches was billed without reducing the stock.",
+        "CustomerTransactionOfflineController.importFromServer links only local rows up to newestLocalId, read before the download, so a new payment is never taken for an old one of the same amount. LocalDatabase.clearAllData goes through LocalImport.clear, so an old shop's download cannot write into the next shop.",
         "Sync services' initialize() cancels its previous timer/connectivity subscription before creating new ones and runs one initial sync.",
         "NO Timer.periodic inside *SyncService classes. NO Firestore .snapshots() on data collections (bills/customers/products/\u2026). The only allowed listener is the single syncMeta/clock doc (or a 1-doc cheap poll of that clock). Blind multi-collection pulls on a timer are forbidden.",
         "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and writes users/{ownerId}/syncMeta/clock (revision increment + dirtyEntities list + dirty map + writerToken). The dirty field is replaced via update() (not nested-merge accumulation). Other devices pull watched\u2229dirty collections only when that revision advances from another writer.",
@@ -620,6 +625,10 @@
         "ExpenseSyncService pulls via SyncQueryHelper.pullSince + fetchChanged (no blind limit(500).get). SupplierSyncService uses pullSince for empty-local full pull. Neither advances _lastSyncTime when the pull fails."
       ],
       "anchors": [
+        {"file": "lib/features/billing/presentation/pages/billing_page.dart", "contains": "resumeImports = await LocalImport.pause();"},
+        {"file": "lib/core/printing/bill_pdf_source.dart", "contains": "LocalImport.first("},
+        {"file": "lib/core/services/sync_bootstrap.dart", "contains": "'products': loadStockAndProducts"},
+        {"file": "lib/core/services/local_database.dart", "contains": "LocalImport.clear("},
         {
           "file": "lib/main.dart",
           "contains": "SyncQueryHelper.beginSession"
@@ -1036,6 +1045,7 @@
         }
       ],
       "tests": [
+        "test/regression/first_bill_after_login_test.dart",
         "test/regression/sync_query_helper_test.dart",
         "test/regression/sync_bootstrap_policy_test.dart",
         "test/regression/live_sync_policy_test.dart",
@@ -1521,15 +1531,15 @@
         },
         {
           "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
-          "contains": "IndicPdfTable.fromTextArray"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
-          "contains": "IndicPdfTable.fromTextArray"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/reports/data/services/unified_report_export_service.dart",
-          "contains": "IndicPdfTable.warm"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/core/printing/print_bill_labels.dart",
@@ -1646,9 +1656,48 @@
       ]
     },
     {
+      "id": "app-motion",
+      "name": "Shared movement of pages, tabs, drawers, popups and print",
+      "files": [
+        "lib/core/ui/app_motion.dart"
+      ],
+      "invariants": [
+        "Durations, curves and transitions come from AppMotion; popups open with showAppDialog, not showDialog. Page movement is set once in AppTheme (AppPageTransitionsBuilder.theme); iOS keeps Cupertino so the edge swipe back works.",
+        "Movement is presentation only: no save, print, ledger or sync step waits for an animation. PaneEntrance keeps each section mounted, so typed text and scroll position stay; the first section after sign-in does not move.",
+        "PaperFeed plays once per preview and is not repeated when the corrected PDF replaces the first copy. PrintingIcon stops by itself after the print. Looping or one-shot widgets respect MediaQuery.disableAnimations. The app tour waits 420 ms or more for pages and drawers, so route movement stays below that."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "AppPageTransitionsBuilder.theme"
+        },
+        {
+          "file": "lib/common_widgets/glass_bottom_sheet.dart",
+          "contains": "AppMotion.sheetStyle"
+        },
+        {
+          "file": "lib/common_widgets/glass_bottom_sheet.dart",
+          "contains": "AppMotion.sideDrawerTransition"
+        },
+        {
+          "file": "lib/common_widgets/file_preview_page.dart",
+          "contains": "PaperFeed(child: document)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "PaneEntrance("
+        }
+      ],
+      "forbidden": [],
+      "tests": [
+        "test/regression/app_motion_test.dart"
+      ]
+    },
+    {
       "id": "report-branding-footer",
       "name": "Shared Visit www.cbillings.com branding on report / invoice PDFs",
       "files": [
+        "lib/core/printing/report_layout.dart",
         "lib/core/printing/report_branding_footer.dart",
         "lib/core/printing/services/pdf_bill_service.dart",
         "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
@@ -1663,6 +1712,8 @@
         "lib/features/gst/data/services/gst_export_service.dart"
       ],
       "invariants": [
+        "Sales, purchase, stock, orders, expenses, customer pending and all Business Reports PDFs share ReportLayout (shop header, summary strip, column names and brand mark on every page, TOTAL row, 'Page x of y'). It only prints texts and totals the callers computed: ReportLayout.figure / money / quantity change grouping and needless decimals, never a value, and Excel (CSV) files stay as they were.",
+        "ReportLayout prints dark text on light backgrounds only, because Hindi / Marathi texts are dark pictures. Table bodies are cut in pieces of _rowsPerPiece rows, because package:pdf lays out the rest of a table again on every page.",
         "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, unified export, and bill print Normal A4 / POS PDF.",
         "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark: logo and 'Visit www.cbillings.com' on one row, logo width and height equal to the visit-line label (labelFontSize / headerLogoHeight) — bill, purchase, stock/inventory, unified export, event/order report, customer pending, GST compliance and GST tally.",
         "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png. Footer and header marks are one row: labelFontSize 4.2pt (40% below the prior 7pt mark), logo square equal to the label height, placed at the bottom-right (footer) or top-right (header). Logo bytes load once. The POS receipt (PDF and ESC/POS) ends with the centred text www.cbillings.com (receiptLine) and no logo.",
@@ -1670,6 +1721,26 @@
         "No Timer.periodic and no Firestore collection .snapshots() for branding."
       ],
       "anchors": [
+        {
+          "file": "lib/core/printing/report_layout.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/core/printing/report_layout.dart",
+          "contains": "ReportBrandingFooter.below"
+        },
+        {
+          "file": "lib/core/printing/report_layout.dart",
+          "contains": "ReportBrandingFooter.ensureLogoLoaded"
+        },
+        {
+          "file": "lib/core/printing/report_layout.dart",
+          "contains": "IndicPdfTable.warm"
+        },
+        {
+          "file": "lib/core/printing/report_layout.dart",
+          "contains": "_rowsPerPiece"
+        },
         {
           "file": "lib/core/printing/report_branding_footer.dart",
           "contains": "Visit www.cbillings.com"
@@ -1716,27 +1787,27 @@
         },
         {
           "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
-          "contains": "ReportBrandingFooter.below"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/reports/data/services/unified_report_export_service.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/reports/data/services/unified_report_export_service.dart",
-          "contains": "ReportBrandingFooter.below"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
+          "contains": "ReportLayout.prepare"
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
-          "contains": "ReportBrandingFooter.build"
+          "contains": "ReportLayout.prepare"
         },
         {
           "file": "lib/features/gst/data/services/gst_export_service.dart",
@@ -1748,15 +1819,15 @@
         },
         {
           "file": "lib/features/event_order/data/services/event_order_report_pdf_generator.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/core/services/inventory_report_service.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
+          "contains": "ReportLayout.tableReport"
         },
         {
           "file": "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
+          "contains": "ReportLayout.tableReport"
         }
       ],
       "forbidden": [
@@ -1777,6 +1848,7 @@
         }
       ],
       "tests": [
+        "test/regression/report_layout_test.dart",
         "test/regression/report_branding_footer_test.dart"
       ]
     },
@@ -1976,11 +2048,11 @@
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
-          "contains": "IndicPdfTable.fromTextArray"
+          "contains": "ReportLayout.prepare"
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
-          "contains": "IndicPdfTable.warm"
+          "contains": "ReportLayout.prepare"
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_source.dart",
@@ -3879,6 +3951,7 @@
       "id": "pharmacy-medical-shop",
       "name": "Medical / pharmacy shop mode (opt-in; all shops stay safe)",
       "files": [
+        "lib/features/inventory_management/presentation/widgets/drug_schedule_field.dart",
         "lib/features/shop/domain/entities/shop.dart",
         "lib/features/shop/presentation/pages/shop_details_page.dart",
         "lib/features/billing/domain/utils/pharmacy_stock_policy.dart",
@@ -3905,6 +3978,7 @@
         "lib/core/services/inventory_batch_sort.dart"
       ],
       "invariants": [
+        "Medical shops choose the drug schedule (None / H / H1 / X, DrugScheduleField) in Add New Product on Add Purchase and on the purchase form; other shops never see it there. The purchase form saves it on the product (updateProduct updateDrugSchedule: true) with the purchase, only when it was changed for that product. updateProduct without that flag (or a full variant update) keeps the saved schedule.",
         "Shop.isPharmacy defaults to false; general shops keep today's billing (expired stock sellable, no Rx fields, no MRP ceiling, no DL print requirement).",
         "Shop.shopType is medical|hardware|supermart|other; Medical sets isPharmacy true. Legacy docs with only isPharmacy resolve to medical via ShopType.resolve.",
         "When a cashier picks a batch, processFifoSale consumes preferredBatchLocalId first for ALL shops (bug fix); when null, FIFO/FEFO order is unchanged.",
@@ -3920,6 +3994,8 @@
         "Add Purchase auto-fills the compartment field from product.storageLocation when selecting an existing product (any shop type; user can still edit)."
       ],
       "anchors": [
+        {"file": "lib/features/inventory_management/presentation/pages/purchase_page.dart", "contains": "_saveDrugSchedule(product)"},
+        {"file": "lib/features/product/offline/controllers/product_offline_controller.dart", "contains": "if (updateDrugSchedule) updated.drugSchedule = drugSchedule;"},
         {
           "file": "lib/features/shop/domain/entities/shop.dart",
           "contains": "isPharmacy"
@@ -3995,6 +4071,7 @@
         }
       ],
       "tests": [
+        "test/regression/drug_schedule_field_test.dart",
         "test/regression/pharmacy_stock_policy_test.dart",
         "test/regression/bill_item_return_copy_test.dart",
         "test/regression/shop_type_and_fefo_test.dart",

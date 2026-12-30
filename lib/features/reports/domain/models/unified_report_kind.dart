@@ -298,12 +298,17 @@ class UnifiedReportTable {
   final List<List<String>> rows;
   final String? summaryLine;
 
+  /// Column name -> column total, printed as the last row of the PDF.
+  /// The Excel (CSV) file does not contain it.
+  final Map<String, String> totals;
+
   const UnifiedReportTable({
     required this.title,
     required this.filterDescription,
     required this.headers,
     required this.rows,
     this.summaryLine,
+    this.totals = const {},
   });
 
   bool get isEmpty => rows.isEmpty;

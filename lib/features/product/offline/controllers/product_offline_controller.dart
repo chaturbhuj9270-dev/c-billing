@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/services/purchase_settings_service.dart';
@@ -350,6 +351,8 @@ class ProductOfflineController extends ChangeNotifier {
     PurchaseUnitLink? purchaseLink,
     /// When true, assign [storageLocation] even if null (clears compartment).
     bool updateStorageLocation = false,
+    /// When true, assign [drugSchedule] even if null (no schedule).
+    bool updateDrugSchedule = false,
     bool clearUnit = false,
     bool clearDescription = false,
     bool clearMinStockLevel = false,
@@ -454,6 +457,7 @@ class ProductOfflineController extends ChangeNotifier {
       updated.defaultSalesUnit = defaultSalesUnit;
       updated.uomConversionsJson = uomConversionsJson;
     }
+    if (updateDrugSchedule) updated.drugSchedule = drugSchedule;
     if (purchaseLink != null) {
       final newStockUnit = !updateVariantFields &&
           (existing.unit ?? '').trim().isNotEmpty &&
@@ -623,26 +627,24 @@ class ProductOfflineController extends ChangeNotifier {
     var imported = 0;
     if (serverProducts.isEmpty) return 0;
 
-    await _db.transaction(() async {
-      // One table read for the whole import (see ImportIndex).
-      final index = ImportIndex<ProductEntity>(
-        await _db.loadProducts(),
-        idOf: (p) => p.id,
-        keysOf: (p) => [
-          p.serverId,
-          '${p.name.toLowerCase()}\n${p.companyName.toLowerCase()}',
-        ],
-      );
-      Future<void> save(ProductEntity product) async {
-        await _db.saveProduct(product);
-        index.put(product);
-      }
+    late final ImportIndex<ProductEntity> index;
+    Future<void> save(ProductEntity product) async {
+      await _db.saveProduct(product);
+      index.put(product);
+    }
 
-      for (final productData in serverProducts) {
+    await LocalImport.rows(
+      serverProducts,
+      (productData, later) async {
         final serverId = productData['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         ProductEntity? existing = index.first(0, serverId);
+        if (later && existing != null) {
+          // The shop may have changed or deleted it since the import began.
+          existing = await _db.loadProductById(existing.id);
+          if (existing == null) return;
+        }
 
         if (existing == null) {
           final name = (productData['name'] ?? '').toString();
@@ -652,12 +654,17 @@ class ProductOfflineController extends ChangeNotifier {
               1,
               '${name.toLowerCase()}\n${companyName.toLowerCase()}',
             );
+            if (later && existing != null) {
+              // The shop may have changed or deleted it since the import began.
+              existing = await _db.loadProductById(existing.id);
+              if (existing == null) return;
+            }
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
               existing.syncStatus = SyncStatus.synced;
               await save(existing);
               imported++;
-              continue;
+              return;
             }
           }
         }
@@ -678,8 +685,20 @@ class ProductOfflineController extends ChangeNotifier {
           await save(newProduct);
           imported++;
         }
-      }
-    });
+      },
+      db: _db,
+      prepare: () async {
+        // One table read for the whole import (see ImportIndex).
+        index = ImportIndex<ProductEntity>(
+          await _db.loadProducts(),
+          idOf: (p) => p.id,
+          keysOf: (p) => [
+            p.serverId,
+            '${p.name.toLowerCase()}\n${p.companyName.toLowerCase()}',
+          ],
+        );
+      },
+    );
 
     if (imported > 0) {
       notifyListeners();

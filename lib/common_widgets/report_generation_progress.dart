@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 /// Snapshot for the report-generation progress dialog.
 class ReportGenerationProgressState {
@@ -35,7 +36,7 @@ class ReportGenerationProgress {
     );
     final nav = Navigator.of(context, rootNavigator: true);
 
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       barrierDismissible: false,
       useRootNavigator: true,

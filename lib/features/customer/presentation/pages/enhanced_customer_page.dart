@@ -38,6 +38,7 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/features/customer/domain/birth_date_picker_flow.dart';
 import 'package:c_billing/features/customer/presentation/widgets/birth_date_pick_sheet.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Lets the desktop shell header open the add-customer sheet.
 class CustomerScreenActions {
@@ -457,7 +458,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
   // ━━━ DELETE ━━━
 
   Future<void> _deleteCustomer(Map<String, dynamic> customer) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),

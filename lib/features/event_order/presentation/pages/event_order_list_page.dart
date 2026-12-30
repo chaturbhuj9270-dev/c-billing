@@ -37,6 +37,7 @@ import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 final _cardDateFormat = DateFormat('dd MMM yyyy');
 
@@ -1494,7 +1495,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     }
 
     // Show loading dialog instead of snackbar for better UX
-    showDialog(
+    showAppDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => PopScope(
@@ -1766,7 +1767,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     var refundAdvance = refundable > EventOrderCancelMath.epsilon;
     String? reasonError;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -1922,7 +1923,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   }
 
   void _confirmDelete(BuildContext context, EventOrder order) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card(context),

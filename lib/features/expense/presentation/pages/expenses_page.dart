@@ -33,6 +33,7 @@ import 'package:c_billing/features/reports/data/services/unified_report_export_s
 import 'package:c_billing/features/reports/domain/models/unified_report_kind.dart';
 import '../../domain/expense_report.dart';
 import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Lets the desktop shell header open the add-expense sheet.
 class ExpenseScreenActions {
@@ -1224,7 +1225,7 @@ class _ExpensesPageState extends State<ExpensesPage>
   }
 
   Future<void> _deleteExpense(ExpenseEntity expense) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Expense?'),

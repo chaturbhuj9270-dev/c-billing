@@ -10,6 +10,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/services/barcode_service.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // A beautiful bottom sheet for scanning barcodes for fast billing Features: - Camera preview with scan overlay - Flash toggle - Continuous scanning mode - Visual feedback on succe...
 class BarcodeScannerSheet extends StatefulWidget {
@@ -47,6 +48,7 @@ class BarcodeScannerSheet extends StatefulWidget {
     }
     return showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheetStyle,
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,
       barrierColor: AppTheme.black.withValues(alpha: 0.55),
@@ -1080,7 +1082,7 @@ class HardwareBarcodeReaderDialog extends StatefulWidget {
     required Function(Map<String, dynamic> productData) onProductScanned,
     Function(String productKey)? onProductRemoved,
   }) {
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (ctx) => HardwareBarcodeReaderDialog(

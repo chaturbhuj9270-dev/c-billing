@@ -24,6 +24,7 @@ import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'billing_line_item_widgets.dart' show billQtyWithinShownLimit;
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Bottom sheet widget for adding multiple items to the bill Step 1: Shows products grouped by name with total stock Step 2: When tapping a product, shows batch selection for speci...
 class AddItemsBottomSheet extends StatefulWidget {
@@ -371,7 +372,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     );
     String? errorText;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -2041,7 +2042,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
     final maxStock = batch.quantityRemaining;
     String? errorText;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {

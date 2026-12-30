@@ -76,6 +76,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // High-performance dashboard page with cache-first loading Renders instantly with cached data, updates smoothly when fresh data arrives
 class OptimizedDashboardPage extends StatelessWidget {
@@ -526,6 +527,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   /// layout error on Stock cannot freeze every other tab via IndexedStack.
   final List<Widget?> _mobilePanes = List<Widget?>.filled(5, null);
 
+  int _lastMobilePane = 0;
+
   bool _webChildOpen = false;
   late final WebShellRouteObserver _webRouteObserver = WebShellRouteObserver(
     _onWebRouteChanged,
@@ -554,9 +557,13 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         for (var i = 0; i < WebShell.count; i++)
           Offstage(
             offstage: i != _selectedIndex,
-            child: TickerMode(
-              enabled: i == _selectedIndex,
-              child: _webPanes[i] ?? const SizedBox.shrink(),
+            child: PaneEntrance(
+              active: i == _selectedIndex,
+              from: const Offset(0, 0.02),
+              child: TickerMode(
+                enabled: i == _selectedIndex,
+                child: _webPanes[i] ?? const SizedBox.shrink(),
+              ),
             ),
           ),
       ],
@@ -855,6 +862,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // use IndexedStack (it layouts every child every frame — a Stock ExpansionTile
     // FlutterError then freezes all tabs on their last frame).
     final index = _selectedIndex.clamp(0, 4);
+    // A tab further right comes in from the right, and the other way round.
+    final from = Offset(index < _lastMobilePane ? -0.06 : 0.06, 0);
+    _lastMobilePane = index;
     if (index == WebShell.dashboard) {
       _mobilePanes[WebShell.dashboard] = _dashboardPane();
     } else {
@@ -866,9 +876,13 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         for (var i = 0; i < 5; i++)
           Offstage(
             offstage: i != index,
-            child: TickerMode(
-              enabled: i == index,
-              child: _mobilePanes[i] ?? const SizedBox.shrink(),
+            child: PaneEntrance(
+              active: i == index,
+              from: from,
+              child: TickerMode(
+                enabled: i == index,
+                child: _mobilePanes[i] ?? const SizedBox.shrink(),
+              ),
             ),
           ),
       ],
@@ -1155,7 +1169,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   Future<void> _showExitConfirmationDialog(BuildContext context) async {
-    final shouldExit = await showDialog<bool>(
+    final shouldExit = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1467,7 +1481,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
 
   void _showLanguageDialog() {
     final currentLanguage = LanguageService.instance.currentLanguage;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

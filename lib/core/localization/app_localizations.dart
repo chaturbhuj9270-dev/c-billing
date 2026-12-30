@@ -18498,6 +18498,39 @@ class AppLocalizations {
     }
   }
 
+  String get drugSchedule {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.drugSchedule;
+      case 'Marathi':
+        return MarathiLocalization.drugSchedule;
+      default:
+        return EnglishLocalization.drugSchedule;
+    }
+  }
+
+  String get drugScheduleNone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.drugScheduleNone;
+      case 'Marathi':
+        return MarathiLocalization.drugScheduleNone;
+      default:
+        return EnglishLocalization.drugScheduleNone;
+    }
+  }
+
+  String get drugScheduleHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.drugScheduleHint;
+      case 'Marathi':
+        return MarathiLocalization.drugScheduleHint;
+      default:
+        return EnglishLocalization.drugScheduleHint;
+    }
+  }
+
   String get scheduleH1Register {
     switch (languageCode) {
       case 'Hindi':

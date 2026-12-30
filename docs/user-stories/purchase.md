@@ -1,6 +1,6 @@
 # Purchase (PURC)
 
-Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, and keeping the exact price when a purchase is edited are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
+Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, keeping the exact price when a purchase is edited, and the drug schedule in Add Purchase are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
 
 ### US-PURC-001: Download the purchase report
 Status: Implemented
@@ -21,9 +21,11 @@ Business rules:
 - Periods use the purchase date: All, Today, this month, this year, or a custom range. A custom range includes the whole first and last day; with only a start date it covers that one day.
 - The expanded view has its own filters. They start at All and are not copied from the tab.
 - The preview shows the number of entries and today's date. Outside the web app the file is saved in the temporary folder as `purchase_report_<yyyyMMdd_HHmmss>.pdf`.
+- Page 1 shows the number of entries, the quantity, what is in stock now and the total purchase. The last row has the totals of the columns Qty, Stock and Total that are shown.
+- Columns follow the Report Settings. The page layout follows US-REPT-002.
 - The report states the filters used, but the supplier name is missing from it (see Q-003).
 
-Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._generatePurchaseReport`, `_filteredPurchases`, `_buildFilterDescription`, `_buildHeader`, `PurchaseScreenActions.download`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.matchesPeriod`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildHeaderMenu`, `_webPageTools`), `lib/common_widgets/action_menu.dart` (`ActionMenu`)
+Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._generatePurchaseReport`, `_filteredPurchases`, `_buildFilterDescription`, `_buildHeader`, `PurchaseScreenActions.download`), `lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart` (`PurchaseReportPdfGenerator.generate`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.matchesPeriod`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildHeaderMenu`, `_webPageTools`), `lib/common_widgets/action_menu.dart` (`ActionMenu`)
 
 Inventory IDs: INV-PURC-001, INV-PURC-002, INV-PURC-003, INV-PURC-004, INV-PURC-005
 
@@ -163,7 +165,7 @@ Status: Implemented
 As a shop owner, I want a purchase in packs to change only the pack details of the product, so that what I entered on the product is not lost.
 
 Acceptance criteria:
-- Success (new purchase): Given a product with size, colour, MRP, composition and drug schedule, when I buy it in a pack, then these stay as they were.
+- Success (new purchase): Given a product with size, colour, MRP, composition and drug schedule, when I buy it in a pack, then these stay as they were. The drug schedule changes only when I choose another one on the form (US-PURC-012).
 - Success (edited purchase): Given the same product, when I edit a purchase made in packs, then these stay as they were too.
 - Success (nested units): Given a product with nested units, when I edit its purchase and the new pack size is still a whole number of the first unit inside, then the levels stay. For example, 24000 ml instead of 12000 ml becomes 20 Box of 1200 ml.
 - Validation: Given the new pack size does not fit, for example 12500 ml with a Box of 1200 ml, when I save the edited purchase, then the levels are removed from the product and it becomes a simple pack.
@@ -259,3 +261,57 @@ Business rules:
 Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState`)
 
 Inventory IDs: INV-PURC-035
+
+### US-PURC-011: Set the drug schedule of a new medicine in Add Purchase
+Status: Implemented
+
+As a shop owner or employee of a medical shop with purchase access, I want to choose the drug schedule when I add a new medicine from the purchase form, so that I do not have to open the full product form for it.
+
+Acceptance criteria:
+- Success: Given a medical shop, when I tap "+" at the product in Add Purchase, then the drawer "Add New Product" has "Drug Schedule" with None, H, H1 and X. None is chosen.
+- Success (saving): Given I chose a schedule, when I tap "Add Product", then the product is saved with it, is selected on the purchase form, and the form shows the same schedule.
+- Success (other shops): Given another shop type, when I open this drawer, then there is no "Drug Schedule".
+- Validation: None in code. The schedule may stay on None.
+- Errors: Given the product cannot be saved, for example because it already exists, when I tap "Add Product", then the error is shown and the drawer stays open.
+- Empty states: Given None is chosen, when I save, then the product has no schedule.
+- Permissions: None in code beyond access to the purchase form.
+
+Business rules:
+- Below the choices stands: "H1 and X need the patient name and prescription number on the bill." The texts are in the app language.
+- The choice is there only after the shop details are loaded and say that the shop is a medical shop (US-SHOP-001).
+- The full product form still has a free text field "Drug schedule (H / H1 / X)", for all shop types.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._addNewProduct`, `_saveNewProduct`, `_loadPharmacyFlag`), `lib/features/inventory_management/presentation/widgets/drug_schedule_field.dart` (`DrugScheduleField`), `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.addProduct`), `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart`
+
+Inventory IDs: INV-PURC-036
+
+### US-PURC-012: Change the drug schedule of a medicine while buying it
+Status: Implemented
+
+As a shop owner or employee of a medical shop with purchase access, I want to set the drug schedule of an existing medicine on the purchase form, so that its next sales follow the prescription rules.
+
+Acceptance criteria:
+- Success: Given a medical shop, when I select a product on the purchase form, then "Drug Schedule" shows None, H, H1 and X with the saved schedule of the product chosen.
+- Success (saving): Given I chose another schedule, when the purchase is recorded, then the schedule is saved on the product. Before that the product is not changed.
+- Success (purchase cart): Given I add products to a purchase cart, when I add the line to the cart, then the new schedule is saved on the product at that moment.
+- Success (clear): Given a product with a schedule, when I choose None and save, then the product has no schedule any more.
+- Success (other text): Given a schedule such as G was typed in the full product form, when I select the product, then G is shown as an extra choice and is chosen. It disappears when I choose another one.
+- Success (other shops): Given another shop type, when I select a product, then there is no "Drug Schedule" on the form.
+- Validation: None in code.
+- Errors: Given the purchase cannot be recorded, then the schedule is not saved either.
+- Errors (schedule only): Given the purchase was recorded but saving the schedule fails, then the purchase stays and no message is shown.
+- Empty states: Given no product is selected, then the choice is not on the form.
+- Permissions: None in code beyond access to the purchase form.
+
+Business rules:
+- The schedule belongs to the product, not to the purchase. It is saved only when it was changed here for this product and differs from the saved one.
+- Upper and lower case, spaces, dots, dashes and the words "Schedule" or "Sch." make no difference: "Sch. H-1" is shown as H1.
+- The form remembers a changed schedule for one product only, the last one that was changed.
+- In a purchase cart, the schedule stays saved also when the line is not accepted, is removed, or the cart is never saved.
+- Prices, stock and the ledger do not depend on it.
+- A bill of a medical shop with an H1 or X medicine cannot be saved without a patient name and a prescription number. For H nothing is checked or shown (see Q-118).
+- A bill keeps the schedule that a product had at the sale. Bills made earlier do not change.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._buildStockEntryCard`, `_drugScheduleOf`, `_saveDrugSchedule`, `_processPurchase`), `lib/features/inventory_management/presentation/widgets/drug_schedule_field.dart` (`DrugScheduleField`), `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.updateProduct`), `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` (`PurchaseCartSessionPage`), `lib/features/billing/domain/utils/pharmacy_stock_policy.dart` (`PharmacyStockPolicy.normalizeSchedule`, `rxRequirementFor`, `checkPrescription`), `lib/features/billing/domain/utils/bill_processable_item.dart` (`BillProcessableItem.fromCartLine`)
+
+Inventory IDs: INV-PURC-037, INV-PURC-038, INV-PURC-039

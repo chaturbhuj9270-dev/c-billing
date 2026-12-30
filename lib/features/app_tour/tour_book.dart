@@ -479,7 +479,7 @@ class TourBook {
       on: TourWordOn.field,
     ),
     TourWord(
-      (t) => ['Drug schedule (H / H1 / X)'],
+      (t) => ['Drug schedule (H / H1 / X)', t.drugSchedule],
       const TourText(
         'Fill this in for medicines that need a prescription. H1 medicines go into their own register.',
         'पर्ची वाली दवाओं के लिए भरें। H1 दवाएं अलग रजिस्टर में जाती हैं।',

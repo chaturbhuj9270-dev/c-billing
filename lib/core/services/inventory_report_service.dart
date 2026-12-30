@@ -1,17 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
-import 'package:c_billing/core/printing/indic_pdf_table.dart';
-import 'package:c_billing/core/printing/indic_pdf_text.dart';
-import 'package:c_billing/core/printing/report_branding_footer.dart';
+import 'package:c_billing/core/printing/report_layout.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
+import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import 'stock_report_settings_service.dart';
-import 'package:c_billing/core/theme/app_theme.dart';
 
 // Report type enumeration
 enum ReportType { outOfStock, lowStock, allProducts }
@@ -63,33 +59,6 @@ class InventoryReportService {
     }
   }
 
-  Future<IndicPdfTextCache> _warmInventoryIndic({
-    required List<Product> products,
-    required String reportTitle,
-    String? shopName,
-    String? subtitle,
-  }) {
-    return IndicPdfTable.warm(
-      [
-        for (final p in products)
-          [
-            p.name,
-            p.category,
-            p.companyName,
-            p.defaultSupplierName ?? '',
-          ],
-      ],
-      extraTexts: [
-        reportTitle,
-        ?shopName,
-        ?subtitle,
-      ],
-      headerFontSize: 10,
-      cellFontSize: 9,
-      fontSizes: const [11, 18, 22],
-    );
-  }
-
   // Generate PDF report
   Future<File> generatePdfReport({
     required List<Product> products,
@@ -97,207 +66,23 @@ class InventoryReportService {
     String? shopName,
     String? customTitle,
     String? customSubtitle,
-  }) async {
-    final pdf = pw.Document();
-    final reportTitle = customTitle ?? getReportTypeLabel(reportType);
-    final reportSubtitle = customSubtitle;
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final finalShopName = shopName ?? 'C-BILLINGS Network';
-    final indic = await _warmInventoryIndic(
-      products: products,
-      reportTitle: reportTitle,
-      shopName: finalShopName,
-      subtitle: reportSubtitle,
-    );
-    await ReportBrandingFooter.ensureLogoLoaded();
+  }) => generatePdfReportWithOrderQty(
+    products: products,
+    orderQuantities: const [],
+    reportType: reportType,
+    shopName: shopName,
+    customTitle: customTitle,
+    customSubtitle: customSubtitle,
+  );
 
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
-        header: (context) => ReportBrandingFooter.withTopRightMark(
-          _buildPdfHeader(
-            reportTitle,
-            dateStr,
-            finalShopName,
-            reportSubtitle,
-            indic: indic,
-          ),
-        ),
-        footer: (context) => _buildPdfFooter(context),
-        build: (context) => [
-          pw.SizedBox(height: 20),
-          _buildPdfSummary(products, reportType),
-          pw.SizedBox(height: 20),
-          _buildPdfTable(products, indic),
-        ],
-      ),
-    );
-
-    // Save to file
-    final directory = await getApplicationDocumentsDirectory();
-    final fileName =
-        '${reportType.name}_report_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.pdf';
-    final file = File('${directory.path}/$fileName');
-    await file.writeAsBytes(await pdf.save());
-
-    return file;
-  }
-
-  pw.Widget _buildPdfHeader(
-    String reportTitle,
-    String dateStr,
-    String? shopName,
-    String? subtitle, {
-    IndicPdfTextCache? indic,
+  // Columns, their order and values follow the stock report settings.
+  Future<Uint8List> _buildPdf({
+    required List<Product> products,
+    required List<int?> orderQuantities,
+    required String title,
+    String? subtitle,
+    Shop? shop,
   }) {
-    pw.Widget t(String text, {pw.TextStyle? style}) {
-      final cache = indic;
-      if (cache == null) return pw.Text(text, style: style);
-      return cache.text(
-        text,
-        style: style,
-        asciiSafe: IndicPdfTable.pdfSafe,
-      );
-    }
-
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                if (shopName != null && shopName.isNotEmpty)
-                  t(
-                    shopName,
-                    style: pw.TextStyle(
-                      fontSize: 22,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
-                    ),
-                  ),
-                pw.SizedBox(height: 4),
-                t(
-                  reportTitle,
-                  style: pw.TextStyle(
-                    fontSize: 18,
-                    fontWeight: pw.FontWeight.normal,
-                    color: PdfColor.fromInt(AppTheme.grey800.toARGB32()),
-                  ),
-                ),
-                if (subtitle != null && subtitle.isNotEmpty)
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.only(top: 4),
-                    child: t(
-                      subtitle,
-                      style: pw.TextStyle(
-                        fontSize: 11,
-                        color: PdfColor.fromInt(AppTheme.grey700.toARGB32()),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Text(
-                  'Generated on:',
-                  style: pw.TextStyle(
-                    fontSize: 10,
-                    color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
-                  ),
-                ),
-                pw.Text(
-                  dateStr,
-                  style: pw.TextStyle(
-                    fontSize: 11,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        pw.SizedBox(height: 8),
-        pw.Divider(thickness: 1, color: PdfColor.fromInt(AppTheme.green800.toARGB32())),
-      ],
-    );
-  }
-
-  pw.Widget _buildPdfFooter(pw.Context context) {
-    return ReportBrandingFooter.below(
-      pw.Container(
-        alignment: pw.Alignment.centerRight,
-        margin: const pw.EdgeInsets.only(top: 8),
-        child: pw.Text(
-          'Page ${context.pageNumber} of ${context.pagesCount}',
-          style: pw.TextStyle(
-            fontSize: 10,
-            color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
-          ),
-        ),
-      ),
-    );
-  }
-
-  pw.Widget _buildPdfSummary(List<Product> products, ReportType reportType) {
-    final totalProducts = products.length;
-    final totalStock = products.fold<double>(0, (total, p) => total + p.currentStock);
-    final totalValue = products.fold<double>(
-      0,
-      (total, p) => total + p.getStockValue(),
-    );
-
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(12),
-      decoration: pw.BoxDecoration(
-        color: PdfColor.fromInt(AppTheme.grey100.toARGB32()),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
-        children: [
-          _buildSummaryItem('Total Products', totalProducts.toString()),
-          _buildSummaryItem('Total Units', totalStock.toString()),
-          _buildSummaryItem(
-            'Total Value',
-            'Rs.${NumberFormat('#,##0.00').format(totalValue)}',
-          ),
-        ],
-      ),
-    );
-  }
-
-  pw.Widget _buildSummaryItem(String label, String value) {
-    return pw.Column(
-      children: [
-        pw.Text(
-          label,
-          style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(AppTheme.grey700.toARGB32())),
-        ),
-        pw.SizedBox(height: 4),
-        pw.Text(
-          value,
-          style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _buildPdfTable(List<Product> products, IndicPdfTextCache indic) {
-    return _buildDynamicPdfTable(products, null, indic);
-  }
-
-  // Build dynamic PDF table based on stock report settings
-  pw.Widget _buildDynamicPdfTable(
-    List<Product> products,
-    List<int?>? orderQuantities,
-    IndicPdfTextCache indic,
-  ) {
     final settings = StockReportSettingsService.instance;
     
     // Build headers and data based on visible columns
@@ -340,7 +125,7 @@ class InventoryReportService {
     final data = products.asMap().entries.map((entry) {
       final i = entry.key;
       final p = entry.value;
-      final orderQty = orderQuantities != null && i < orderQuantities.length 
+      final orderQty = i < orderQuantities.length 
           ? orderQuantities[i] 
           : null;
       
@@ -361,7 +146,7 @@ class InventoryReportService {
           case 'selling_price':
             return _formatAmount(p.salesPrice);
           case 'stock':
-            return '${p.currentStock}';
+            return ReportLayout.quantity(p.currentStock);
           case 'stock_value':
             return _formatAmount(p.getStockValue());
           case 'status':
@@ -380,22 +165,47 @@ class InventoryReportService {
       }).toList();
     }).toList();
     
-    return IndicPdfTable.fromTextArray(
-      cache: indic,
-      headerStyle: pw.TextStyle(
-        fontWeight: pw.FontWeight.bold,
-        fontSize: 10,
-        color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-      ),
-      headerDecoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.green800.toARGB32())),
-      cellStyle: const pw.TextStyle(fontSize: 9),
-      cellAlignment: pw.Alignment.centerLeft,
-      cellPadding: const pw.EdgeInsets.all(6),
+    final totalStock = products.fold<double>(0, (t, p) => t + p.currentStock);
+    final totalValue = products.fold<double>(0, (t, p) => t + p.getStockValue());
+    final out = products.where((p) => p.currentStock <= 0).length;
+    final low = products
+        .where((p) => p.currentStock > 0 && p.currentStock <= 10)
+        .length;
+    final orderTotal = orderQuantities.fold<int>(0, (t, q) => t + (q ?? 0));
+    final totalByColumn = {
+      'stock': ReportLayout.quantity(totalStock),
+      'stock_value': ReportLayout.money(totalValue),
+      if (orderTotal > 0) 'order_qty': '$orderTotal',
+    };
+
+    return ReportLayout.tableReport(
+      title: title,
+      description: subtitle,
+      shop: shop,
       headers: headers,
-      data: data,
+      rows: data,
+      landscape: headers.length > 7,
+      stats: [
+        ReportStat('Products', '${products.length}'),
+        ReportStat('Total Units', ReportLayout.quantity(totalStock)),
+        ReportStat(
+          'Low Stock',
+          '$low',
+          tone: low > 0 ? ReportTone.warn : ReportTone.normal,
+        ),
+        ReportStat(
+          'Out Of Stock',
+          '$out',
+          tone: out > 0 ? ReportTone.bad : ReportTone.normal,
+        ),
+        ReportStat('Stock Value', ReportLayout.rupees(totalValue)),
+      ],
+      totals: {
+        for (final (i, id) in columnIds.indexed) i: ?totalByColumn[id],
+      },
     );
   }
-  
+
   String _formatAmount(double amount) {
     return NumberFormat('#,##0.00').format(amount);
   }
@@ -560,43 +370,14 @@ class InventoryReportService {
     String? customTitle,
     String? customSubtitle,
   }) async {
-    final pdf = pw.Document();
-    final reportTitle = customTitle ?? getReportTypeLabel(reportType);
-    final reportSubtitle = customSubtitle;
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final finalShopName = shopName ?? 'C-BILLINGS Network';
-    final indic = await _warmInventoryIndic(
+    final bytes = await buildPdfBytesWithOrderQty(
       products: products,
-      reportTitle: reportTitle,
-      shopName: finalShopName,
-      subtitle: reportSubtitle,
+      orderQuantities: orderQuantities,
+      reportType: reportType,
+      shopName: shopName,
+      customTitle: customTitle,
+      customSubtitle: customSubtitle,
     );
-    await ReportBrandingFooter.ensureLogoLoaded();
-
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
-        header: (context) => ReportBrandingFooter.withTopRightMark(
-          _buildPdfHeader(
-            reportTitle,
-            dateStr,
-            finalShopName,
-            reportSubtitle,
-            indic: indic,
-          ),
-        ),
-        footer: (context) => _buildPdfFooter(context),
-        build: (context) => [
-          pw.SizedBox(height: 20),
-          _buildPdfSummary(products, reportType),
-          pw.SizedBox(height: 20),
-          _buildDynamicPdfTable(products, orderQuantities, indic),
-        ],
-      ),
-    );
-
-    final bytes = await pdf.save();
     final directory = await getApplicationDocumentsDirectory();
     final fileName =
         '${reportType.name}_report_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.pdf';
@@ -605,7 +386,7 @@ class InventoryReportService {
     return file;
   }
 
-  // PDF bytes for the web report preview.
+  // PDF bytes, also used by the web report preview.
   Future<Uint8List> buildPdfBytesWithOrderQty({
     required List<Product> products,
     required List<int?> orderQuantities,
@@ -613,44 +394,16 @@ class InventoryReportService {
     String? shopName,
     String? customTitle,
     String? customSubtitle,
-  }) async {
-    final pdf = pw.Document();
-    final reportTitle = customTitle ?? getReportTypeLabel(reportType);
-    final reportSubtitle = customSubtitle;
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final finalShopName = shopName ?? 'C-BILLINGS Network';
-    final indic = await _warmInventoryIndic(
-      products: products,
-      reportTitle: reportTitle,
-      shopName: finalShopName,
-      subtitle: reportSubtitle,
-    );
-    await ReportBrandingFooter.ensureLogoLoaded();
-
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
-        header: (context) => ReportBrandingFooter.withTopRightMark(
-          _buildPdfHeader(
-            reportTitle,
-            dateStr,
-            finalShopName,
-            reportSubtitle,
-            indic: indic,
-          ),
-        ),
-        footer: (context) => _buildPdfFooter(context),
-        build: (context) => [
-          pw.SizedBox(height: 20),
-          _buildPdfSummary(products, reportType),
-          pw.SizedBox(height: 20),
-          _buildDynamicPdfTable(products, orderQuantities, indic),
-        ],
-      ),
-    );
-    return pdf.save();
-  }
+    Shop? shop,
+  }) => _buildPdf(
+    products: products,
+    orderQuantities: orderQuantities,
+    title: customTitle ?? getReportTypeLabel(reportType),
+    subtitle: customSubtitle,
+    shop: shopName == null
+        ? shop
+        : (shop ?? Shop.empty).copyWith(shopName: shopName),
+  );
 
   Future<Uint8List> buildCsvBytesWithOrderQty({
     required List<Product> products,

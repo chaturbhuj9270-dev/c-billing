@@ -113,7 +113,8 @@ Status: Implemented
 As a shop owner or employee with access to Orders, I want a PDF of the orders I see in the list, so that I can print or share it.
 
 Acceptance criteria:
-- Success: Given orders in the list, when I tap the report button and then "Preview & Generate PDF", then a PDF titled "ORDER REPORT" opens in the preview.
+- Success: Given orders in the list, when I tap the report button and then "Preview & Generate PDF", then a PDF titled "Orders Report" opens in the preview.
+- Success (end of the report): Given the shop has bank details, a payment QR or a signature, when the report is made, then they are printed once, after the last order, with lines for "Customer Signature" and "Authorized Signatory".
 - Validation: Given no order matches the filters, when the "Generate Order Report" sheet is open, then the button does not work.
 - Errors: Given the report cannot be made, when that happens, then an error message is shown. Making the PDF may take 45 seconds and saving it 15 seconds.
 - Empty states: Given the list has no orders at all, when I look at the report button, then it does nothing.
@@ -123,8 +124,11 @@ Business rules:
 - The report has the orders that match the search text, status and date chosen in the list.
 - Columns: Sr, Date, Name, Customer, Contact, Status, Total, Advance, Due.
 - Cancelled orders in the list are also counted in the totals.
+- Page 1 shows the number of orders, how many are Confirmed, Pending, Delivered and Cancelled, and the Total, Advance and Due. The last row has the same three totals.
+- Amounts have 2 decimals. The page layout follows US-REPT-002.
+- Unlike the other reports, it asks the server for the shop details first and then uses the copy on the device (US-PRNT-006).
 
-Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_EventOrderListPageState._showReportBottomSheet`), `lib/features/event_order/data/services/event_order_report_pdf_generator.dart` (`EventOrderReportPdfGenerator`)
+Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_EventOrderListPageState._showReportBottomSheet`), `lib/features/event_order/data/services/event_order_report_pdf_generator.dart` (`EventOrderReportPdfGenerator.generate`, `_closing`), `lib/core/printing/report_layout.dart` (`ReportLayout.tableReport`)
 
 Inventory IDs: INV-EVNT-015
 

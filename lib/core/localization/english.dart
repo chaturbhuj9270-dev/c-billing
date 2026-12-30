@@ -2264,6 +2264,10 @@ class EnglishLocalization {
   static const String rxNumber = 'Rx / prescription no.';
   static const String prescriptionRecommended = 'Prescription recommended';
   static const String continueAction = 'Continue';
+  static const String drugSchedule = 'Drug Schedule';
+  static const String drugScheduleNone = 'None';
+  static const String drugScheduleHint =
+      'H1 and X need the patient name and prescription number on the bill.';
   static const String scheduleH1Register = 'Schedule H1 register';
   static const String scheduleH1RegisterEmpty = 'No Schedule H1 / X sales in this period';
   static const String debitNoteNo = 'Debit note no.';

@@ -1,38 +1,30 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import '../../../../core/printing/indic_pdf_table.dart';
-import '../../../../core/printing/report_branding_footer.dart';
+import '../../../../core/printing/report_layout.dart';
 import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import '../../domain/utils/purchase_totals_math.dart';
-import 'package:c_billing/core/theme/app_theme.dart';
 
 // Fast PDF generator for Purchase Reports. Generates reports with columns based on user's Report Settings.
 class PurchaseReportPdfGenerator {
   PurchaseReportPdfGenerator._();
 
   static final _dateFmt = DateFormat('dd MMM yyyy');
-  static final _dateTimeFmt = DateFormat('dd MMM yyyy, hh:mm a');
 
   // Generate PDF bytes directly from purchase entities. Uses PurchaseReportSettingsService to determine visible columns.
   static Future<Uint8List> generate({
     required List<PurchaseBatchEntity> purchases,
     String? filterDescription,
     Map<int, double> invoiceTotalsByBatchId = const {},
+    Shop? shop,
   }) async {
     debugPrint('[PurchaseReport] START: ${purchases.length} items');
     
     try {
-      final now = DateTime.now();
-      final pdf = pw.Document();
-      
-      debugPrint('[PurchaseReport] Document created');
-
       // Initialize report settings and get visible columns
       await PurchaseReportSettingsService.instance.init();
       final visibleColumns = PurchaseReportSettingsService.instance.visibleColumns;
@@ -70,7 +62,7 @@ class PurchaseReportPdfGenerator {
       }
 
       // Build table data
-      final data = <List<String>>[headers];
+      final data = <List<String>>[];
       
       for (int i = 0; i < purchases.length; i++) {
         final p = purchases[i];
@@ -95,131 +87,31 @@ class PurchaseReportPdfGenerator {
 
       // Calculate column widths based on visible columns
       final columnWidths = _calculateColumnWidths(visibleColumns);
+      final totalByColumn = {
+        'quantity': ReportLayout.quantity(totalQty),
+        'stock': ReportLayout.quantity(totalRemaining),
+        'total': ReportLayout.money(totalPurchaseAmt),
+      };
 
-      final filterText =
-          filterDescription == null ? null : 'Filter: $filterDescription';
-      final indic = await IndicPdfTable.warm(
-        data,
-        extraTexts: [
-          'Purchase Report',
-          ?filterText,
+      final bytes = await ReportLayout.tableReport(
+        title: 'Purchase Report',
+        description: filterDescription,
+        shop: shop,
+        headers: headers,
+        rows: data,
+        flex: columnWidths,
+        stats: [
+          ReportStat('Entries', '${purchases.length}'),
+          ReportStat('Quantity', ReportLayout.quantity(totalQty)),
+          ReportStat('In Stock Now', ReportLayout.quantity(totalRemaining)),
+          ReportStat('Total Purchase', ReportLayout.rupees(totalPurchaseAmt)),
         ],
-        headerFontSize: 8,
-        cellFontSize: 7,
-        fontSizes: const [9, 10, 20],
+        totals: {
+          for (final (i, col) in visibleColumns.indexed)
+            i: ?totalByColumn[col.id],
+        },
       );
 
-      await ReportBrandingFooter.ensureLogoLoaded();
-
-      // Add page with table
-      pdf.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(20),
-          header: (context) => ReportBrandingFooter.withTopRightMark(
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    indic.text(
-                      'Purchase Report',
-                      style: pw.TextStyle(
-                        fontSize: 20,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                      asciiSafe: IndicPdfTable.pdfSafe,
-                    ),
-                    pw.Text(_dateTimeFmt.format(now),
-                        style: const pw.TextStyle(fontSize: 10)),
-                  ],
-                ),
-                pw.SizedBox(height: 8),
-                pw.Divider(thickness: 2),
-                pw.SizedBox(height: 4),
-                if (filterText != null)
-                  indic.text(
-                    filterText,
-                    style: const pw.TextStyle(fontSize: 9),
-                    asciiSafe: IndicPdfTable.pdfSafe,
-                  ),
-                pw.SizedBox(height: 8),
-              ],
-            ),
-          ),
-          footer: (context) => ReportBrandingFooter.below(
-            pw.Column(
-              children: [
-                pw.Divider(),
-                pw.SizedBox(height: 4),
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text(
-                      'Page ${context.pageNumber} of ${context.pagesCount}',
-                      style: const pw.TextStyle(fontSize: 8),
-                    ),
-                    pw.Row(
-                      children: [
-                        pw.Text(
-                          'Total: ${purchases.length} items',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(width: 20),
-                        pw.Text(
-                          'Qty: $totalQty',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(width: 20),
-                        pw.Text(
-                          'Stock: $totalRemaining',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(width: 20),
-                        pw.Text(
-                          'Amount: Rs ${totalPurchaseAmt.toStringAsFixed(2)}',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          build: (context) => [
-            IndicPdfTable.fromTextArray(
-              cache: indic,
-              headerStyle: pw.TextStyle(
-                  fontSize: 8, fontWeight: pw.FontWeight.bold),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-              headerDecoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.grey300.toARGB32())),
-              cellHeight: 20,
-              columnWidths: columnWidths,
-              data: data,
-            ),
-          ],
-        ),
-      );
-      
-      debugPrint('[PurchaseReport] Page added, saving...');
-      
-      final bytes = await pdf.save();
-      
       debugPrint('[PurchaseReport] DONE: ${bytes.length} bytes');
       return bytes;
       
@@ -296,20 +188,13 @@ class PurchaseReportPdfGenerator {
       case 'sr_no':
         return '$index';
       case 'product_name':
-        return p.productName.length > 20 
-            ? '${p.productName.substring(0, 20)}...' 
-            : p.productName;
+        return ReportLayout.clip(p.productName, indic: 20);
       case 'hsn_code':
         return '-'; // HSN lookup can be added later
       case 'company':
-        return p.companyName.length > 15 
-            ? '${p.companyName.substring(0, 15)}...' 
-            : p.companyName;
+        return ReportLayout.clip(p.companyName, indic: 15);
       case 'supplier':
-        final supplier = p.supplierName ?? '-';
-        return supplier.length > 12 
-            ? '${supplier.substring(0, 12)}...' 
-            : supplier;
+        return ReportLayout.clip(p.supplierName ?? '-', indic: 12);
       case 'purchase_date':
         return _dateFmt.format(p.purchaseDate);
       case 'quantity':
@@ -345,8 +230,7 @@ class PurchaseReportPdfGenerator {
             ? '${p.warrantyMonths}m'
             : '-';
       case 'notes':
-        final notes = p.notes ?? '-';
-        return notes.length > 20 ? '${notes.substring(0, 20)}...' : notes;
+        return ReportLayout.clip(p.notes ?? '-', indic: 20);
       default:
         // Handle custom columns
         if (columnId.startsWith('custom_')) {
@@ -394,14 +278,14 @@ class PurchaseReportPdfGenerator {
   }
 
   // Calculate column widths based on visible columns
-  static Map<int, pw.TableColumnWidth> _calculateColumnWidths(
+  static Map<int, double> _calculateColumnWidths(
     List<ReportColumn> visibleColumns,
   ) {
-    final widths = <int, pw.TableColumnWidth>{};
+    final widths = <int, double>{};
     
     for (int i = 0; i < visibleColumns.length; i++) {
       final col = visibleColumns[i];
-      widths[i] = pw.FlexColumnWidth(_getColumnFlex(col.id));
+      widths[i] = _getColumnFlex(col.id);
     }
     
     return widths;

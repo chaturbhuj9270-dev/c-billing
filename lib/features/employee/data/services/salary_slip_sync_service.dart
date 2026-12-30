@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:c_billing/core/access/access_control_service.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/database/local_import.dart';
 import 'package:c_billing/core/services/sync_cost_gate.dart';
 import 'package:c_billing/core/services/sync_cost_policy.dart';
 import 'package:c_billing/core/services/sync_query_helper.dart';
@@ -219,11 +220,11 @@ class SalarySlipSyncService extends ChangeNotifier {
       throw StateError('Salary slip sync: no user id');
     }
     final serverDocs = await SyncQueryHelper.fetchChanged(_collection);
-    for (final data in serverDocs) {
+    await LocalImport.rows(serverDocs, (data, _) async {
       await _offlineController.importFromServer(
         SalarySlipEntity.fromServer(data),
       );
-    }
+    });
     _lastSyncTime = DateTime.now();
   }
 }

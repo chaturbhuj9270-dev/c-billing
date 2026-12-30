@@ -8,6 +8,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_report_column_catalog.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Page for managing which columns appear in bill prints/reports
 class BillReportSettingsPage extends StatefulWidget {
@@ -93,7 +94,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           columnId,
         )) {
       if (!mounted) return;
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(
@@ -171,7 +172,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
   }
 
   Future<void> _resetToDefaults() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

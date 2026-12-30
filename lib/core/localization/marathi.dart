@@ -2271,6 +2271,10 @@ class MarathiLocalization {
   static const String rxNumber = 'Rx / प्रिस्क्रिप्शन क्र.';
   static const String prescriptionRecommended = 'प्रिस्क्रिप्शन सुचवले आहे';
   static const String continueAction = 'पुढे चला';
+  static const String drugSchedule = 'ड्रग शेड्यूल';
+  static const String drugScheduleNone = 'काही नाही';
+  static const String drugScheduleHint =
+      'H1 आणि X साठी बिलावर रुग्णाचे नाव आणि प्रिस्क्रिप्शन क्रमांक आवश्यक आहे.';
   static const String scheduleH1Register = 'शेड्यूल H1 रजिस्टर';
   static const String scheduleH1RegisterEmpty = 'या कालावधीत शेड्यूल H1 / X ची विक्री नाही';
   static const String debitNoteNo = 'डेबिट नोट क्र.';

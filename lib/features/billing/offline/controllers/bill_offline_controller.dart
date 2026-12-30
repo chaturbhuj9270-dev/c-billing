@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/local_database.dart';
@@ -446,10 +447,11 @@ class BillOfflineController extends ChangeNotifier {
   // Import bills from server (for initial sync or refresh)
   Future<void> importFromServer(List<Map<String, dynamic>> serverBills) async {
     var wrote = 0;
-    await _db.transaction(() async {
-      for (final billData in serverBills) {
+    await LocalImport.rows(
+      serverBills,
+      (billData, _) async {
         final serverId = billData['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
         // Check if exists locally by serverId
         final existing = await _db.loadBillByServerId(serverId);
@@ -487,8 +489,9 @@ class BillOfflineController extends ChangeNotifier {
           await _db.saveBill(newBill);
           wrote++;
         }
-      }
-    });
+      },
+      db: _db,
+    );
 
     notifyListeners();
     // Remote imports must refresh Net Sales / sales cards without app restart.

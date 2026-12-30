@@ -19,6 +19,7 @@ import '../widgets/quotation_products_panel.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 class QuotationScreen extends StatefulWidget {
   final Quotation? existing;
@@ -158,7 +159,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
     final chargesController = TextEditingController();
     DateTime subDate = _referenceDate;
 
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
@@ -284,7 +285,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
   Future<void> _addServiceCharge() async {
     final descController = TextEditingController();
     final amountController = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(

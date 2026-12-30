@@ -1,6 +1,6 @@
 # Printing (PRNT)
 
-Coverage: partial. Only the Paid and Balance Due lines, connecting a Bluetooth printer again after Billing or Invoices was closed, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
+Coverage: partial. Only the Paid and Balance Due lines, connecting a Bluetooth printer again after Billing or Invoices was closed, the movement of the paper and the printer sign, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
 
 ### US-PRNT-001: Print Balance Due only when money is owed
 Status: Implemented
@@ -163,12 +163,12 @@ Business rules:
 - Used for the preview from Billing, Invoices, bill details and quotations, for sharing and Bluetooth printing from Return Bill, for the receipt after a QR payment of a bill, on the page of one order for share and print, and in the list of orders for preview, share, print and the report.
 - Showing the document first and checking after applies to the previews from Billing, Invoices, bill details and quotations, to the receipt after a QR payment and to the pending report of a customer (US-CUST-011). The other prints wait for the check first.
 - Such a preview starts with the details in memory. If there are none, it starts with the saved copy or the result of the check, whichever comes first. It waits at most 700 milliseconds for them.
-- After sign-in and at each start of the app, the shop details are loaded in the background before the first download of data starts. They are not loaded again when they are already in memory.
+- After sign-in on the login page, the shop details start loading in the background as soon as the account is loaded and the data of another account is removed. At each start of the app they start loading just before the download of data. They are not loaded again when they are already in memory.
 - Any difference in the saved shop details, except the save time, makes the bill be drawn again.
 - An answer that comes later than 800 milliseconds is used for the next bill, not for this one.
 - For printing, a logo or signature is reduced to at most 400 pixels and a QR picture to at most 800. The saved shop pictures do not change.
 
-Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.preload`, `getShopDetailsForPrint`, `getShopDetailsForPreview`, `firstForPreview`, `printsSame`, `resolveForPrint`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.startAfterLogin`), `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource.refreshed`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
+Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.preload`, `getShopDetailsForPrint`, `getShopDetailsForPreview`, `firstForPreview`, `printsSame`, `resolveForPrint`), `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._enterApp`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.startAfterLogin`), `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource.refreshed`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
 
 Inventory IDs: INV-PRNT-018, INV-PRNT-019, INV-PRNT-023, INV-PRNT-024, INV-PRNT-032, INV-PRNT-033
 
@@ -178,7 +178,7 @@ Status: Implemented
 As a shop owner or employee, I want the bill PDF to open quickly and to be able to try again, so that the customer does not have to wait.
 
 Acceptance criteria:
-- Success: Given a saved bill or a quotation, when I tap print or preview, then the preview page opens at once with an empty page area, and the bill appears as soon as it is made.
+- Success: Given a saved bill or a quotation, when I tap print or preview, then the preview page opens at once with an empty page area, and the bill appears as soon as it is made (US-PRNT-011).
 - Success (slow bill): Given the bill is still not shown 600 milliseconds after the preview opened, when I wait, then a small progress circle is shown until the bill appears. A quicker bill never shows the circle.
 - Success (new bill): Given a new bill on the billing page, when I tap Print, then the bill and its payment are saved first and then the preview opens at once.
 - Success (long bill): Given a bill of several pages, when the first page is drawn, then it is shown while the others are still being drawn.
@@ -278,3 +278,28 @@ Business rules:
 Source: `lib/core/printing/services/pos_printer_service.dart` (`PosPrinterService.dispose`), `lib/features/billing/presentation/pages/billing_page.dart` (`dispose`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`dispose`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_handlePrintBill`), `lib/features/inventory_management/presentation/pages/barcode_generator_page.dart` (`_ensurePosConnected`), `lib/common_widgets/printer_selection_widget.dart` (`PrinterSelectionWidget.show`)
 
 Inventory IDs: INV-PRNT-034
+
+### US-PRNT-011: See that the document is being printed
+Status: Implemented
+
+As a shop owner or employee, I want the preview and the Print button to look like a printer at work, so that I see that something is happening.
+
+Acceptance criteria:
+- Success (preview): Given the preview of a PDF, when its first page is ready, then the document comes out of a slot at the top, like paper from a printer. This takes 0.75 seconds.
+- Success (Print in the preview): Given the preview, when I tap Print, then the button shows a printer with moving paper until the document is ready to be printed.
+- Success (Print on the billing page): Given a new bill on a phone, when I tap Print and the bill is being saved, then the button shows the same printer and "Please wait…".
+- Validation: Given the button shows the moving printer, when I tap it again, then the tap is ignored.
+- Errors: None in code for the movement.
+- Empty states: None in code.
+- Permissions: Same as the preview or page.
+
+Business rules:
+- The other buttons of the preview can be used while the paper moves.
+- The paper comes out once each time a preview is opened. A corrected copy of the document (US-PRNT-006) replaces it without movement.
+- In a web browser the preview does not have this movement, because the browser shows the PDF.
+- The printer sign stops before the print window of the system opens. It does not show whether the printer is really printing.
+- When animations are switched off on the device, the paper and the printer sign stand still.
+
+Source: `lib/core/ui/app_motion.dart` (`PaperFeed`, `PrintingIcon`), `lib/common_widgets/file_preview_page.dart` (`_FilePreviewPageState._handlePrint`), `lib/common_widgets/app_pill_button.dart` (`AppPillButton`), `lib/features/billing/presentation/pages/billing_page.dart` (`_isSavingBill`)
+
+Inventory IDs: INV-PRNT-035, INV-PRNT-036

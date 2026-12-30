@@ -27,6 +27,7 @@ import 'package:c_billing/features/inventory_management/data/services/purchase_s
 import 'package:c_billing/features/supplier/domain/utils/supplier_ledger_math.dart';
 import 'package:c_billing/features/supplier/offline/controllers/supplier_offline_controller.dart';
 import 'package:c_billing/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 /// Multi-product purchase session for one locked supplier.
 class PurchaseCartSessionPage extends StatefulWidget {
@@ -60,7 +61,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
 
   Future<bool> _confirmDiscard() async {
     if (_lines.isEmpty) return true;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(_l.purchaseCartTitle),

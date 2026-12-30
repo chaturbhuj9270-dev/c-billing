@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-30 (UPDATE, drug schedule in Add Purchase)
+
+- Reason: the Schedule H1 register needs a drug schedule on the product, but only the full product form had the field. Medical shops can now also choose it in Add Purchase. Prices, stock and ledger are unchanged.
+- Added: US-PURC-011, US-PURC-012
+- Updated: US-PURC-006
+- Removed: none
+- Questions: Q-118 added
+
+## 2026-12-30 (UPDATE, first bill during the first download)
+
+- Reason: the first bill after a new sign-in waited or failed while all data was downloaded. Downloaded records are now saved in short steps, and a bill and its PDF go first. The order of bill, ledger and payment and all calculations are unchanged.
+- Added: US-SYNC-006, US-SYNC-007, US-SYNC-008
+- Updated: US-PRNT-006, US-BILL-001, US-CUST-002, US-AUTH-006
+- Removed: none
+- Questions: Q-115, Q-116, Q-117 added
+
+## 2026-12-30 (UPDATE, movement of pages, drawers, popups and paper)
+
+- Reason: the user wanted animation when moving between screens, for drawers and for printing. Only movement was added; no bill, stock or ledger code changed.
+- Added: US-CORE-014, US-PRNT-011
+- Updated: US-PRNT-007
+- Removed: none
+- Questions: none
+
+## 2026-12-30 (UPDATE, one layout for all report PDFs)
+
+- Reason: the report PDFs now share one design with the shop heading, main figures on page 1, column names on every page and a TOTAL row. How figures are written changed, not their values. The Excel files and the GST report PDFs are unchanged.
+- Added: US-REPT-002, US-REPT-003, US-STOCK-001
+- Updated: US-REPT-001, US-BILL-007, US-PURC-001, US-EVNT-005, US-CUST-011
+- Removed: none
+- Questions: Q-114 added
+
 ## 2026-12-30 (UPDATE, app tour only about its own module)
 
 - Reason: the user wanted each tour to stay within its module, a "Finish" button at the end, and "Skip" at the bottom of the card. The message icon of a customer is now explained as SMS, not WhatsApp.

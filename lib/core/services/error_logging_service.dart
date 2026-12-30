@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/services/crashlytics_service.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Service for logging and collecting UI/Flutter errors
 class ErrorLoggingService {
@@ -191,7 +192,7 @@ class ErrorLoggingService {
   static void showLogsDialog(BuildContext context) {
     final logs = ErrorLoggingService.instance.getLogsAsString();
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Row(

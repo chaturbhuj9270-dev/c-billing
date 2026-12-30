@@ -38,6 +38,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Create / edit an order. Bookings saved by older versions as an event keep
 // their stored type, so their schedule and order charges stay in the total.
@@ -3190,7 +3191,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
       }
     }
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -3718,7 +3719,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
   }
 
   void _deleteSubEvent(int index) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.card(context),
@@ -3964,7 +3965,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
 
   Future<bool> _confirmRemoval(int count) async {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card(context),

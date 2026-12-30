@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/local_database.dart';
@@ -364,32 +365,25 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
       }
     }
 
-    await _db.transaction(() async {
-      // One table read for the whole import (see ImportIndex).
-      final rows = await _db.loadSupplierTransactions();
-      final index = ImportIndex<SupplierTransactionEntity>(
-        rows,
-        idOf: (tx) => tx.id,
-        keysOf: (tx) => [tx.serverId],
-      );
-      // Linking a twin sets its serverId, which takes it out of this search.
-      final unsynced = rows
-          .where(
-            (tx) =>
-                tx.syncStatus == SupplierTransactionSyncStatus.newRecord &&
-                tx.serverId == null,
-          )
-          .toList();
-      Future<void> save(SupplierTransactionEntity tx) async {
-        await _db.saveSupplierTransaction(tx);
-        index.put(tx);
-      }
+    late final ImportIndex<SupplierTransactionEntity> index;
+    late final List<SupplierTransactionEntity> unsynced;
+    Future<void> save(SupplierTransactionEntity tx) async {
+      await _db.saveSupplierTransaction(tx);
+      index.put(tx);
+    }
 
-      for (final data in serverTransactions) {
+    await LocalImport.rows(
+      serverTransactions,
+      (data, later) async {
         final serverId = data['id'] as String?;
-        if (serverId == null) continue;
+        if (serverId == null) return;
 
-        final existing = index.first(0, serverId);
+        var existing = index.first(0, serverId);
+        if (later && existing != null) {
+          // The shop may have changed or deleted it since the import began.
+          existing = await _db.loadSupplierTransactionById(existing.id);
+          if (existing == null) return;
+        }
 
         final supplierId = data['supplierId'] as String? ?? '';
         final supplierName = supplierNames[supplierId] ??
@@ -407,7 +401,12 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
             await save(incoming);
           }
         } else {
-          final twin = await _findUnsyncedTwin(data, unsynced);
+          var twin = await _findUnsyncedTwin(data, unsynced);
+          if (later && twin != null) {
+            // Uploaded meanwhile: it is on the server under its own id.
+            twin = await _db.loadSupplierTransactionById(twin.id);
+            if (twin?.serverId != null) twin = null;
+          }
           if (twin != null) {
             twin.serverId = serverId;
             twin.syncStatus = SupplierTransactionSyncStatus.synced;
@@ -424,16 +423,34 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
             }
           }
         }
-      }
-    });
+      },
+      db: _db,
+      prepare: () async {
+        // One table read for the whole import (see ImportIndex).
+        final rows = await _db.loadSupplierTransactions();
+        index = ImportIndex<SupplierTransactionEntity>(
+          rows,
+          idOf: (tx) => tx.id,
+          keysOf: (tx) => [tx.serverId],
+        );
+        // Linking a twin sets its serverId, which takes it out of this search.
+        unsynced = rows
+            .where(
+              (tx) =>
+                  tx.syncStatus == SupplierTransactionSyncStatus.newRecord &&
+                  tx.serverId == null,
+            )
+            .toList();
+      },
+    );
 
-    for (final sid in uniqueSupplierIds) {
+    await LocalImport.rows(uniqueSupplierIds, (sid, _) async {
       try {
         await recomputePendingPayable(sid!);
       } catch (e) {
         debugPrint('[SupplierLedger] Recompute failed for $sid: $e');
       }
-    }
+    });
 
     notifyListeners();
     DashboardRefreshService.instance.notifyDataChanged(DataChangeType.supplier);

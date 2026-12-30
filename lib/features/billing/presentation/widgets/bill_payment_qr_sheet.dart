@@ -29,6 +29,7 @@ import 'package:c_billing/features/customer/data/services/customer_transaction_s
 import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/features/shop/domain/entities/shop.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 /// Amount the customer should pay for this bill (amount still owed).
 ///
@@ -478,7 +479,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     try {
       final l10n = widget.localizations;
       final amount = _selected.amount;
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           backgroundColor: AppColors.card(dialogContext),

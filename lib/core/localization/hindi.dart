@@ -2269,6 +2269,10 @@ class HindiLocalization {
   static const String rxNumber = 'Rx / प्रिस्क्रिप्शन नं.';
   static const String prescriptionRecommended = 'प्रिस्क्रिप्शन सुझाया गया';
   static const String continueAction = 'जारी रखें';
+  static const String drugSchedule = 'ड्रग शेड्यूल';
+  static const String drugScheduleNone = 'कोई नहीं';
+  static const String drugScheduleHint =
+      'H1 और X के लिए बिल पर मरीज़ का नाम और प्रिस्क्रिप्शन नंबर ज़रूरी है।';
   static const String scheduleH1Register = 'शेड्यूल H1 रजिस्टर';
   static const String scheduleH1RegisterEmpty = 'इस अवधि में शेड्यूल H1 / X की कोई बिक्री नहीं';
   static const String debitNoteNo = 'डेबिट नोट नं.';

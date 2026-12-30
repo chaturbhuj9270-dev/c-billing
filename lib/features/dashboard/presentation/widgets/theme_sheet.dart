@@ -7,6 +7,7 @@ import 'package:c_billing/core/services/theme_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 typedef ThemeApply =
     Future<void> Function(
@@ -75,7 +76,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
 
   Future<void> _pickCustomColor() async {
     var temp = _draftCustomPrimary;
-    final picked = await showDialog<Color>(
+    final picked = await showAppDialog<Color>(
       context: context,
       builder: (ctx) {
         return AlertDialog(

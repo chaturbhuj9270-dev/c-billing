@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
+import '../../../../core/database/local_import.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
@@ -266,23 +267,15 @@ class CompanyOfflineController extends ChangeNotifier {
     var updatedCount = 0;
     var skippedCount = 0;
 
-    await _db.transaction(() async {
-      // One table read for the whole import (see ImportIndex).
-      final index = ImportIndex<CompanyEntity>(
-        serverCompanies.isEmpty ? const [] : await _db.loadCompanies(),
-        idOf: (c) => c.id,
-        keysOf: (c) => [
-          c.serverId,
-          c.companyCode.toLowerCase(),
-          c.companyName.toLowerCase(),
-        ],
-      );
-      Future<void> save(CompanyEntity company) async {
-        await _db.saveCompany(company);
-        index.put(company);
-      }
+    late final ImportIndex<CompanyEntity> index;
+    Future<void> save(CompanyEntity company) async {
+      await _db.saveCompany(company);
+      index.put(company);
+    }
 
-      for (final data in serverCompanies) {
+    await LocalImport.rows(
+      serverCompanies,
+      (data, later) async {
         final serverId = data['id'] as String?;
         final companyName = (data['companyName'] ?? '').toString();
 
@@ -291,10 +284,15 @@ class CompanyOfflineController extends ChangeNotifier {
             '[CompanyOffline] Skipping company with null serverId: $companyName',
           );
           skippedCount++;
-          continue;
+          return;
         }
 
         CompanyEntity? existing = index.first(0, serverId);
+        if (later && existing != null) {
+          // The shop may have changed or deleted it since the import began.
+          existing = await _db.loadCompanyById(existing.id);
+          if (existing == null) return;
+        }
 
         if (existing == null) {
           final companyCode = (data['companyCode'] ?? '').toString();
@@ -304,6 +302,11 @@ class CompanyOfflineController extends ChangeNotifier {
           if (existing == null && companyName.isNotEmpty) {
             existing = index.first(2, companyName.toLowerCase());
           }
+          if (later && existing != null) {
+            // The shop may have changed or deleted it since the import began.
+            existing = await _db.loadCompanyById(existing.id);
+            if (existing == null) return;
+          }
           if (existing != null && existing.serverId == null) {
             existing.serverId = serverId;
             existing.syncStatus = CompanySyncStatus.synced;
@@ -311,7 +314,7 @@ class CompanyOfflineController extends ChangeNotifier {
             debugPrint(
               '[CompanyOffline] Linked local company: $companyName -> $serverId',
             );
-            continue;
+            return;
           }
         }
 
@@ -332,7 +335,7 @@ class CompanyOfflineController extends ChangeNotifier {
           if (serverUpdatedAt != null &&
               !serverUpdatedAt.isAfter(existing.updatedAt)) {
             skippedCount++;
-            continue;
+            return;
           }
           final updated = CompanyEntity.fromServer(data);
           updated.id = existing.id;
@@ -342,8 +345,21 @@ class CompanyOfflineController extends ChangeNotifier {
           skippedCount++;
           debugPrint('[CompanyOffline] Skipped (local changes): $companyName');
         }
-      }
-    });
+      },
+      db: _db,
+      prepare: () async {
+        // One table read for the whole import (see ImportIndex).
+        index = ImportIndex<CompanyEntity>(
+          serverCompanies.isEmpty ? const [] : await _db.loadCompanies(),
+          idOf: (c) => c.id,
+          keysOf: (c) => [
+            c.serverId,
+            c.companyCode.toLowerCase(),
+            c.companyName.toLowerCase(),
+          ],
+        );
+      },
+    );
 
     debugPrint(
       '[CompanyOffline] Import complete: $newCount new, $updatedCount updated, $skippedCount skipped',

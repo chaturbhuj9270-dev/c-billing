@@ -15,6 +15,7 @@ import '../../../../core/services/gst_settings_service.dart';
 import '../../../../core/services/stock_report_settings_service.dart';
 import '../../../../main.dart' show MyApp, syncAfterLogin;
 import '../../../dashboard/presentation/pages/optimized_dashboard_page.dart';
+import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/credentials_manager.dart';
 import '../../../../core/services/phone_login_service.dart';
@@ -470,6 +471,8 @@ class _LoginPageV2State extends State<LoginPageV2>
         LocalUserDataGuard.ensureBoundToCurrentUser(),
       );
       tenantReady = true;
+      // The first bill needs the shop header; do not wait for the sync.
+      unawaited(ShopRepository.preload());
 
       // Initialize session with 2-hour timeout
       SessionManager().initializeSession(user, () {

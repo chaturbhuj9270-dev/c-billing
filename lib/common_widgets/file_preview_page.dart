@@ -19,6 +19,7 @@ import 'package:c_billing/core/services/communication_service.dart';
 import 'package:c_billing/core/services/whatsapp_share_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/ui/app_motion.dart';
 
 // Optional side-panel fields for the desktop report preview.
 class FilePreviewDetails {
@@ -227,7 +228,8 @@ class FilePreviewPage extends StatefulWidget {
       barrierDismissible: true,
       barrierLabel: 'Close preview',
       barrierColor: AppTheme.black.withValues(alpha: 0.55),
-      transitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: AppMotion.popup,
+      transitionBuilder: AppMotion.popupTransition,
       pageBuilder: (dialogContext, _, _) {
         final size = MediaQuery.sizeOf(dialogContext);
         final width = (size.width - 48).clamp(720.0, 1180.0);
@@ -1505,16 +1507,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             height: 48,
             child: FilledButton.icon(
               onPressed: _isPrinting ? null : _handlePrint,
-              icon: _isPrinting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppTheme.white,
-                      ),
-                    )
-                  : const Icon(Icons.print_rounded, size: 18),
+              icon: PrintingIcon(printing: _isPrinting, size: 18),
               label: const Text(
                 'Print',
                 style: AppTextStyle(
@@ -2026,7 +2019,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     // Pinch-zoom must own gestures: a ListView inside InteractiveViewer steals
     // the scale gesture. Use constrained:false + Column so pinch zooms and
     // one-finger drag pans (scrolls) the document.
-    final pages = LayoutBuilder(
+    final document = LayoutBuilder(
       builder: (context, constraints) {
         final pageChildren = <Widget>[
           for (var i = 0; i < _renderedPages.length; i++)
@@ -2074,6 +2067,10 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         );
       },
     );
+
+    // The first page comes out like a receipt; a corrected copy of the same
+    // document then replaces it without moving again.
+    final pages = PaperFeed(child: document);
 
     // Keep the document canvas light in both themes so dark PDF ink stays readable
     // (same look as light theme). Chrome around the preview can still follow theme.
@@ -2787,10 +2784,10 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           ),
           Expanded(
             child: _buildBottomAction(
-              icon: Icons.print_rounded,
+              iconWidget: PrintingIcon(printing: _isPrinting),
               label: 'Print',
-              isLoading: _isPrinting,
-              onPressed: _handlePrint,
+              isLoading: false,
+              onPressed: _handlePrint, // Ignores taps while it prints.
               isPrimary: true,
             ),
           ),
