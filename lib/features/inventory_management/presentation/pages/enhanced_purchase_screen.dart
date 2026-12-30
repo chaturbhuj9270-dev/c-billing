@@ -2239,21 +2239,6 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               onTap: _generatePurchaseReport,
             ),
             PopupMenuButton<String>(
-              icon: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppTopBar.chipFill(context),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTopBar.chipBorder(context)),
-                ),
-                child: Icon(
-                  Icons.settings_rounded,
-                  size: 22,
-                  color: AppTopBar.onBar(context),
-                ),
-              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -2310,6 +2295,12 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   ),
                 ),
               ],
+              child: Builder(
+                builder: (context) => AppTopBar.actionFace(
+                  context,
+                  icon: Icons.settings_rounded,
+                ),
+              ),
             ),
           ],
         ),

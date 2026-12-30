@@ -69,6 +69,7 @@ import '../../../../core/notifications/app_notifications.dart';
 import '../../../../core/notifications/notification_gateway.dart';
 import '../../../../core/notifications/notification_settings_page.dart';
 import '../../../app_tour/app_tour.dart';
+import '../../../app_tour/tour_catalog.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -1358,8 +1359,6 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       actions: [
         // Wide / desktop has no bottom nav — same yellow network warning here.
         _buildNetworkStatusAction(),
-        if (TourHelpButton.fits(context))
-          ?TourHelpButton.ofSection(_selectedIndex),
         AppTopBar.action(
           icon: Icons.apps_rounded,
           onTap: () => showQuickActionsSheet(context),
@@ -1395,10 +1394,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     );
   }
 
-  Widget _buildHeaderMenu({bool outlined = false}) {
+  Widget _buildHeaderMenu() {
+    final tour = TourCatalog.byShellIndex(_selectedIndex);
     return ActionMenu(
-      outlined: outlined,
-      iconColor: AppTheme.white,
       onExpandTap: (_selectedIndex == 2 ||
               _selectedIndex == 3 ||
               _selectedIndex == 4)
@@ -1463,6 +1461,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             }
           : null,
       onLanguageTap: _showLanguageDialog,
+      onHelpTap: tour == null ? null : () => AppTour.instance.start(tour.id),
     );
   }
 

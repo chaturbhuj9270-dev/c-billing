@@ -59,24 +59,29 @@ Inventory IDs: INV-TOUR-004, INV-TOUR-005, INV-TOUR-006, INV-TOUR-007, INV-TOUR-
 ### US-TOUR-003: Start the tour of the open page
 Status: Implemented
 
-As a shop owner or employee, I want a "?" button on a page, so that I get help for exactly that page.
+As a shop owner or employee, I want a help button for the open page, so that I get help for exactly that page.
 
 Acceptance criteria:
-- Success (phone): Given the Dashboard, Customers, Billing, Stock or Purchase tab, or a module opened from Quick Actions, when I tap "?" at the top, then the tour of that page starts.
+- Success (phone, tabs): Given the Dashboard, Customers, Billing, Stock or Purchase tab, when I tap the three-dot menu and then "Show Tour Of This Page", then the menu closes and the tour of that tab starts.
+- Success (phone, modules): Given a module opened from Quick Actions, when I tap "?" at the top, then the tour of that module starts.
 - Success (account menu): Given Shop Details or Employees opened from the side menu on a phone, when I tap "?", then its tour starts.
 - Success (web and desktop): Given any section, when I tap "?" in its heading, then its tour starts. My Profile and Change Password start the tour "Account & Settings".
-- Validation: Given a phone screen narrower than 360, then the "?" is not in the top bar. The tabs of the main screen then have none. Every other page has the round "?", which explains only that page (US-TOUR-007).
+- Validation: None in code. The help does not depend on the screen width.
 - Errors: None in code.
 - Empty states: None in code.
 - Permissions: Same as the page.
 
 Business rules:
 - The button can be used as often as I like, also when the tour was seen.
+- The button is a question mark in a circle.
+- On a phone, the main screen has at the right end of its top bar: the modules button (Quick Actions) and the three-dot menu, in this order. It has no "?" there. A yellow dot comes before them when the network is weak or lost. On other pages the buttons of the page come first and "?" is last.
+- "Show Tour Of This Page" is the last line of the three-dot menu. The menu opens taller when it has more than 4 lines, as on Billing, Stock and Purchase.
+- On a phone these buttons at the right end are small icons without a box. The button at the left, such as the back arrow or the logo, keeps its box. On web, Windows and macOS all buttons have a box.
 - Some other ways to open a module on a phone, for example Stock from a notification, give a page whose "?" explains only that page (US-TOUR-007), not the whole tour of the module.
 
-Source: `lib/features/app_tour/app_tour.dart` (`TourHelpButton`, `TourPage`), `lib/common_widgets/app_top_bar.dart` (`AppTopBar._help`), `lib/common_widgets/quick_actions_overlay.dart` (`buildQuickActionItems`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._navigateToPage`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildCommonHeader`, `_webPageTools`)
+Source: `lib/features/app_tour/app_tour.dart` (`TourHelpButton`, `TourPage`), `lib/common_widgets/app_top_bar.dart` (`AppTopBar._help`, `actionFace`), `lib/common_widgets/action_menu.dart` (`ActionMenu`), `lib/common_widgets/quick_actions_overlay.dart` (`buildQuickActionItems`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._navigateToPage`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildCommonHeader`, `_buildHeaderMenu`, `_webPageTools`)
 
-Inventory IDs: INV-TOUR-010
+Inventory IDs: INV-TOUR-010, INV-TOUR-026
 
 ### US-TOUR-004: Choose a tour from the list
 Status: Implemented
@@ -150,7 +155,7 @@ As a shop owner or employee, I want a "?" on every window, so that I understand 
 
 Acceptance criteria:
 - Success: Given an open popup, side drawer, bottom sheet or page, when I tap its "?", then its fields, switches, choices, lists and buttons are framed and explained one after the other. The first card introduces the window.
-- Success (place): Given a window with a heading that has room for it, then the "?" is in the heading. Given any other window, then a round "?" is beside or on it, in the first place where it covers no button.
+- Success (place): Given a window with a heading, then the "?" is in the heading, as a question mark in a circle. Given any other window, then a round "?" is beside or on it, in the first place where it covers no button.
 - Success (long window): Given a window that is longer than the screen, when an item further down is explained, then the window scrolls to it.
 - Success (question): Given a question such as "Delete?", when I tap "?", then the first card says that the app asks before it goes on.
 - Validation: Given a list of choices of one field, or a window that only shows progress, then there is no "?".
@@ -163,7 +168,7 @@ Business rules:
 - It has no "Skip This Part", no paper bits and no next tour, and does not count as a seen tour.
 - Lines of a list that look alike are explained once.
 - A field that must be filled has "This box must be filled." added. Closing or going back is explained last.
-- The round "?" is hidden while a tour is running. The main screen has a "?" for each section instead (US-TOUR-003).
+- The round "?" is hidden while a tour is running. The main screen has its own help for each section instead: a "?" on web, Windows and macOS, and a line in the three-dot menu on a phone (US-TOUR-003).
 - The texts are in English, Hindi and Marathi and follow the app language.
 
 Source: `lib/features/app_tour/tour_badge.dart` (`TourBadgeObserver._fits`, `_look`, `_placeFor`), `lib/features/app_tour/app_tour.dart` (`AppTour.startPart`, `startRoute`, `TourPartButton`), `lib/features/app_tour/tour_reader.dart` (`TourReader.read`), `lib/features/app_tour/tour_guide.dart` (`TourGuide.read`), `lib/features/app_tour/tour_book.dart` (`TourBook`), `lib/features/app_tour/tour_words.dart` (`TourWords`), `lib/main.dart` (`MyApp`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/common_widgets/app_top_bar.dart` (`AppTopBar._help`), `lib/common_widgets/glass_bottom_sheet.dart`

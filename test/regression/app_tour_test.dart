@@ -231,7 +231,18 @@ void main() {
           size: _phoneSize,
         );
         expect(find.byType(TourWelcome), findsNothing);
-        expect(find.byKey(const ValueKey('app-tour-help')), findsOneWidget);
+        // A tab has its help in the options drawer.
+        expect(find.byKey(const ValueKey('app-tour-help')), findsNothing);
+        await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+        await settle(tester);
+        final help = find.text(TourWords.help.of(_lang));
+        await tester.ensureVisible(help);
+        await tester.tap(help);
+        await settle(tester);
+        expect(card, findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(card, findsNothing);
         final nav = Navigator.of(
           tester.element(
             find.byType(OptimizedDashboardPage, skipOffstage: false),

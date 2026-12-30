@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-30 (UPDATE, help of the phone tabs in the three-dot menu)
+
+- Reason: the user wanted the help of the tab pages inside the options drawer, so the top bar of the main screen has only two buttons. Other pages, web and desktop keep their help button. The tour "Start Here" now tells this on phones.
+- Added: none
+- Updated: US-TOUR-003, US-TOUR-007
+- Removed: none
+- Questions: none
+
+## 2026-12-30 (UPDATE, buttons at the end of the phone top bar)
+
+- Reason: the buttons at the right end of the phone top bar looked too heavy. They are now small icons in a new order, the tour button has a help icon, and it is also shown on phones narrower than 360. What the buttons do is unchanged.
+- Added: none
+- Updated: US-TOUR-003, US-TOUR-007
+- Removed: none
+- Questions: none
+
 ## 2026-12-29 (UPDATE, app tour for every window, and fixes)
 
 - Reason: the tour now explains every popup, drawer and page. Fixed: New Order did nothing on desktop, a purchase return could not be started on desktop, and Bluetooth printing failed after leaving Billing or Invoices.

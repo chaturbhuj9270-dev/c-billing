@@ -13,6 +13,10 @@ class TwoStepVerificationService {
   static final TwoStepVerificationService instance =
       TwoStepVerificationService._();
 
+  /// Hidden from the settings for now; set to true to offer it again. People
+  /// who already use it still see it, so that they can turn it off.
+  static const bool offered = false;
+
   static const String _functionsRegion = 'asia-south1';
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

@@ -107,17 +107,10 @@ class AppFormSheetHeader extends StatelessWidget {
               builder: (explain) => IconButton(
                 onPressed: explain,
                 visualDensity: VisualDensity.compact,
-                icon: Container(
-                  padding: EdgeInsets.all(compact ? 9 : 6),
-                  decoration: BoxDecoration(
-                    color: AppTheme.white.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.question_mark_rounded,
-                    size: 18,
-                    color: AppTheme.white,
-                  ),
+                icon: const Icon(
+                  Icons.help_outline_rounded,
+                  size: 24,
+                  color: AppTheme.white,
                 ),
               ),
             ),

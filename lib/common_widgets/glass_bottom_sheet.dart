@@ -396,7 +396,7 @@ Future<T?> _showDesktopSideDrawer<T>({
                                       builder: (explain) => IconButton(
                                         onPressed: explain,
                                         icon: Icon(
-                                          Icons.question_mark_rounded,
+                                          Icons.help_outline_rounded,
                                           size: 20,
                                           color: AppColors.secondaryText(
                                             context,

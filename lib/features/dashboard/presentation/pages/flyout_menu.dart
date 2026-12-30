@@ -84,13 +84,14 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
           route: 'ChangePassword',
           color: AppTheme.toneAmber,
         ),
-      _MenuItem(
-        icon: Icons.verified_user_outlined,
-        label: _localizations.twoStepVerification,
-        route: 'TwoStepVerification',
-        color: AppTheme.toneCyan,
-        trailing: _twoStepEnabled ? 'On' : 'Off',
-      ),
+      if (TwoStepVerificationService.offered || _twoStepEnabled)
+        _MenuItem(
+          icon: Icons.verified_user_outlined,
+          label: _localizations.twoStepVerification,
+          route: 'TwoStepVerification',
+          color: AppTheme.toneCyan,
+          trailing: _twoStepEnabled ? 'On' : 'Off',
+        ),
     ];
     // Day-to-day ops (Reports / Expenses / GST) live in Quick Actions + side
     // rail. Flyout keeps shop profile + staff admin only.

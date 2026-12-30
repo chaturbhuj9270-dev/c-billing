@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/localization/app_localizations.dart';
 import 'tour_models.dart';
+import 'tour_words.dart';
 
 /// Explains one kind of field or button wherever it stands in the app.
 class TourWord {
@@ -2232,6 +2233,15 @@ class TourBook {
         'All tours of the app. You can watch each one again.',
         'ऐप के सभी टूर। हर एक फिर देख सकते हैं।',
         'ॲपचे सर्व टूर. प्रत्येक पुन्हा पाहू शकता.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
+      (t) => [TourWords.help.en, TourWords.help.hi, TourWords.help.mr],
+      const TourText(
+        'Shows step by step again what the open page does.',
+        'खुला पेज क्या करता है, यह फिर एक-एक कदम दिखाता है।',
+        'उघडे पेज काय करते ते पुन्हा टप्प्याटप्प्याने दाखवते.',
       ),
       on: TourWordOn.press,
     ),

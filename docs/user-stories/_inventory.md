@@ -26,7 +26,7 @@
 | PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-29 |
 | CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range | 2026-12-29 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
-| TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2026-12-29 |
+| TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2026-12-30 |
 
 ## AUTH
 
@@ -611,3 +611,4 @@
 | INV-TOUR-023 | Button | Skip This Part | `lib/features/app_tour/tour_player.dart` | US-TOUR-008 |
 | INV-TOUR-024 | Business rule | Also On This Page | `lib/features/app_tour/tour_player.dart` | US-TOUR-008 |
 | INV-TOUR-025 | Business rule | Tour presses only marked buttons, none that saves, sends, prints or makes a file | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-008 |
+| INV-TOUR-026 | Menu | Show Tour Of This Page in the three-dot menu of the phone tabs | `lib/common_widgets/action_menu.dart` | US-TOUR-003 |

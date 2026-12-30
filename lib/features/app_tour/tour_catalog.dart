@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../common_widgets/glassy_bottom_nav_bar.dart';
+import '../../core/services/two_step_verification_service.dart';
 import '../../core/access/app_module.dart';
 import '../../core/ui/owner_settings_gate.dart';
 import '../billing/presentation/pages/bill_report_settings_page.dart';
@@ -150,9 +151,9 @@ class TourCatalog {
         Icons.more_vert_rounded,
         TourText('Page Options', 'पेज के विकल्प', 'पेजचे पर्याय'),
         TourText(
-          'Download, settings and language of the open page are here.',
-          'खुले पेज का डाउनलोड, सेटिंग्स और भाषा यहां हैं।',
-          'उघड्या पेजचे डाउनलोड, सेटिंग्ज आणि भाषा इथे आहेत.',
+          'Download, settings, language and help of the open page are here.',
+          'खुले पेज का डाउनलोड, सेटिंग्स, भाषा और मदद यहां हैं।',
+          'उघड्या पेजचे डाउनलोड, सेटिंग्ज, भाषा आणि मदत इथे आहेत.',
         ),
         spots: [TourSpot.icon(Icons.more_vert_rounded)],
         on: TourOn.phone,
@@ -193,6 +194,18 @@ class TourCatalog {
           'पेज काय करते ते विसरलात? प्रश्नचिन्ह दाबा. त्या पेजचा टूर पुन्हा सुरू होईल.',
         ),
         spots: [TourSpot.key(ValueKey('app-tour-help'))],
+        on: TourOn.desktop,
+      ),
+      const TourStep(
+        Icons.help_rounded,
+        TourText('Help On Every Page', 'हर पेज पर मदद', 'प्रत्येक पेजवर मदत'),
+        TourText(
+          'Forgot what a page does? Press the three dots, then Show Tour Of This Page. All other pages have a question mark at the top.',
+          'भूल गए कि पेज क्या करता है? तीन बिंदु दबाएं, फिर इस पेज का टूर दिखाएं। बाकी सभी पेज पर ऊपर प्रश्न चिह्न है।',
+          'पेज काय करते ते विसरलात? तीन ठिपके दाबा, मग या पेजचा टूर दाखवा. इतर सर्व पेजवर वर प्रश्नचिन्ह आहे.',
+        ),
+        spots: [TourSpot.icon(Icons.more_vert_rounded)],
+        on: TourOn.phone,
       ),
       const TourStep(
         Icons.flag_rounded,
@@ -2362,6 +2375,7 @@ class TourCatalog {
           TourSpot.text((t) => [t.changePassword]),
         ],
       ),
+      if (TwoStepVerificationService.offered)
       TourStep(
         Icons.verified_user_rounded,
         const TourText(

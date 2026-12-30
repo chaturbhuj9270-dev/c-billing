@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/features/app_tour/tour_words.dart';
 
 /// Three-dot Options menu. Tap opens a drawer that lists every enabled action.
 ///
@@ -13,13 +15,11 @@ class ActionMenu extends StatelessWidget {
   final VoidCallback? onReportSettingsTap;
   final VoidCallback? onLanguageTap;
   final VoidCallback? onBugReportTap;
+
+  /// Shows the tour of the open tab.
+  final VoidCallback? onHelpTap;
   final VoidCallback? onExpandTap;
   final VoidCallback? onDownloadTap;
-  final Color iconColor;
-  final double iconSize;
-
-  // Flat outlined button used by the web navbar. Phone and desktop keep the glass button.
-  final bool outlined;
 
   const ActionMenu({
     super.key,
@@ -27,11 +27,9 @@ class ActionMenu extends StatelessWidget {
     this.onReportSettingsTap,
     this.onLanguageTap,
     this.onBugReportTap,
+    this.onHelpTap,
     this.onExpandTap,
     this.onDownloadTap,
-    this.iconColor = AppTheme.white,
-    this.iconSize = 22,
-    this.outlined = false,
   });
 
   List<_MenuEntry> _entries(BuildContext context, AppLocalizations localizations) {
@@ -96,6 +94,16 @@ class ActionMenu extends StatelessWidget {
         ),
       );
     }
+    if (onHelpTap != null) {
+      entries.add(
+        _MenuEntry(
+          icon: Icons.help_outline_rounded,
+          color: AppColors.action(context),
+          label: TourWords.help.of(LanguageService.instance.currentLanguage),
+          onTap: onHelpTap!,
+        ),
+      );
+    }
     return entries;
   }
 
@@ -106,7 +114,7 @@ class ActionMenu extends StatelessWidget {
   ) async {
     final selected = await showAppFormSheet<_MenuEntry>(
       context: context,
-      initialChildSize: 0.52,
+      initialChildSize: entries.length > 4 ? 0.7 : 0.52,
       minChildSize: 0.36,
       maxChildSize: 0.78,
       builder: (sheetContext, controller) {
@@ -189,9 +197,6 @@ class ActionMenu extends StatelessWidget {
       LanguageService.instance.currentLanguage,
     );
     final entries = _entries(context, localizations);
-    final buttonIconColor = outlined
-        ? AppColors.primaryText(context)
-        : iconColor;
 
     return Material(
       color: AppTheme.transparent,
@@ -200,26 +205,7 @@ class ActionMenu extends StatelessWidget {
             ? null
             : () => _openOptionsDrawer(context, localizations, entries),
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: outlined
-                ? AppColors.card(context)
-                : AppTheme.white.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: outlined
-                  ? AppColors.border(context)
-                  : AppTheme.white.withValues(alpha: 0.2),
-            ),
-          ),
-          child: Icon(
-            Icons.more_vert_rounded,
-            color: buttonIconColor,
-            size: iconSize,
-          ),
-        ),
+        child: AppTopBar.actionFace(context, icon: Icons.more_vert_rounded),
       ),
     );
   }

@@ -7,7 +7,6 @@ import '../../common_widgets/app_top_bar.dart';
 import '../../core/access/access_control_service.dart';
 import '../../core/access/app_module.dart';
 import '../../core/services/language_service.dart';
-import '../../core/ui/desktop_canvas.dart';
 import 'tour_catalog.dart';
 import 'tour_guide.dart';
 import 'tour_models.dart';
@@ -438,7 +437,7 @@ class TourPartButton extends StatelessWidget {
       message: TourWords.what.of(LanguageService.instance.currentLanguage),
       child:
           builder?.call(explain) ??
-          AppTopBar.action(icon: Icons.question_mark_rounded, onTap: explain),
+          AppTopBar.action(icon: Icons.help_outline_rounded, onTap: explain),
     );
   }
 }
@@ -455,17 +454,12 @@ class TourHelpButton extends StatelessWidget {
     return tour == null ? null : TourHelpButton(tour.id);
   }
 
-  /// Very narrow phones keep the room for the page title.
-  static bool fits(BuildContext context) =>
-      DesktopCanvas.isDesktopPlatform ||
-      MediaQuery.sizeOf(context).width >= 360;
-
   @override
   Widget build(BuildContext context) => Tooltip(
     key: const ValueKey('app-tour-help'),
     message: TourWords.help.of(LanguageService.instance.currentLanguage),
     child: AppTopBar.action(
-      icon: Icons.question_mark_rounded,
+      icon: Icons.help_outline_rounded,
       onTap: () => AppTour.instance.start(id),
     ),
   );

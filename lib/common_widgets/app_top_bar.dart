@@ -34,10 +34,6 @@ class AppTopBar extends StatelessWidget {
   }) {
     return Builder(
       builder: (context) {
-        final onDesktop = DesktopCanvas.isDesktopPlatform;
-        final iconColor = onDesktop
-            ? AppColors.primaryText(context)
-            : AppTheme.white;
         return Material(
           color: AppTheme.transparent,
           child: InkWell(
@@ -45,35 +41,43 @@ class AppTopBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             splashColor: AppTheme.white.withValues(alpha: 0.15),
             highlightColor: AppTheme.white.withValues(alpha: 0.08),
-            child: Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: onDesktop
-                    ? AppColors.card(context)
-                    : AppTheme.white.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: onDesktop
-                      ? AppColors.border(context)
-                      : AppTheme.white.withValues(alpha: 0.2),
-                ),
-              ),
-              child: isLoading
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: iconColor,
-                      ),
-                    )
-                  : Icon(icon, color: iconColor, size: 22),
-            ),
+            child: actionFace(context, icon: icon, isLoading: isLoading),
           ),
         );
       },
+    );
+  }
+
+  /// Look of an [action]. At the end of the phone bar it is a small plain
+  /// icon, so that a row of them stays light; elsewhere it is a boxed button.
+  static Widget actionFace(
+    BuildContext context, {
+    required IconData icon,
+    bool isLoading = false,
+  }) {
+    final plain =
+        context.dependOnInheritedWidgetOfExactType<_PhoneBarEnd>() != null;
+    final color = onBar(context);
+    return Container(
+      width: plain ? 34 : 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: plain
+          ? null
+          : BoxDecoration(
+              color: DesktopCanvas.isDesktopPlatform
+                  ? AppColors.card(context)
+                  : chipFill(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: chipBorder(context)),
+            ),
+      child: isLoading
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            )
+          : Icon(icon, color: color, size: plain ? 21 : 22),
     );
   }
 
@@ -114,8 +118,8 @@ class AppTopBar extends StatelessWidget {
     final isDark = AppColors.isDark(context);
     final bar = AppColors.appBar(context);
     final actions = [
-      if (TourHelpButton.fits(context)) ?_help(context),
       ...this.actions,
+      ?_help(context),
     ];
     const headerRadius = BorderRadius.vertical(bottom: Radius.circular(24));
     final leadingWidget = leading ??
@@ -164,7 +168,7 @@ class AppTopBar extends StatelessWidget {
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 10, 12),
                     child: Row(
                       children: [
                         if (leadingWidget != null) ...[
@@ -211,9 +215,10 @@ class AppTopBar extends StatelessWidget {
                             ),
                           ),
                         ),
-                        for (var i = 0; i < actions.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          actions[i],
+                        if (actions.isEmpty) const SizedBox(width: 6),
+                        for (final action in actions) ...[
+                          const SizedBox(width: 4),
+                          _PhoneBarEnd(child: action),
                         ],
                       ],
                     ),
@@ -328,4 +333,12 @@ class AppTopBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Marks the buttons at the end of the phone bar.
+class _PhoneBarEnd extends InheritedWidget {
+  const _PhoneBarEnd({required super.child});
+
+  @override
+  bool updateShouldNotify(_PhoneBarEnd old) => false;
 }

@@ -8002,7 +8002,7 @@
       "invariants": [
         "showQuickActionsSheet and QuickActionsPanel remain the public entry points; GlobalQuickActionsFAB still opens the same panel.",
         "Quick Actions omit bottom-tab destinations (Customers, Billing, Stock/Availability, Purchase). Order is locked by kQuickActionsDisplayOrder / orderQuickActionIds (invoices, products, suppliers, companies, purchaseReturn, events, quotations, expenses, reports, barcode, gst). AccessControlService.canAccessShellIndex still gates each tile.",
-        "Expenses and Business reports moved from flyout Business into Quick Actions; GST stays on Quick Actions (and desktop side nav). Flyout keeps Account (profile/password/2FA), Shop Details, Employees (owner), and Settings (language/theme/legal) — not day-to-day ops hubs.",
+        "Expenses and Business reports moved from flyout Business into Quick Actions; GST stays on Quick Actions (and desktop side nav). Flyout keeps Account (profile/password; 2FA is hidden while TwoStepVerificationService.offered is false, except for people who have it on), Shop Details, Employees (owner), and Settings (language/theme/legal) — not day-to-day ops hubs.",
         "Quick Actions uses AppFormSheetHeader (green icon tile + title + circular close) and light scaffold body with white bordered tiles — not the old GlassSheetHandle + plain serif title row. No AppFormSheetFooter Cancel/Add buttons (navigation-only).",
         "WebShell.gst remains reachable from Quick Actions for owners; employee permission filtering via canAccessShellIndex is unchanged.",
         "No Timer.periodic, no Firestore collection .snapshots(), and no customer ledger writes from Quick Actions.",
@@ -9513,6 +9513,7 @@
         "Each text has English, Hindi and Marathi side by side; visible texts say order, never event.",
         "The Welcome is asked once for each login and never above another page or sheet. Back and Escape always end the tour and leave the page as it was.",
         "Only modules allowed by AccessControlService.canAccess are offered.",
+        "On phones the buttons at the end of AppTopBar are small plain icons (AppTopBar.actionFace), with the help icon after the buttons of the page; the tabs of the main screen show modules and options, with help inside the options drawer (ActionMenu.onHelpTap). The tour icon is Icons.help_outline_rounded.",
         "Every popup, drawer and page has exactly one ? that explains each item on it: its own header button, or the round one of TourBadgeObserver. A new label needs a word in tour_book.dart; the window tests name what is unexplained.",
         "A tour itself presses only buttons marked opens in tour_catalog.dart, and only ones that just open a window: never one that saves, sends, prints or makes a file."
       ],
@@ -9540,6 +9541,7 @@
       ],
       "tests": [
         "test/regression/app_tour_test.dart",
+        "test/regression/phone_top_bar_icons_test.dart",
         "test/regression/app_tour_desktop_walk_1_test.dart",
         "test/regression/app_tour_desktop_walk_2_test.dart",
         "test/regression/app_tour_desktop_windows_1_test.dart",

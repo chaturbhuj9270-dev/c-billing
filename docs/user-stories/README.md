@@ -664,6 +664,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-TOUR-023 | US-TOUR-008 |
 | INV-TOUR-024 | US-TOUR-008 |
 | INV-TOUR-025 | US-TOUR-008 |
+| INV-TOUR-026 | US-TOUR-003 |
 
 ## Not covered
 
