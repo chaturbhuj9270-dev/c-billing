@@ -211,6 +211,24 @@ extension LocalStore on AppDatabase {
     return rows.map(productFromRecord).toList();
   }
 
+  /// Id and purchase price of the products that are not deleted, newest first.
+  Future<List<({int id, String? serverId, double price})>>
+  loadProductPurchasePrices() async {
+    final t = productRecords;
+    final query = selectOnly(t)
+      ..addColumns([t.id, t.serverId, t.purchasePrice])
+      ..where(t.syncStatus.equals(SyncStatus.deleted.index).not())
+      ..orderBy([OrderingTerm.desc(t.createdAt), OrderingTerm.asc(t.id)]);
+    return [
+      for (final row in await query.get())
+        (
+          id: row.read(t.id)!,
+          serverId: row.read(t.serverId),
+          price: row.read(t.purchasePrice)!,
+        ),
+    ];
+  }
+
   Future<ProductEntity?> loadProductById(int id) async {
     final row = await (select(
       productRecords,
@@ -463,6 +481,19 @@ extension LocalStore on AppDatabase {
     return rows.map(batchFromRecord).toList();
   }
 
+  /// Batches that still have stock, deleted ones excluded, in table order.
+  Future<List<PurchaseBatchEntity>> loadOpenBatches() async {
+    final rows = await (select(purchaseBatchRecords)
+          ..where(
+            (t) =>
+                t.isConsumed.equals(false) &
+                t.syncStatus.equals(BatchSyncStatus.deleted.index).not(),
+          )
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(batchFromRecord).toList();
+  }
+
   Future<PurchaseBatchEntity?> loadBatchById(int id) async {
     final row = await (select(
       purchaseBatchRecords,
@@ -675,6 +706,17 @@ extension LocalStore on AppDatabase {
       ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
     final rows = await query.get();
     return rows.map(billFromRecord).toList();
+  }
+
+  /// Lines (JSON) of every non-deleted bill, newest [createdAt] first, without
+  /// building the bills themselves.
+  Future<List<String>> loadActiveBillLines() async {
+    final query = selectOnly(billRecords)
+      ..addColumns([billRecords.itemsJson])
+      ..where(billRecords.syncStatus.equals(BillSyncStatus.deleted.index).not())
+      ..orderBy([OrderingTerm.desc(billRecords.createdAt)]);
+    final rows = await query.get();
+    return [for (final row in rows) row.read(billRecords.itemsJson) ?? ''];
   }
 
   Future<int> countActiveBills() async {

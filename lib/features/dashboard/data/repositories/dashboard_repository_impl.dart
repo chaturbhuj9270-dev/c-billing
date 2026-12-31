@@ -68,6 +68,7 @@ class DashboardRepositoryImpl implements DashboardRepositoryInterface {
   @override
   Stream<DashboardSummary> watchDashboardSummary({
     required DashboardParams params,
+    bool Function()? wanted,
   }) async* {
     final cacheKey = params.cacheKey;
 
@@ -79,25 +80,11 @@ class DashboardRepositoryImpl implements DashboardRepositoryInterface {
     // (e.g. right after a return), so Net Sales stayed stale.
     _controllers[cacheKey] = StreamController<DashboardSummary>();
 
-    // 1. Emit cached data immediately if available
-    final cached = await _cacheDataSource.getCached(params);
-    if (cached != null) {
-      yield cached;
-    }
-
-    // 2. Fetch fresh data from the local database
-    try {
-      final freshData = await _localDataSource.fetchDashboardSummary(
-        params: params,
-      );
-      await _cacheDataSource.saveToCache(params, freshData);
-      yield freshData;
-    } catch (e) {
-      if (cached == null) rethrow;
-    }
-
-    // 3. Pipe local table watches into the controller (may buffer until step 4)
-    final localStream = _localDataSource.watchDashboardSummary(params: params);
+    // Pipe local table watches into the controller (may buffer until read below)
+    final localStream = _localDataSource.watchDashboardSummary(
+      params: params,
+      wanted: wanted,
+    );
     _localWatchSubs[cacheKey] = localStream.listen(
       (summary) async {
         await _cacheDataSource.saveToCache(params, summary);
@@ -111,7 +98,6 @@ class DashboardRepositoryImpl implements DashboardRepositoryInterface {
       },
     );
 
-    // 4. Continue listening for updates from the controller
     await for (final update in _controllers[cacheKey]!.stream) {
       yield update;
     }

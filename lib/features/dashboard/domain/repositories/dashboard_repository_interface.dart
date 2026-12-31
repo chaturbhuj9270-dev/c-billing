@@ -81,9 +81,10 @@ abstract class DashboardRepositoryInterface {
     bool forceRefresh = false,
   });
 
-  // Stream of dashboard data for real-time updates Emits cached data first, then fresh data when available
+  // Fresh figures after each change of the local data. Load the first ones with [getDashboardSummary]. No figures are worked out while [wanted] says no.
   Stream<DashboardSummary> watchDashboardSummary({
     required DashboardParams params,
+    bool Function()? wanted,
   });
 
   // Get cached dashboard data synchronously Returns null if no cache exists

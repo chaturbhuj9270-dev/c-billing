@@ -22,6 +22,7 @@ import 'core/services/purchase_report_settings_service.dart';
 import 'core/services/bill_report_settings_service.dart';
 import 'core/services/stock_report_settings_service.dart';
 import 'core/services/local_database.dart';
+import 'core/services/local_user_data_guard.dart';
 import 'core/services/error_logging_service.dart';
 import 'core/services/crashlytics_service.dart';
 import 'core/theme/app_theme.dart';
@@ -132,6 +133,7 @@ Future<void> initializeServices() async {
         'StockReportSettingsService',
       ),
     ]);
+    await _safeInit(LocalUserDataGuard.removeOldListCaches, 'OldListCaches');
   }());
 }
 

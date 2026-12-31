@@ -48,6 +48,7 @@ import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 // Lets the desktop shell header open the add-product sheet.
 class ProductScreenActions {
@@ -64,7 +65,8 @@ class EnhancedProductPage extends StatefulWidget {
 }
 
 class _EnhancedProductPageState extends State<EnhancedProductPage>
-    with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedProductPage> {
+    with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedProductPage>,
+        PaneRefreshMixin<EnhancedProductPage> {
   @override
   Set<String> get liveRefreshEntities => const {'products', 'purchaseBatches'};
 
@@ -86,7 +88,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
 
   // Grouped view support
   bool _isGroupedView = false;
-  List<GroupedProduct> _groupedProducts = [];
+
+  /// Built when the grouped view asks for it; null when out of date.
+  List<GroupedProduct>? _groups;
+  List<GroupedProduct> get _groupedProducts => _groups ??= _buildGroups();
   List<PurchaseBatchEntity> _allBatches = [];
 
   // local stream for real-time updates
@@ -129,7 +134,6 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     ProductScreenActions.add = _showAddProductSheet;
     _checkUserAuthentication();
     _setupLocalStream();
-    _loadLocalProducts();
     _setupBatchStream();
     _setupCrossPageRefresh();
 
@@ -175,25 +179,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
 
   // ━━━ DATA: Local stream (offline-first, real-time) ━━━
 
-  Future<void> _loadLocalProducts() async {
-    try {
-      final entities = await ProductOfflineController.instance.getAllProducts();
-      if (!mounted || _isNavigatingAway) return;
-      setState(() {
-        _products = entities.where((e) => e.isActive).toList();
-        _isLoading = false;
-      });
-      _updateUnsyncedCount();
-      _rebuildGroupedProducts();
-    } catch (e) {
-      debugPrint('[EnhancedProduct] local load error: $e');
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
   void _setupLocalStream() {
     final offlineCtrl = ProductOfflineController.instance;
-    _productStreamSub = offlineCtrl.watchAllProducts().listen(
+    _productStreamSub = pauseWhileHidden(
+      offlineCtrl.watchAllProducts().listen(
       (entities) {
         if (!mounted || _isNavigatingAway) return;
         setState(() {
@@ -210,13 +199,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         debugPrint('[EnhancedProduct] local stream error: $e');
         if (mounted) setState(() => _isLoading = false);
       },
-    );
+    ));
   }
 
   // Setup batch stream for grouped view
   void _setupBatchStream() {
     final batchController = PurchaseBatchOfflineController.instance;
-    _batchStreamSub = batchController
+    _batchStreamSub = pauseWhileHidden(batchController
         .watchAllBatches(includeConsumed: false)
         .listen(
           (batches) {
@@ -228,13 +217,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           onError: (e) {
             debugPrint('[EnhancedProduct] Batch stream error: $e');
           },
-        );
+        ));
   }
 
   // Listen for purchase/product/return/bill changes from other pages
   void _setupCrossPageRefresh() {
     void reloadIfMounted(_) {
-      if (mounted) _reloadFromLocal();
+      if (mounted) reloadWhenVisible(_reloadFromLocal);
     }
 
     _purchaseChangeSubscription = DashboardRefreshService
@@ -277,8 +266,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     }
   }
 
-  // Rebuild grouped product list from batches + products
-  void _rebuildGroupedProducts() {
+  void _rebuildGroupedProducts() => setState(() => _groups = null);
+
+  // Grouped product list from batches + products
+  List<GroupedProduct> _buildGroups() {
     // Find products that have NO batches (e.g., only initial stock).
     // Match with catalog aliases + name so reused local ids cannot hide a product.
     final catalog = _products.map(Product.fromProductEntity).toList();
@@ -295,16 +286,12 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     }
     // Pass the full catalog so a reused local id cannot hide a product whose
     // own open batches are gone. The builder skips ids already represented.
-    final grouped = GroupedProduct.buildFromBatches(
+    return GroupedProduct.buildFromBatches(
       _allBatches,
       productsWithoutBatches: catalog,
       productById: productById,
       productByNormalizedName: productByNormalizedName,
     );
-
-    setState(() {
-      _groupedProducts = grouped;
-    });
   }
 
   // ━━━ DATA: Firebase Stream for cross-device sync ━━━

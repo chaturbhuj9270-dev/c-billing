@@ -8,7 +8,6 @@ import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/domain/sale_return_math.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
-import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../../inventory_management/domain/utils/purchase_batch_gst_link.dart';
 import '../../../inventory_management/domain/utils/purchase_totals_math.dart';
@@ -42,8 +41,14 @@ class DashboardLocalDataSource {
     final stopwatch = Stopwatch()..start();
     final (startDate, endDate) = params.getDateRange();
 
+    // Read once and shared: stock and purchases need the same batches, pending
+    // and order figures the same orders.
+    final db = LocalDatabase.instance.db;
+    final batches = db.loadBatches();
+    final eventOrders = db.loadEventOrders();
+
     // Purchases and purchase returns use the same batch/invoice links.
-    final linkedInvoices = _linkedPurchaseInvoices();
+    final linkedInvoices = _linkedPurchaseInvoices(batches);
 
     // Execute ALL local queries in parallel for maximum speed
     final results = await Future.wait([
@@ -57,11 +62,11 @@ class DashboardLocalDataSource {
       // Period-specific data (6-8)
       _getSalesDataForPeriod(startDate, endDate),
       _getPurchaseDataForPeriod(startDate, endDate, linkedInvoices),
-      _getStockDataFromBatches(),
+      _getStockDataFromBatches(batches),
       // All-time pending AR matching customer page (9)
-      _getTotalPendingAmount(),
+      _getTotalPendingAmount(eventOrders),
       // Event/Order data booked in the filter period (10)
-      _getEventOrderData(startDate, endDate),
+      _getEventOrderData(startDate, endDate, eventOrders),
       // Purchase returns from stock ledger (11)
       _getPurchaseReturnData(startDate, endDate, linkedInvoices),
       // Filter-scoped cash collections from payment ledger (12)
@@ -170,8 +175,12 @@ class DashboardLocalDataSource {
   }
 
   // Create a reactive stream that emits new DashboardSummary whenever bills, purchases, or batches change in the local DB. Uses table update watches + debounce to avoid excessive re...
+  // Emits only after a change; the caller loads the first figures itself.
+  // [wanted] is asked before each calculation, so figures that would not be
+  // shown are not worked out (this runs on the UI isolate after every bill).
   Stream<DashboardSummary> watchDashboardSummary({
     required DashboardParams params,
+    bool Function()? wanted,
   }) {
     late StreamController<DashboardSummary> controller;
     // Per-stream state to avoid shared-singleton race conditions
@@ -179,23 +188,14 @@ class DashboardLocalDataSource {
     final localSubs = <StreamSubscription>[];
 
     controller = StreamController<DashboardSummary>(
-      onListen: () async {
-        // Emit initial data immediately
-        try {
-          final initial = await fetchDashboardSummary(params: params);
-          if (!controller.isClosed) {
-            controller.add(initial);
-          }
-        } catch (e) {
-          debugPrint('[DashboardLocal] Error fetching initial data: $e');
-        }
-
+      onListen: () {
         // Watch local tables for changes - uses local timer
         void onCollectionChanged() {
           localDebounceTimer?.cancel();
           localDebounceTimer = Timer(
             const Duration(milliseconds: 150),
             () async {
+              if (wanted != null && !wanted()) return;
               try {
                 final updated = await fetchDashboardSummary(params: params);
                 if (!controller.isClosed) {
@@ -373,10 +373,14 @@ class DashboardLocalDataSource {
   }
 
   /// All non-deleted batches linked to invoices the same way as the Purchase page.
-  Future<_LinkedInvoices> _linkedPurchaseInvoices() async {
-    final batches = await PurchaseBatchOfflineController.instance.getAllBatches(
-      includeConsumed: true,
-    );
+  Future<_LinkedInvoices> _linkedPurchaseInvoices(
+    Future<List<PurchaseBatchEntity>> allBatches,
+  ) async {
+    // Same rows and order as PurchaseBatchOfflineController.getAllBatches.
+    final batches = (await allBatches)
+        .where((batch) => batch.syncStatus != BatchSyncStatus.deleted)
+        .toList()
+      ..sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
     final purchases = await PurchaseOfflineController.instance.getAllPurchases();
     return (
       batches: batches,
@@ -470,9 +474,10 @@ class DashboardLocalDataSource {
   // ==================== STOCK CALCULATION ====================
 
   // Stock value from BATCHES (not product-level currentStock). Sum of (quantityRemaining × purchasePrice) for all unconsumed batches. This is the accurate FIFO-based stock valuation.
-  Future<_StockResult> _getStockDataFromBatches() async {
-    // Query unconsumed batches directly from the local database
-    final batches = (await LocalDatabase.instance.db.loadBatches())
+  Future<_StockResult> _getStockDataFromBatches(
+    Future<List<PurchaseBatchEntity>> allBatches,
+  ) async {
+    final batches = (await allBatches)
         .where(
           (batch) =>
               !batch.isConsumed &&
@@ -507,14 +512,16 @@ class DashboardLocalDataSource {
   // ==================== PENDING AMOUNTS ====================
 
   // Total pending = exact sum of what customer list page shows per customer. Per customer: entity.currentPendingAmount + event order remaining for that customer. This mirrors enhanc...
-  Future<double> _getTotalPendingAmount() async {
+  Future<double> _getTotalPendingAmount(
+    Future<List<EventOrderEntity>> eventOrders,
+  ) async {
     // 1. Get all customers
     final customers = (await LocalDatabase.instance.db.loadCustomers())
         .where((customer) => !customer.isDeleted)
         .toList();
 
     // 2. Build event pending map per customer (same as enhanced_customer_page)
-    final allOrders = (await LocalDatabase.instance.db.loadEventOrders())
+    final allOrders = (await eventOrders)
         .where((order) => order.syncStatus != EventOrderSyncStatus.deleted)
         .toList();
 
@@ -571,8 +578,9 @@ class DashboardLocalDataSource {
   Future<_EventOrderResult> _getEventOrderData(
     DateTime? startDate,
     DateTime? endDate,
+    Future<List<EventOrderEntity>> eventOrders,
   ) async {
-    final entities = (await LocalDatabase.instance.db.loadEventOrders())
+    final entities = (await eventOrders)
         .where((order) => order.syncStatus != EventOrderSyncStatus.deleted)
         .where((order) => EventOrderMath.countsInBooksIndex(order.status))
         .toList();
@@ -595,16 +603,9 @@ class DashboardLocalDataSource {
     final orders = entities.map((order) => order.toDomain()).toList();
 
     // Product purchase prices are only needed when an order carries products.
-    final priceByProductId = <String, double>{};
-    if (orders.any((order) => order.items.isNotEmpty)) {
-      for (final product
-          in await ProductOfflineController.instance.getAllProducts()) {
-        if (product.serverId != null) {
-          priceByProductId[product.serverId!] = product.purchasePrice;
-        }
-        priceByProductId['local_${product.id}'] = product.purchasePrice;
-      }
-    }
+    final priceByProductId = orders.any((order) => order.items.isNotEmpty)
+        ? await ProductOfflineController.instance.getPurchasePricesById()
+        : const <String, double>{};
 
     final figures = EventOrderMath.summarize(
       orders,

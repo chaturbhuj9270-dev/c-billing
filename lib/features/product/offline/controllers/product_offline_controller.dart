@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import '../../../../core/database/app_database.dart';
@@ -211,6 +212,24 @@ class ProductOfflineController extends ChangeNotifier {
       ),
     );
   }
+
+  /// Purchase price per product id (server id and `local_` id), for every
+  /// product that is not deleted. Reads just those columns.
+  Future<Map<String, double>> getPurchasePricesById() async {
+    final prices = <String, double>{};
+    for (final row in await _db.loadProductPurchasePrices()) {
+      final serverId = row.serverId;
+      // Rows come newest first and an older one wins, as in a loop over
+      // [getAllProducts].
+      if (serverId != null) prices[serverId] = row.price;
+      prices['local_${row.id}'] = row.price;
+    }
+    return prices;
+  }
+
+  /// Fires after every saved change to products, without reading them.
+  Stream<void> get productChanges =>
+      _db.tableUpdates(TableUpdateQuery.onTable(_db.productRecords));
 
   Stream<List<ProductEntity>> watchAllProducts() {
     return _db.watchProducts().map(

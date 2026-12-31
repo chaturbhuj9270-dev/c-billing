@@ -1,6 +1,6 @@
 # Dashboard (DASH)
 
-Coverage: partial. Only the "Upcoming orders" row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu are described here. The rest of the dashboard, the bottom bar, the pages of the side menu and the profile are not written yet.
+Coverage: partial. Only the "Upcoming orders" row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again are described here. The rest of the dashboard, the bottom bar, the pages of the side menu and the profile are not written yet.
 
 ### US-DASH-001: See the upcoming orders
 Status: Implemented
@@ -149,3 +149,29 @@ Business rules:
 Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._resolveUserName`, `_buildHeader`), `lib/core/access/access_control_service.dart` (`AccessControlService.accountName`, `pickAccountName`), `lib/features/dashboard/presentation/pages/profile_page.dart` (`_ProfilePageState._saveProfile`), `functions/index.js` (`createEmployee`, `updateEmployee`)
 
 Inventory IDs: INV-DASH-011
+
+### US-DASH-007: See up-to-date figures on the dashboard
+Status: Implemented
+
+As a shop owner or employee with access to the dashboard, I want the figures to be there at once and to follow new bills by themselves, so that I can trust them without waiting.
+
+Acceptance criteria:
+- Success (open): Given the figures of the chosen period were shown before on this device, when I open the app, then these saved figures are shown first and replaced by newly calculated ones.
+- Success (come back): Given I was in another section, when I open the dashboard again, then the figures are calculated again at once.
+- Success (pull down): Given the dashboard, when I pull it down, then changes from the server are downloaded first and the figures are calculated again.
+- Success (period): Given I choose another period, then its figures are calculated at once.
+- Success (by itself): Given the dashboard is open, when a record is saved or downloaded and the last refresh was at least 45 seconds ago, then the figures change without a tap.
+- Validation: None in code.
+- Errors: Given the figures cannot be calculated, then the last saved figures of the period are shown. If there are none, a red line says "Unable to refresh data. Showing cached data." with the button "Retry".
+- Empty states: Given no figures were ever saved on this device, when the dashboard opens, then grey placeholders are shown until the figures are ready.
+- Permissions: Same as US-DASH-001.
+
+Business rules:
+- When the app opens, the figures are calculated once.
+- A change less than 45 seconds after the last refresh does not change the figures, and they are not calculated for it. No refresh is planned for later (see Q-120).
+- The 45 seconds do not count for opening the dashboard, pulling down, choosing a period and "Retry".
+- These records can change the figures: bills, purchases, purchase batches, customers, customer transactions, products, suppliers, companies, orders, expenses and the stock ledger. Changes that come together are taken together, after 0.15 seconds without another change.
+
+Source: `lib/features/dashboard/presentation/cubit/optimized_dashboard_cubit.dart` (`OptimizedDashboardCubit.initialize`, `refresh`, `changeFilter`, `setCustomDateRange`, `_mayAutoRefresh`, `_subscribeToRealtimeUpdates`), `lib/core/services/dashboard_ui_refresh_policy.dart` (`DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh`), `lib/features/dashboard/data/repositories/dashboard_repository_impl.dart` (`DashboardRepositoryImpl.getDashboardSummary`, `watchDashboardSummary`), `lib/features/dashboard/data/datasources/dashboard_local_datasource.dart` (`DashboardLocalDataSource.fetchDashboardSummary`, `watchDashboardSummary`), `lib/features/dashboard/data/datasources/dashboard_cache_datasource.dart` (`DashboardCacheDataSource`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_refreshTabData`, `_dashboardPane`, `_buildContent`, `_buildErrorBanner`)
+
+Inventory IDs: INV-DASH-012, INV-DASH-013, INV-DASH-014, INV-DASH-015

@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop the popup calendar for a date range, and the movement of pages, drawers and popups are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while they are hidden, and removing old copies of lists are described here. Language, the rest of the app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -362,3 +362,50 @@ Business rules:
 Source: `lib/core/ui/app_motion.dart` (`AppMotion`, `AppPageTransitionsBuilder`, `PaneEntrance`, `showAppDialog`), `lib/core/theme/app_theme.dart` (`AppTheme`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebContent`, `_mobilePanes`), `lib/common_widgets/glass_bottom_sheet.dart` (`showAppBottomSheet`, `_showDesktopSideDrawer`)
 
 Inventory IDs: INV-CORE-038, INV-CORE-039, INV-CORE-040
+
+### US-CORE-015: Find a section up to date when I open it again
+Status: Implemented
+
+As a shop owner or employee, I want a section I left to show the current data when I return, so that the open section stays fast and no list is old.
+
+Acceptance criteria:
+- Success: Given I opened a section and went to another one, when records are saved or downloaded meanwhile, then the hidden section does not read its list again.
+- Success (open again): Given records changed while the section was hidden, when I open it again, then it shows the current records.
+- Success (many changes): Given several changes while Stock, Purchase or Products was hidden, when I open it again, then the changes are loaded together.
+- Success (visible): Given the section is open, when a record changes, then its list changes by itself.
+- Validation: None in code.
+- Errors: None in code for the waiting itself.
+- Empty states: Given a section was never opened, then nothing is loaded for it.
+- Permissions: Same as the section.
+
+Business rules:
+- This holds for Customers, Stock and Purchase on every device, and also for Invoices, Products, Suppliers and Companies on web, Windows and macOS, where they are sections of the menu bar.
+- Billing and the dashboard do not wait while they are hidden. For the dashboard see US-DASH-007.
+- A page that opens on top of the section does not make the section wait. A page opened on its own, such as Products from the quick actions, never waits.
+- The Purchase list also changes when only the invoice of a purchase changes.
+
+Source: `lib/core/ui/pane_visibility.dart` (`PaneVisibility`, `PaneRefreshMixin.pauseWhileHidden`, `reloadWhenVisible`), `lib/core/ui/app_motion.dart` (`PaneEntrance`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebContent`, `_buildTabContent`), `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`_setupLocalStream`, `_setupEventOrderStream`), `lib/features/availability/presentation/pages/availability_page.dart` (`_setupBatchStream`, `_onProductsChanged`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_setupPurchaseStream`, `_reloadPurchases`), `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` (`_setupLocalStream`, `_setupBatchStream`, `_setupCrossPageRefresh`), `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` (`_setupLocalStream`), `lib/features/company/presentation/pages/enhanced_company_page.dart` (`_setupLocalStream`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState.initState`)
+
+Inventory IDs: INV-CORE-041
+
+### US-CORE-016: Remove old copies of lists from the app settings
+Status: Implemented
+
+As the system, I want to remove copies of whole lists that older versions kept in the app settings, so that the app does not start slower as the shop grows.
+
+Acceptance criteria:
+- Success: Given copies from an older version, when the app starts, then they are removed in the background and the first screen does not wait for it.
+- Success (data stays): Given the copies were removed, when I open a list, then all records are there, because they come from the database on the device.
+- Validation: None in code.
+- Errors: Given a copy cannot be removed, then no message is shown and it is tried again at the next start.
+- Empty states: Given there are no copies, then nothing is changed.
+- Permissions: None in code.
+
+Business rules:
+- Removed are the copies of customers, suppliers, bills, products and companies, the suppliers of the Companies page, and the products, suppliers and companies of the purchase form.
+- Held bills, purchase units and other settings stay.
+- The app no longer writes such copies.
+
+Source: `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.removeOldListCaches`), `lib/main.dart` (`initializeServices`)
+
+Inventory IDs: INV-CORE-042

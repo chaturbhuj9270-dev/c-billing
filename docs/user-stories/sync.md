@@ -70,6 +70,8 @@ Acceptance criteria:
 Business rules:
 - A device sends the signal only after it sent own changes, never after a download. This now also holds for salary slips.
 - A device ignores its own signal.
+- The bill list also syncs the bills each time it opens. The end of a sync is no reason for the next one (US-BILL-046).
+- A downloaded record is shown at once in the open section. A hidden section shows it when it is opened again (US-CORE-015), and the dashboard follows its own rule (US-DASH-007).
 - Shortest time between two downloads: 30 seconds for opening a page, 25 seconds for switching a tab. After returning to the app or getting the connection back it is 90 seconds per kind of record, and at most one such round in 120 seconds.
 
 Source: `lib/core/services/live_sync_service.dart` (`LiveSyncService._onClockSnapshot`, `watchScreen`, `refreshNow`, `_softRefreshWave`), `lib/core/services/live_sync_runner.dart` (`LiveSyncRunner.requestSync`), `lib/core/services/sync_signal_service.dart` (`SyncSignalService.bump`), `lib/core/services/sync_signal_policy.dart` (`SyncSignalPolicy.shouldPullCollections`, `entitiesToRefresh`), `lib/core/services/live_sync_policy.dart` (`LiveSyncPolicy`), `lib/features/employee/data/services/salary_slip_sync_service.dart` (`SalarySlipSyncService.syncNow`)

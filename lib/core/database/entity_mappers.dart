@@ -430,7 +430,6 @@ BillEntity billFromRecord(BillRecord row) {
     customerId: row.customerId,
     customerName: row.customerName,
     customerContact: row.customerContact,
-    items: decodeBillItems(row.itemsJson),
     totalQuantity: row.totalQuantity,
     totalAmount: row.totalAmount,
     discountAmount: row.discountAmount,
@@ -466,7 +465,9 @@ BillEntity billFromRecord(BillRecord row) {
     syncStatus: enumAt(BillSyncStatus.values, row.syncStatus),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-  )..id = row.id;
+  )
+    ..id = row.id
+    ..readItemsLater(() => decodeBillItems(row.itemsJson));
 }
 
 BillRecordsCompanion billCompanion(BillEntity entity) {

@@ -10,7 +10,6 @@ import '../../../../core/access/tenant_context.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../data/datasources/customer_cache_datasource.dart';
 import '../../offline/controllers/customer_offline_controller.dart';
 import '../../offline/entities/customer_entity.dart';
 import '../../data/services/customer_sync_service.dart';
@@ -39,6 +38,7 @@ import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/features/customer/domain/birth_date_picker_flow.dart';
 import 'package:c_billing/features/customer/presentation/widgets/birth_date_pick_sheet.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 // Lets the desktop shell header open the add-customer sheet.
 class CustomerScreenActions {
@@ -71,7 +71,7 @@ class EnhancedCustomerPage extends StatefulWidget {
 class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     with
         SingleTickerProviderStateMixin,
-        LiveRefreshMixin<EnhancedCustomerPage> {
+        LiveRefreshMixin<EnhancedCustomerPage>, PaneRefreshMixin<EnhancedCustomerPage> {
   @override
   Set<String> get liveRefreshEntities => const {
     'customers',
@@ -123,7 +123,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
   final _auth = FirebaseAuth.instance;
   late final FirebaseFirestore _firestore;
   late AppLocalizations _localizations;
-  final _cacheDataSource = CustomerCacheDataSource();
 
   @override
   void initState() {
@@ -157,7 +156,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     _checkUserAuthentication();
     _setupLocalStream();
     _setupEventOrderStream();
-    _loadLocalCustomers();
     // Cross-device pull is LiveRefreshMixin (screen open) + pull-to-refresh;
     // do not full-collection .get() on every open.
 
@@ -233,7 +231,8 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
 
   void _setupLocalStream() {
     final offlineCtrl = CustomerOfflineController.instance;
-    _customerStreamSub = offlineCtrl.watchAllCustomers().listen(
+    _customerStreamSub = pauseWhileHidden(
+      offlineCtrl.watchAllCustomers().listen(
       (entities) {
         if (!mounted || _isNavigatingAway) return;
         _customerEntities = entities;
@@ -246,13 +245,14 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
         debugPrint('[EnhancedCustomer] local stream error: $e');
         if (mounted) setState(() => _isLoading = false);
       },
-    );
+    ));
   }
 
   // Watch event orders to compute per-customer event pending amounts
   void _setupEventOrderStream() {
     final eventCtrl = EventOrderOfflineController.instance;
-    _eventOrderStreamSub = eventCtrl.watchAllEventOrders().listen(
+    _eventOrderStreamSub = pauseWhileHidden(
+      eventCtrl.watchAllEventOrders().listen(
       (orders) {
         if (!mounted || _isNavigatingAway) return;
         final pendingMap = <String, double>{};
@@ -277,7 +277,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       onError: (e) {
         debugPrint('[EnhancedCustomer] Event order stream error: $e');
       },
-    );
+    ));
   }
 
   // Rebuild _customers list from raw entities + event pending data
@@ -327,9 +327,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       entities: liveRefreshEntities,
       reload: _loadLocalCustomers,
     );
-    if (mounted && _customers.isNotEmpty) {
-      _cacheDataSource.saveCustomers(_customers);
-    }
   }
 
   // ━━━ FORM HELPERS ━━━

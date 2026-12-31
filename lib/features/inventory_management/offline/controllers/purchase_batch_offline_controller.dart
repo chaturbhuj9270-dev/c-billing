@@ -101,10 +101,7 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
       batches.sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
       return batches;
     }
-    final batches = (await _db.loadBatches()).where((batch) {
-      return batch.syncStatus != BatchSyncStatus.deleted &&
-          batch.isConsumed == false;
-    }).toList();
+    final batches = await _db.loadOpenBatches();
     batches.sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
     return batches;
   }

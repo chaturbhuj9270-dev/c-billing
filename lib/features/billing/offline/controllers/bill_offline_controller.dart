@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
@@ -120,6 +122,15 @@ class BillOfflineController extends ChangeNotifier {
 
   // Get all bills (excluding deleted)
   Future<List<BillEntity>> getAllBills() => _db.loadActiveBills();
+
+  /// Raw lines (see [BillItemEmbedded.toJson]) of every bill, newest first.
+  /// For totals over all bills, which need no bill objects.
+  Future<List<List<Map<String, dynamic>>>> getAllBillLines() async => [
+    for (final raw in await _db.loadActiveBillLines())
+      if (raw.isNotEmpty)
+        if (jsonDecode(raw) case final List<dynamic> lines)
+          lines.whereType<Map<String, dynamic>>().toList(),
+  ];
 
   // Watch all bills for real-time updates (excluding deleted)
   Stream<List<BillEntity>> watchAllBills() {

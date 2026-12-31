@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'pane_visibility.dart';
+
 /// The movement of pages, sheets, drawers and popups, in one place.
 ///
 /// Motion only: nothing here waits for an animation before it does its work,
@@ -203,7 +205,9 @@ class _PaneEntranceState extends State<PaneEntrance>
         _controller,
         AppMotion.enter,
       ).drive(Tween(begin: _from, end: Offset.zero)),
-      child: RepaintBoundary(child: widget.child),
+      child: RepaintBoundary(
+        child: PaneVisibility(visible: widget.active, child: widget.child),
+      ),
     ),
   );
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 (UPDATE, pages open faster)
+
+- Reason: pages opened slowly. The dashboard calculates its figures once on opening, the bill list no longer syncs without end, hidden sections wait until they are opened, lists are read once on opening, and unread copies of lists are removed. Figures, ledger and layout are unchanged.
+- Added: US-DASH-007, US-BILL-046, US-CORE-015, US-CORE-016
+- Updated: US-SYNC-003
+- Removed: none
+- Questions: Q-119 added and resolved, Q-120 added
+
 ## 2026-12-30 (UPDATE, drug schedule in Add Purchase)
 
 - Reason: the Schedule H1 register needs a drug schedule on the product, but only the full product form had the field. Medical shops can now also choose it in Add Purchase. Prices, stock and ledger are unchanged.

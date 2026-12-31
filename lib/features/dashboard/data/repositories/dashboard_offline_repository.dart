@@ -311,37 +311,34 @@ class DashboardOfflineRepository {
   Future<List<Map<String, dynamic>>> getTopSellingProducts({
     int limit = 5,
   }) async {
-    final bills = await BillOfflineController.instance.getAllBills();
+    final bills = await BillOfflineController.instance.getAllBillLines();
 
     // Aggregate sales by product (accounting for returns)
     final productSales = <String, Map<String, dynamic>>{};
 
-    for (final bill in bills) {
-      for (final item in bill.items) {
-        final productId = item.productId ?? '';
+    for (final lines in bills) {
+      for (final item in lines) {
+        final productId = item['productId'] as String? ?? '';
         if (productId.isEmpty) continue;
 
         // Net sold quantity = quantity - returned quantity
-        final netQty = item.quantity - item.returnedQuantity;
+        final quantity = (item['quantity'] as num?)?.toDouble() ?? 0.0;
+        final returned = (item['returnedQuantity'] as num?)?.toDouble() ?? 0.0;
+        final netQty = quantity - returned;
         if (netQty <= 0) continue;
 
-        if (!productSales.containsKey(productId)) {
-          productSales[productId] = {
-            'productId': productId,
-            'productName': item.productName ?? 'Unknown',
-            'totalQty': 0.0,
-            'totalAmount': 0.0,
-            'billCount': 0,
-          };
-        }
-
-        productSales[productId]!['totalQty'] =
-            (productSales[productId]!['totalQty'] as double) + netQty;
-        productSales[productId]!['totalAmount'] =
-            (productSales[productId]!['totalAmount'] as double) +
-            (netQty * item.sellingPrice);
-        productSales[productId]!['billCount'] =
-            (productSales[productId]!['billCount'] as int) + 1;
+        final sales = productSales[productId] ??= {
+          'productId': productId,
+          'productName': item['productName'] as String? ?? '',
+          'totalQty': 0.0,
+          'totalAmount': 0.0,
+          'billCount': 0,
+        };
+        final price = (item['sellingPrice'] as num?)?.toDouble() ?? 0.0;
+        sales['totalQty'] = (sales['totalQty'] as double) + netQty;
+        sales['totalAmount'] =
+            (sales['totalAmount'] as double) + (netQty * price);
+        sales['billCount'] = (sales['billCount'] as int) + 1;
       }
     }
 
@@ -511,11 +508,6 @@ class DashboardOfflineRepository {
     debugPrint(
       '[Dashboard] Raw upcoming events from controller: ${upcomingEvents.length}',
     );
-    for (var e in upcomingEvents) {
-      debugPrint(
-        '  - ${e.orderName}: ${e.customerName}, date: ${e.eventDate}, status: ${e.status}',
-      );
-    }
 
     if (upcomingEvents.isEmpty) return [];
 

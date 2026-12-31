@@ -238,8 +238,28 @@ class BillEntity {
   // Customer contact
   String? customerContact;
 
-  // Bill items (embedded list)
-  List<BillItemEmbedded> items;
+  // Bill items (embedded list). A bill read from the database decodes them on
+  // first use: lists, ledgers and totals mostly need only the bill's amounts.
+  List<BillItemEmbedded> get items {
+    final decode = _decodeItems;
+    if (decode != null) {
+      _items = decode();
+      _decodeItems = null;
+    }
+    return _items;
+  }
+
+  set items(List<BillItemEmbedded> value) {
+    _decodeItems = null;
+    _items = value;
+  }
+
+  List<BillItemEmbedded> _items;
+  List<BillItemEmbedded> Function()? _decodeItems;
+
+  /// Lines to read on first use, instead of [items].
+  void readItemsLater(List<BillItemEmbedded> Function() decode) =>
+      _decodeItems = decode;
 
   // Total quantity of all items
   double totalQuantity;
@@ -347,7 +367,7 @@ class BillEntity {
     this.customerId,
     this.customerName,
     this.customerContact,
-    this.items = const [],
+    List<BillItemEmbedded> items = const [],
     this.totalQuantity = 0,
     this.totalAmount = 0.0,
     this.discountAmount = 0.0,
@@ -383,7 +403,7 @@ class BillEntity {
     this.syncStatus = BillSyncStatus.newRecord,
     required this.createdAt,
     required this.updatedAt,
-  });
+  }) : _items = items;
 
   static String? _rxField(dynamic raw) {
     if (raw == null) return null;

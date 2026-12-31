@@ -6,8 +6,8 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off | 2026-12-30 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
-| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu | 2026-12-29 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-30 |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again | 2026-12-31 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, and when the bill list changes by itself | 2026-12-31 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-30 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
@@ -24,7 +24,7 @@
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, and working during a download | 2026-12-30 |
 | PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-30 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, and the movement of pages, drawers and popups | 2026-12-30 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, and removing old copies of lists | 2026-12-31 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 | TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2026-12-30 |
 
@@ -249,6 +249,9 @@
 | INV-BILL-138 | Calculation | Quantity and price in the second unit | `lib/features/billing/domain/entities/bill_item.dart` | US-BILL-044 |
 | INV-BILL-139 | Business rule | Second unit in print, PDF and Bill Report | `lib/core/printing/models/print_bill_data.dart` | US-BILL-044 |
 | INV-BILL-140 | Setting | Print with or without returned items | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-045 |
+| INV-BILL-141 | Sync behaviour | The bill list follows every change of the bills | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
+| INV-BILL-142 | Gesture | Pull the bill list down | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
+| INV-BILL-143 | Empty state | No bills found | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
 
 ## PRNT
 
@@ -335,6 +338,8 @@
 | INV-CORE-038 | Business rule | Movement of pages, drawers and popups | `lib/core/ui/app_motion.dart` | US-CORE-014 |
 | INV-CORE-039 | Business rule | Sections of the main screen glide in and keep their content | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-CORE-014 |
 | INV-CORE-040 | Business rule | Sections do not move when animations are switched off | `lib/core/ui/app_motion.dart` | US-CORE-014 |
+| INV-CORE-041 | Business rule | Hidden sections wait and catch up when opened | `lib/core/ui/pane_visibility.dart` | US-CORE-015 |
+| INV-CORE-042 | Background job | Remove old copies of lists at the start | `lib/core/services/local_user_data_guard.dart` | US-CORE-016 |
 
 ## PURC
 
@@ -525,6 +530,10 @@
 | INV-DASH-009 | Button | Page heading: Download, Settings and Report Settings | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-005 |
 | INV-DASH-010 | Button | Page heading: Bill report, Barcode and settings of Invoices and Products | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-005 |
 | INV-DASH-011 | Business rule | Which name is shown for the signed-in person | `lib/core/access/access_control_service.dart` | US-DASH-006 |
+| INV-DASH-012 | Loading state | Saved figures or placeholders until the new figures are ready | `lib/features/dashboard/presentation/cubit/optimized_dashboard_cubit.dart` | US-DASH-007 |
+| INV-DASH-013 | Business rule | At least 45 seconds between two refreshes that nobody asked for | `lib/core/services/dashboard_ui_refresh_policy.dart` | US-DASH-007 |
+| INV-DASH-014 | Gesture | Pull the dashboard down | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-007 |
+| INV-DASH-015 | Error state | Red line with Retry | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-007 |
 
 ## REPT
 

@@ -8,7 +8,6 @@ import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../data/datasources/supplier_cache_datasource.dart';
 import '../../offline/controllers/supplier_offline_controller.dart';
 import '../../offline/entities/supplier_entity.dart';
 import '../../data/services/supplier_sync_service.dart';
@@ -27,6 +26,7 @@ import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 // Lets the desktop shell header open the add-supplier sheet.
 class SupplierScreenActions {
@@ -43,7 +43,7 @@ class EnhancedSupplierPage extends StatefulWidget {
 }
 
 class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
-    with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedSupplierPage> {
+    with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedSupplierPage>, PaneRefreshMixin<EnhancedSupplierPage> {
   @override
   Set<String> get liveRefreshEntities =>
       const {'suppliers', 'supplier_transactions'};
@@ -84,7 +84,6 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
   final _auth = FirebaseAuth.instance;
   late AppLocalizations _localizations;
   late SessionManager _sessionManager;
-  final _cacheDataSource = SupplierCacheDataSource();
 
   @override
   void initState() {
@@ -112,7 +111,6 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     SupplierScreenActions.add = _showAddSupplierSheet;
     _checkUserAuthentication();
     _setupLocalStream();
-    _loadLocalSuppliers();
     // Cross-device pull is LiveRefreshMixin (screen open) + pull-to-refresh.
 
     // Start animation after frame
@@ -176,7 +174,8 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
 
   void _setupLocalStream() {
     final offlineCtrl = SupplierOfflineController.instance;
-    _supplierStreamSub = offlineCtrl.watchAllSuppliers().listen(
+    _supplierStreamSub = pauseWhileHidden(
+      offlineCtrl.watchAllSuppliers().listen(
       (entities) {
         if (!mounted || _isNavigatingAway) return;
         final mapped = entities.map(_entityToMap).toList();
@@ -192,7 +191,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
         debugPrint('[EnhancedSupplier] local stream error: $e');
         if (mounted) setState(() => _isLoading = false);
       },
-    );
+    ));
   }
 
   Map<String, dynamic> _entityToMap(SupplierEntity e) {
@@ -224,9 +223,6 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       entities: liveRefreshEntities,
       reload: _loadLocalSuppliers,
     );
-    if (mounted && _suppliers.isNotEmpty) {
-      _cacheDataSource.saveSuppliers(_suppliers);
-    }
   }
 
   // ━━━ DATA: Firestore Stream (cross-device sync) ━━━

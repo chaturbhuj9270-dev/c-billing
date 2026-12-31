@@ -3969,10 +3969,11 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // Re-read local Net Sales / Returns after a return bill (or any other
     // edit) even if the Drift watch frame was missed while on another tab.
     if (index == WebShell.dashboard && mounted) {
+      final cubit = context.read<OptimizedDashboardCubit>();
+      // The first visit already loads fresh figures.
+      final loadedBefore = cubit.isInitialized;
       _ensureDashboardReady(forceInsights: true);
-      unawaited(
-        context.read<OptimizedDashboardCubit>().refresh(force: true),
-      );
+      if (loadedBefore) unawaited(cubit.refresh(force: true));
     }
   }
 

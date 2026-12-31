@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing a bill without its returns are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, and when the bill list changes by itself are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the filters and cards of the bill list, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -1213,3 +1213,27 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillDetailsDialogState._createPrintData`)
 
 Inventory IDs: INV-BILL-140
+
+### US-BILL-046: See new and changed bills in the list without a tap
+Status: Implemented
+
+As a shop owner or employee with access to invoices, I want the list of bills to follow every change, so that I always see the current bills of the shop.
+
+Acceptance criteria:
+- Success: Given the list is open, when a bill is saved, changed or deleted on this device, then the list and its figures change by themselves.
+- Success (other device): Given a bill of another device is downloaded, when it is saved here, then it appears in the list if it matches the filters.
+- Success (sync): Given I open the list, pull it down, or return from the details of a bill that I changed there, then the bills are synced once. When that sync ends, no other one follows from it.
+- Success (keep filters): Given I chose filters or typed a search, when the list changes by itself, then they stay.
+- Validation: None in code.
+- Errors: Given the bills cannot be read after pulling down or after a change, then a message starting with "Error loading bills" is shown.
+- Empty states: Given no bill matches, then "No bills found" is shown. "Clear filters" is below it when a search or a date range is set.
+- Permissions: Same as the Invoices page.
+
+Business rules:
+- The list opens with the bills of today.
+- On web, Windows and macOS the list waits while another section is open (US-CORE-015).
+- Pulling down always loads every bill. The chosen dates only filter the list, so clearing them brings the other bills back.
+
+Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState.initState`, `_setupInitialData`, `_loadBills`, `_showBills`, `_filterBills`, `_showBillDetails`, `_onPullRefresh`, `_buildBillsList`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.watchAllBills`), `lib/common_widgets/pull_to_refresh.dart` (`PullToRefresh.syncAndReload`), `lib/features/billing/data/services/bill_sync_service.dart` (`BillSyncService.syncNow`)
+
+Inventory IDs: INV-BILL-141, INV-BILL-142, INV-BILL-143

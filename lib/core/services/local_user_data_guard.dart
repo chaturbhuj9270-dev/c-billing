@@ -2,16 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../access/tenant_context.dart';
-import '../../features/billing/data/datasources/bill_cache_datasource.dart';
 import '../../features/billing/domain/entities/bill_tax_settings.dart';
-import '../../features/company/data/datasources/company_cache_datasource.dart';
-import '../../features/customer/data/datasources/customer_cache_datasource.dart';
 import '../../features/dashboard/data/datasources/dashboard_cache_datasource.dart';
 import '../../features/dashboard/data/repositories/dashboard_repository.dart';
-import '../../features/inventory_management/data/datasources/product_cache_datasource.dart';
-import '../../features/inventory_management/data/datasources/purchase_cache_datasource.dart';
 import '../../features/shop/data/repositories/shop_repository.dart';
-import '../../features/supplier/data/datasources/supplier_cache_datasource.dart';
 import 'biometric_service.dart';
 import 'live_sync_service.dart';
 import 'local_database.dart';
@@ -27,12 +21,32 @@ class LocalUserDataGuard {
 
   static const String _ownerKey = 'local_data_owner_id';
 
-  // Known SharedPreferences keys that store user business data (not app settings).
-  static const List<String> _userCacheKeys = [
+  // Whole lists that older versions copied into the preferences and never read
+  // back. Preferences are loaded in full before the first screen, so these made
+  // every start slower as the shop grew.
+  static const List<String> _oldListCacheKeys = [
     'customer_list_cache',
     'supplier_list_cache',
     'bill_list_cache',
     'product_list_cache',
+    'company_list_cache',
+    'company_suppliers_cache',
+    'purchase_products_cache',
+    'purchase_suppliers_cache',
+    'purchase_companies_cache',
+  ];
+
+  /// Frees the space of [_oldListCacheKeys] once; the data is in the database.
+  static Future<void> removeOldListCaches() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in _oldListCacheKeys) {
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    }
+  }
+
+  // Known SharedPreferences keys that store user business data (not app settings).
+  static const List<String> _userCacheKeys = [
+    ..._oldListCacheKeys,
     'held_bill_drafts_v1',
     'purchase_available_units',
     'purchase_custom_units',
@@ -88,12 +102,6 @@ class LocalUserDataGuard {
     }
 
     try {
-      await CustomerCacheDataSource().clearCache();
-      await SupplierCacheDataSource().clearCache();
-      await BillCacheDataSource().clearCache();
-      await ProductCacheDataSource().clearCache();
-      await CompanyCacheDataSource().clearAll();
-      await PurchaseCacheDataSource().clearAll();
       await DashboardCacheDataSource().clearAll();
       DashboardRepository.invalidateCache();
       // Process-wide shop cache must not leak UPI/logo to the next account.

@@ -1,3 +1,5 @@
+import 'package:c_billing/core/services/local_database.dart';
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:c_billing/features/inventory_management/presentation/widgets/unit_chain_fields.dart';
 import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
@@ -56,6 +58,7 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 // Lets the dashboard download button trigger the visible purchase report.
 class PurchaseScreenActions {
@@ -86,7 +89,8 @@ class EnhancedPurchaseScreen extends StatefulWidget {
 class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     with
         SingleTickerProviderStateMixin,
-        LiveRefreshMixin<EnhancedPurchaseScreen> {
+        LiveRefreshMixin<EnhancedPurchaseScreen>,
+        PaneRefreshMixin<EnhancedPurchaseScreen> {
   @override
   Set<String> get liveRefreshEntities => const {'purchases', 'purchaseBatches'};
 
@@ -108,7 +112,9 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   DateTime? _customEndDate;
 
   // Streams
-  StreamSubscription<List<PurchaseBatchEntity>>? _purchaseStreamSubscription;
+  StreamSubscription<void>? _purchaseStreamSubscription;
+  bool _loadInFlight = false;
+  bool _reloadQueued = false;
   StreamSubscription<List<SupplierEntity>>? _supplierStreamSubscription;
   StreamSubscription<void>? _purchaseChangeSubscription;
   StreamSubscription<void>? _purchaseReturnChangeSubscription;
@@ -138,7 +144,8 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     PurchaseScreenActions.register(_generatePurchaseReport);
     PurchaseScreenActions.add = _navigateToAddPurchase;
 
-    // Load data directly from the local database first
+    // Watch before reading, so no change in between is missed.
+    _setupPurchaseStream();
     _loadPurchasesFromLocal();
     _setupSupplierStream();
     _setupCrossPageRefresh();
@@ -178,6 +185,11 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
   // Load purchases directly from the local database
   Future<void> _loadPurchasesFromLocal() async {
+    if (_loadInFlight) {
+      _reloadQueued = true;
+      return;
+    }
+    _loadInFlight = true;
     try {
       final controller = PurchaseBatchOfflineController.instance;
 
@@ -222,8 +234,6 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           _isLoading = false;
         });
       }
-
-      _setupPurchaseStream();
     } catch (e, stack) {
       debugPrint(
         '[EnhancedPurchase] Error loading from the local database: $e',
@@ -232,39 +242,30 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    } finally {
+      _loadInFlight = false;
+      if (_reloadQueued && mounted) {
+        _reloadQueued = false;
+        unawaited(_loadPurchasesFromLocal());
+      }
     }
   }
 
-  // Setup real-time purchase stream from the local database (for updates after initial load)
+  // Reload after every saved change of the purchases or their invoices.
   void _setupPurchaseStream() {
-    _purchaseStreamSubscription?.cancel();
-
-    _purchaseStreamSubscription = PurchaseBatchOfflineController.instance
-        .watchAllBatches(includeConsumed: true)
-        .map(
-          (batches) => batches.toList()
-            ..sort((a, b) {
-              final c = b.purchaseDate.compareTo(a.purchaseDate);
-              return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
-            }),
+    final db = LocalDatabase.instance.db;
+    _purchaseStreamSubscription = db
+        .tableUpdates(
+          TableUpdateQuery.onAllTables([
+            db.purchaseBatchRecords,
+            db.purchaseRecords,
+          ]),
         )
-        .listen(
-          (purchases) async {
-            debugPrint(
-              '[EnhancedPurchase] Stream update: ${purchases.length} purchases',
-            );
-            final invoiceTotals = await _invoiceTotalsFor(purchases);
-            if (mounted) {
-              setState(() {
-                _purchases = purchases;
-                _invoiceTotalsByBatchId = invoiceTotals;
-              });
-            }
-          },
-          onError: (e) {
-            debugPrint('[EnhancedPurchase] Stream error: $e');
-          },
-        );
+        .listen((_) => _reloadPurchases());
+  }
+
+  void _reloadPurchases() {
+    if (mounted) reloadWhenVisible(_loadPurchasesFromLocal);
   }
 
   Future<Map<int, double>> _invoiceTotalsFor(
@@ -316,9 +317,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
   // Listen for purchase / purchase-return changes from other screens
   void _setupCrossPageRefresh() {
-    void reloadIfMounted(_) {
-      if (mounted) _loadPurchasesFromLocal();
-    }
+    void reloadIfMounted(_) => _reloadPurchases();
 
     _purchaseChangeSubscription = DashboardRefreshService
         .instance

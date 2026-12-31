@@ -42,6 +42,7 @@ import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 final _cardDateFormat = DateFormat('dd MMM, hh:mm a');
 
@@ -63,7 +64,8 @@ class BillsListPage extends StatefulWidget {
 }
 
 class _BillsListPageState extends State<BillsListPage>
-    with SingleTickerProviderStateMixin, LiveRefreshMixin<BillsListPage> {
+    with SingleTickerProviderStateMixin, LiveRefreshMixin<BillsListPage>,
+        PaneRefreshMixin<BillsListPage> {
   @override
   Set<String> get liveRefreshEntities => const {'bills'};
 
@@ -79,7 +81,11 @@ class _BillsListPageState extends State<BillsListPage>
   bool _isGeneratingReport = false;
   bool _isPharmacy = false;
 
-  List<Bill> _bills = [];
+  List<BillEntity> _bills = [];
+
+  /// Bills of [_bills] that were shown already. Turning every bill of the shop
+  /// into a [Bill] for a list that opens on today is what made it slow.
+  final Map<BillEntity, Bill> _converted = Map.identity();
   List<Bill> _filteredBills = [];
   bool _isLoading = false;
   final _searchController = TextEditingController();
@@ -113,20 +119,13 @@ class _BillsListPageState extends State<BillsListPage>
     if (widget.isEmbedded) BillsScreenActions.report = _generateBillReport;
 
     // Subscribe to bills stream for reactive updates
-    _billsSubscription = BillOfflineController.instance.watchAllBills().listen((
-      entities,
-    ) {
-      if (mounted) {
-        final bills = entities.map(Bill.fromBillEntity).toList();
-        setState(() {
-          _bills = bills;
-          _filterBills(_searchController.text);
-        });
-      }
-    });
-
-    // Also listen to BillSyncService to force refresh when sync completes
-    BillSyncService.instance.addListener(_onSyncStatusChanged);
+    // (synced bills are saved to the same table, so they arrive here too)
+    _billsSubscription = pauseWhileHidden(
+      BillOfflineController.instance.watchAllBills().listen((entities) {
+        if (!mounted) return;
+        _showBills(entities);
+      }),
+    );
 
     // Initialize animations
     _animController = AnimationController(
@@ -174,20 +173,7 @@ class _BillsListPageState extends State<BillsListPage>
     _searchController.dispose();
     _printerService.dispose();
     LanguageService.instance.removeListener(_onLanguageChanged);
-    BillSyncService.instance.removeListener(_onSyncStatusChanged);
     super.dispose();
-  }
-
-  // Called when sync status changes - forces UI refresh
-  void _onSyncStatusChanged() {
-    debugPrint(
-      '[BillsListPage] Sync status changed: ${BillSyncService.instance.status}',
-    );
-    if (mounted &&
-        BillSyncService.instance.status == BillSyncServiceStatus.success) {
-      // Force reload bills to pick up sync status changes
-      _loadBills();
-    }
   }
 
   void _onLanguageChanged() {
@@ -395,33 +381,19 @@ class _BillsListPageState extends State<BillsListPage>
         setState(() => _isLoading = true);
       }
 
-      // Use offline-first controller
-      List<BillEntity> entities;
-      if (_startDate != null && _endDate != null) {
-        entities = await BillOfflineController.instance.getBillsByDateRange(
-          _startDate!,
-          _endDate!,
-        );
-      } else {
-        entities = await BillOfflineController.instance.getAllBills();
-      }
-
-      // Convert to domain Bills
-      final bills = entities.map((e) => Bill.fromBillEntity(e)).toList();
-
-      setState(() {
-        _bills = bills;
-        _isLoading = false;
-      });
-
+      // Always every bill: _filterBills applies the chosen dates, and clearing
+      // them must bring the other bills back.
+      final entities = await BillOfflineController.instance.getAllBills();
+      if (!mounted) return;
+      _isLoading = false;
       // Apply filters and calculate stats
-      _filterBills(_searchController.text);
+      _showBills(entities);
 
       // Trigger background sync
       BillSyncService.instance.syncNow();
     } catch (e) {
-      setState(() => _isLoading = false);
       if (mounted) {
+        setState(() => _isLoading = false);
         GlassyToast.show(
           context,
           '${_localizations.errorLoadingBills}: ${GlassyToastStyle.userFacingMessage(e)}',
@@ -431,10 +403,16 @@ class _BillsListPageState extends State<BillsListPage>
     }
   }
 
+  void _showBills(List<BillEntity> bills) {
+    _bills = bills;
+    _converted.clear();
+    _filterBills(_searchController.text);
+  }
+
   void _filterBills(String query) {
     setState(() {
       // Start with all bills
-      var bills = _bills.toList();
+      var entities = _bills.toList();
 
       // Apply date filter based on selected filter type
       final now = DateTime.now();
@@ -442,7 +420,7 @@ class _BillsListPageState extends State<BillsListPage>
         case _BillDateFilter.today:
           final todayStart = DateTime(now.year, now.month, now.day);
           final todayEnd = todayStart.add(const Duration(days: 1));
-          bills = bills
+          entities = entities
               .where(
                 (bill) =>
                     bill.billDate.isAfter(
@@ -460,7 +438,7 @@ class _BillsListPageState extends State<BillsListPage>
             weekStart.day,
           );
           final weekEnd = weekStartDate.add(const Duration(days: 7));
-          bills = bills
+          entities = entities
               .where(
                 (bill) =>
                     bill.billDate.isAfter(
@@ -473,7 +451,7 @@ class _BillsListPageState extends State<BillsListPage>
         case _BillDateFilter.thisMonth:
           final monthStart = DateTime(now.year, now.month, 1);
           final monthEnd = DateTime(now.year, now.month + 1, 1);
-          bills = bills
+          entities = entities
               .where(
                 (bill) =>
                     bill.billDate.isAfter(
@@ -486,7 +464,7 @@ class _BillsListPageState extends State<BillsListPage>
         case _BillDateFilter.thisYear:
           final yearStart = DateTime(now.year, 1, 1);
           final yearEnd = DateTime(now.year + 1, 1, 1);
-          bills = bills
+          entities = entities
               .where(
                 (bill) =>
                     bill.billDate.isAfter(
@@ -498,7 +476,7 @@ class _BillsListPageState extends State<BillsListPage>
           break;
         case _BillDateFilter.custom:
           if (_startDate != null && _endDate != null) {
-            bills = bills
+            entities = entities
                 .where(
                   (bill) =>
                       !bill.billDate.isBefore(_startDate!) &&
@@ -514,8 +492,13 @@ class _BillsListPageState extends State<BillsListPage>
 
       // Apply return filter
       if (_showReturnedOnly) {
-        bills = bills.where((bill) => bill.returnStatus).toList();
+        entities = entities.where((bill) => bill.returnStatus).toList();
       }
+
+      final bills = [
+        for (final entity in entities)
+          _converted[entity] ??= Bill.fromBillEntity(entity),
+      ];
 
       // Apply search query
       if (query.isEmpty) {

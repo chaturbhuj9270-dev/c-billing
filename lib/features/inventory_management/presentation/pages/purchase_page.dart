@@ -15,7 +15,6 @@ import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
-import '../../data/datasources/purchase_cache_datasource.dart';
 import '../../domain/entities/product.dart';
 import '../../data/services/purchase_sync_service.dart';
 import '../../data/services/purchase_batch_sync_service.dart';
@@ -84,7 +83,6 @@ class _PurchasePageState extends State<PurchasePage>
   late Animation<Offset> _offsetAnimation;
   late Animation<double> _opacityAnimation;
   late AppLocalizations _localizations;
-  final _cacheDataSource = PurchaseCacheDataSource();
 
   // Real-time local stream subscriptions
   StreamSubscription<List<ProductEntity>>? _productStreamSubscription;
@@ -442,7 +440,6 @@ class _PurchasePageState extends State<PurchasePage>
             _products = products;
             _filteredProducts = products;
           });
-          _cacheDataSource.saveProducts(products);
           debugPrint('[Purchase] Product stream: ${products.length} products');
         }, onError: (e) => debugPrint('[ERROR] Product stream error: $e'));
   }
@@ -470,7 +467,6 @@ class _PurchasePageState extends State<PurchasePage>
             _suppliers = suppliers;
             _filteredSuppliers = suppliers;
           });
-          _cacheDataSource.saveSuppliers(suppliers);
           debugPrint(
             '[Purchase] Supplier stream: ${suppliers.length} suppliers',
           );
@@ -494,7 +490,6 @@ class _PurchasePageState extends State<PurchasePage>
           setState(() {
             _companies = companies;
           });
-          _cacheDataSource.saveCompanies(companies);
           debugPrint(
             '[Purchase] Company stream: ${companies.length} companies',
           );

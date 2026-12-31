@@ -19,7 +19,6 @@ import 'package:c_billing/features/billing/domain/entities/employee_token_settin
 import 'package:c_billing/features/billing/domain/utils/billing_product_ranking.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/sale_price_policy.dart';
-import 'package:c_billing/features/billing/data/datasources/bill_cache_datasource.dart';
 import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/core/gst/gst_utils.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
@@ -127,7 +126,7 @@ class _BillingPageState extends State<BillingPage> {
   late AppLocalizations _localizations;
 
   // Real-time local stream subscriptions
-  StreamSubscription<List<ProductEntity>>? _productStreamSubscription;
+  StreamSubscription<void>? _productStreamSubscription;
   StreamSubscription<List<CustomerEntity>>? _customerStreamSubscription;
   StreamSubscription<List<EventOrderEntity>>? _eventPendingSubscription;
   StreamSubscription<void>? _billSettingsSubscription;
@@ -634,12 +633,12 @@ class _BillingPageState extends State<BillingPage> {
   // Setup real-time product stream from the local database - auto-refreshes on any product/stock change
   void _setupProductStream() {
     _productStreamSubscription = ProductOfflineController.instance
-        .watchAllProducts()
-        .listen((entities) {
+        .productChanges
+        .listen((_) {
           if (!mounted) return;
           _loadProducts(showLoader: false);
         }, onError: (e) => debugPrint('[Billing] Product stream error: $e'));
-    // Also do an initial load (stream fires immediately but we need batch data too)
+    // First load; the stream above only tells about later changes.
     // Best sellers only order the product list, so the stock comes first.
     unawaited(_loadProducts().then((_) => _loadProductBillCounts()));
   }
@@ -2455,7 +2454,6 @@ class _BillingPageState extends State<BillingPage> {
 
       // 5. Trigger background sync
       unawaited(BillSyncService.instance.syncNow());
-      unawaited(BillCacheDataSource().clearCache());
 
       final savedItems = List<BillItem>.from(_billItems);
       final paidEntity = await BillOfflineController.instance.getBillById(

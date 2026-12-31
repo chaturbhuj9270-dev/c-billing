@@ -27,6 +27,7 @@ import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 // Lets the dashboard download button open the stock report.
 class AvailabilityScreenActions {
@@ -52,7 +53,8 @@ class AvailabilityPage extends StatefulWidget {
   State<AvailabilityPage> createState() => _AvailabilityPageState();
 }
 
-class _AvailabilityPageState extends State<AvailabilityPage> {
+class _AvailabilityPageState extends State<AvailabilityPage>
+    with PaneRefreshMixin<AvailabilityPage> {
   late AppLocalizations _localizations;
   List<Product> _products = [];
   List<Product> _filteredProducts = [];
@@ -91,9 +93,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     AvailabilityScreenActions.register(_showReportBottomSheet);
 
     // Listen for product / purchase / return / bill changes so stock updates immediately
-    void reloadIfMounted(_) {
-      if (mounted) _loadProducts();
-    }
+    void reloadIfMounted(_) => _onProductsChanged();
 
     _productRefreshSubscription = DashboardRefreshService
         .instance
@@ -123,7 +123,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   // Setup batch stream for real-time updates
   void _setupBatchStream() {
     final batchController = PurchaseBatchOfflineController.instance;
-    _batchStreamSubscription = batchController
+    _batchStreamSubscription = pauseWhileHidden(batchController
         .watchAllBatches(includeConsumed: false)
         .listen(
           (batches) {
@@ -135,7 +135,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           onError: (e) {
             debugPrint('[ERROR] Batch stream error: $e');
           },
-        );
+        ));
   }
 
   // Rebuild grouped product list from batches + products.
@@ -231,7 +231,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   }
 
   void _onProductsChanged() {
-    if (mounted) _loadProducts();
+    if (mounted) reloadWhenVisible(_loadProducts);
   }
 
   void _onLanguageChanged() {

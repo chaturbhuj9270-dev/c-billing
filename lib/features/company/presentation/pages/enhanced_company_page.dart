@@ -8,7 +8,6 @@ import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../data/datasources/company_cache_datasource.dart';
 import '../../offline/controllers/company_offline_controller.dart';
 import '../../offline/entities/company_entity.dart';
 import '../../data/services/company_sync_service.dart';
@@ -25,6 +24,7 @@ import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
+import 'package:c_billing/core/ui/pane_visibility.dart';
 
 // Lets the desktop shell header open the add-company sheet.
 class CompanyScreenActions {
@@ -41,7 +41,7 @@ class EnhancedCompanyPage extends StatefulWidget {
 }
 
 class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
-    with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedCompanyPage> {
+    with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedCompanyPage>, PaneRefreshMixin<EnhancedCompanyPage> {
   @override
   Set<String> get liveRefreshEntities => const {'companies'};
 
@@ -80,7 +80,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
   final _auth = FirebaseAuth.instance;
   late AppLocalizations _localizations;
   late SessionManager _sessionManager;
-  final _cacheDataSource = CompanyCacheDataSource();
 
   @override
   void initState() {
@@ -108,7 +107,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
     CompanyScreenActions.add = _showAddCompanySheet;
     _checkUserAuthentication();
     _setupLocalStream();
-    _loadLocalCompanies();
     // Cross-device pull is LiveRefreshMixin (screen open) + pull-to-refresh.
 
     // Start animation after frame
@@ -171,7 +169,8 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
 
   void _setupLocalStream() {
     final offlineCtrl = CompanyOfflineController.instance;
-    _companyStreamSub = offlineCtrl.watchAllCompanies().listen(
+    _companyStreamSub = pauseWhileHidden(
+      offlineCtrl.watchAllCompanies().listen(
       (entities) {
         if (!mounted || _isNavigatingAway) return;
         final mapped = entities.map(_entityToMap).toList();
@@ -185,7 +184,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
         debugPrint('[EnhancedCompany] local stream error: $e');
         if (mounted) setState(() => _isLoading = false);
       },
-    );
+    ));
   }
 
   Map<String, dynamic> _entityToMap(CompanyEntity e) {
@@ -214,9 +213,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       entities: liveRefreshEntities,
       reload: _loadLocalCompanies,
     );
-    if (mounted && _companies.isNotEmpty) {
-      _cacheDataSource.saveCompanies(_companies);
-    }
   }
 
   // ━━━ DATA: Firestore Stream (cross-device sync) ━━━

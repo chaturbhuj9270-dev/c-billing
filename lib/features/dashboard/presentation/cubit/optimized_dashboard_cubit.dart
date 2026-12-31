@@ -17,6 +17,9 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
   // Track if initial load has completed
   bool _isInitialized = false;
 
+  /// Whether [initialize] was called: the first figures are shown or loading.
+  bool get isInitialized => _isInitialized;
+
   // Debounce timer for rapid successive updates
   Timer? _debounceTimer;
 
@@ -72,11 +75,11 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
         }
       }
 
+      // Watch before reading, so no change in between is missed.
+      _subscribeToRealtimeUpdates();
+
       // Fetch fresh data from the local database (instant)
       await _refreshData(showRefreshIndicator: state.hasData);
-
-      // Start reactive Local watchers - auto-refresh on any data change
-      _subscribeToRealtimeUpdates();
 
       // Also subscribe to DashboardRefreshService for external refresh requests
       _subscribeToRefreshService();
@@ -219,12 +222,12 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
       emit(DashboardInitialState(params: newParams));
     }
 
+    // Re-subscribe with new params
+    _subscribeToRealtimeUpdates();
+
     // Fetch fresh data from the local database
     await _refreshData(showRefreshIndicator: true);
     _lastAutoUiRefreshAt = DateTime.now();
-
-    // Re-subscribe with new params
-    _subscribeToRealtimeUpdates();
   }
 
   // Set custom date range
@@ -260,11 +263,11 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
       emit(DashboardInitialState(params: newParams));
     }
 
-    await _refreshData(showRefreshIndicator: true);
-    _lastAutoUiRefreshAt = DateTime.now();
-
     // Re-subscribe with new params
     _subscribeToRealtimeUpdates();
+
+    await _refreshData(showRefreshIndicator: true);
+    _lastAutoUiRefreshAt = DateTime.now();
   }
 
   // Internal method to refresh data from the local database
@@ -288,19 +291,23 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
     }
   }
 
+  bool _mayAutoRefresh() => DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh(
+    now: DateTime.now(),
+    lastAppliedAt: _lastAutoUiRefreshAt,
+    force: false,
+  );
+
   // Subscribe to real-time local database updates table update watches fires whenever bills/purchases/batches change locally
   void _subscribeToRealtimeUpdates() {
     _realtimeSubscription?.cancel();
     _realtimeSubscription = _repository
-        .watchDashboardSummary(params: state.params)
+        .watchDashboardSummary(
+          params: state.params,
+          wanted: _mayAutoRefresh,
+        )
         .listen(
           (data) {
-            final allow = DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh(
-              now: DateTime.now(),
-              lastAppliedAt: _lastAutoUiRefreshAt,
-              force: false,
-            );
-            if (!allow) return;
+            if (!_mayAutoRefresh()) return;
 
             // Only emit if data actually changed (Equatable comparison)
             if (data != state.data) {
