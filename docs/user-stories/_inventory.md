@@ -536,6 +536,7 @@
 | INV-DASH-013 | Business rule | At least 45 seconds between two refreshes that nobody asked for | `lib/core/services/dashboard_ui_refresh_policy.dart` | US-DASH-007 |
 | INV-DASH-014 | Gesture | Pull the dashboard down | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-007 |
 | INV-DASH-015 | Error state | Red line with Retry | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-007 |
+| INV-DASH-016 | Form field | Name in My Profile, filled with the name of the account | `lib/features/dashboard/presentation/pages/profile_page.dart` | US-DASH-006 |
 
 ## REPT
 

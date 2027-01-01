@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/access/access_control_service.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/config/app_store_config.dart';
@@ -50,7 +51,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _localizations = AppLocalizations(LanguageService.instance.currentLanguage);
     _currentUser = _auth.currentUser;
     _nameController = TextEditingController(
-      text: _currentUser?.displayName ?? '',
+      text: AccessControlService.instance.accountName,
     );
     _emailController = TextEditingController(text: _currentUser?.email ?? '');
     _phoneController = TextEditingController();

@@ -136,7 +136,9 @@ As a shop owner or employee, I want to see my name in the side menu, so that I k
 
 Acceptance criteria:
 - Success: Given I am signed in, when I open the side menu on a phone or a computer, then its top shows my name with its first letter in a circle, my email below it, and "Owner" or "Staff".
-- Success (name from My Profile): Given I saved a full name in My Profile, when I open the side menu, then this name is shown.
+- Success (name from My Profile): Given I saved a name in My Profile that is different from or longer than my name from sign-up, when I open the side menu, then the name from My Profile is shown.
+- Success (only a part of the name): Given the name in My Profile is only a part of my name from sign-up, such as "Asha" of "Asha Patil", when I open the side menu, then the full name from sign-up is shown.
+- Success (My Profile): Given I open My Profile, then the name field is filled with the same name. It is stored there only when I save the page.
 - Success (no name in My Profile): Given I never saved a name there, when I open the side menu, then the first, middle and last name from sign-up are shown, or for an employee the name that the owner typed in Employees.
 - Validation: None in code.
 - Errors: None in code.
@@ -147,12 +149,15 @@ Business rules:
 - A middle or last name that was left empty at sign-up is left out, without an extra space.
 - A long name takes up to 3 lines. What does not fit is cut off with "…".
 - The name from sign-up is read from the server when the app checks the account. Without an answer, the name from the last check on this device is used.
-- For an employee, the name that was saved last on the server counts: by the owner in Employees or by the employee in My Profile.
+- For an employee, the name typed by the owner in Employees takes the place of the name from sign-up. Otherwise the name that was saved last on the server counts: by the owner in Employees or by the employee in My Profile.
+- A name counts as a part when all its words are in the other name and the other name has more different words. Capital letters and the order of the words make no difference. "Ash" is not a part of "Asha Patil".
+- So a name shortened in My Profile to a part of the sign-up name is saved, but the full name is still shown.
+- The welcome message after sign-in uses the same name (US-AUTH-001).
 - The account tile of the menu bar on web and desktop uses the same name, but shows "Profile" when there is none (US-DASH-004).
 
-Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._resolveUserName`, `_buildHeader`), `lib/core/access/access_control_service.dart` (`AccessControlService.accountName`, `pickAccountName`, `fullName`, `loadForCurrentUser`), `lib/features/dashboard/presentation/pages/profile_page.dart` (`_ProfilePageState._saveProfile`), `functions/index.js` (`createEmployee`, `updateEmployee`)
+Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._resolveUserName`, `_buildHeader`), `lib/core/access/access_control_service.dart` (`AccessControlService.accountName`, `pickAccountName`, `fullName`, `loadForCurrentUser`), `lib/features/dashboard/presentation/pages/profile_page.dart` (`_ProfilePageState.initState`, `_saveProfile`), `functions/index.js` (`createEmployee`, `updateEmployee`)
 
-Inventory IDs: INV-DASH-011
+Inventory IDs: INV-DASH-011, INV-DASH-016
 
 ### US-DASH-007: See up-to-date figures on the dashboard
 Status: Implemented

@@ -53,9 +53,17 @@ class AccessControlService {
   }
 
   /// The name saved in My Profile, otherwise the sign-up or employee name.
+  /// A profile name that is only a part of the sign-up name ("Asha" of
+  /// "Asha Patil") gives way to the full one.
   static String pickAccountName(String? profileName, String? savedName) {
     final name = (profileName ?? '').trim();
-    return name.isNotEmpty ? name : (savedName ?? '').trim();
+    final saved = (savedName ?? '').trim();
+    Set<String> words(String text) => text.toLowerCase().split(RegExp(r'\s+')).toSet();
+    final isPart =
+        saved.isNotEmpty &&
+        words(saved).length > words(name).length &&
+        words(saved).containsAll(words(name));
+    return name.isEmpty || isPart ? saved : name;
   }
 
   /// First, middle and last name from sign-up. Middle and last may be missing.

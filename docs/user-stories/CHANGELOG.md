@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01 (UPDATE, full name also when My Profile has only a part of it)
+
+- Reason: the user wanted the full name of the user. When the name in My Profile is only a part of the sign-up name, the full one is shown. My Profile and the welcome message after sign-in now use the same name as the menus.
+- Added: none
+- Updated: US-DASH-006, US-AUTH-001
+- Removed: none
+- Questions: none
+
 ## 2027-01-01 (UPDATE, refresh always asks the server, failed signals are kept)
 
 - Reason: two gaps found while writing the stories on fewer reads were closed. Pulling down the two ledgers and My GST, and the refresh button of the ledgers, now ask the server. A failed signal to other devices is sent again and no longer overwritten.

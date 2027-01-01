@@ -631,6 +631,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-DASH-013 | US-DASH-007 |
 | INV-DASH-014 | US-DASH-007 |
 | INV-DASH-015 | US-DASH-007 |
+| INV-DASH-016 | US-DASH-006 |
 | INV-REPT-001 | US-REPT-001 |
 | INV-REPT-002 | US-REPT-002 |
 | INV-REPT-003 | US-REPT-002 |

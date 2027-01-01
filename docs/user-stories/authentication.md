@@ -30,11 +30,11 @@ Business rules:
 - The app opens without waiting for the shop settings (US-AUTH-004), for the sync, or for taking a free device slot (US-AUTH-002).
 - The login token is refreshed only when the email was marked as unverified at first.
 - Signing in through the login code page or the email verification page does not use these faster steps.
-- The name in the welcome message is the display name; if it is empty, the email; then the phone number; then "user".
+- The name in the welcome message is chosen as in the side menu (US-DASH-006); if there is none, the email; then the phone number; then "user".
 - Error messages show the first line only, up to 160 characters.
 - A 2-hour session timer starts after the account is loaded (see Q-001).
 
-Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`, `_refreshIdToken`, `_enterApp`), `lib/core/access/access_control_service.dart` (`AccessControlService.loadForCurrentUser`), `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.ensureBoundToCurrentUser`), `lib/core/services/session_manager.dart` (`SessionManager`), `lib/core/ui/glassy_toast_style.dart` (`GlassyToastStyle.userFacingMessage`), `lib/features/authentication/presentation/widgets/landing_preview.dart` (`LandingPreview`)
+Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`, `_refreshIdToken`, `_enterApp`), `lib/core/access/access_control_service.dart` (`AccessControlService.loadForCurrentUser`, `accountName`), `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.ensureBoundToCurrentUser`), `lib/core/services/session_manager.dart` (`SessionManager`), `lib/core/ui/glassy_toast_style.dart` (`GlassyToastStyle.userFacingMessage`), `lib/features/authentication/presentation/widgets/landing_preview.dart` (`LandingPreview`)
 
 Inventory IDs: INV-AUTH-001, INV-AUTH-002, INV-AUTH-003, INV-AUTH-004, INV-AUTH-005, INV-AUTH-006, INV-AUTH-007, INV-AUTH-008, INV-AUTH-009, INV-AUTH-053, INV-AUTH-054
 

@@ -525,8 +525,9 @@ class _LoginPageV2State extends State<LoginPageV2>
       if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) {
         return;
       }
-      final welcomeName = user.displayName?.trim().isNotEmpty == true
-          ? user.displayName!.trim()
+      final fullName = AccessControlService.instance.accountName;
+      final welcomeName = fullName.isNotEmpty
+          ? fullName
           : (user.email ?? user.phoneNumber ?? 'user');
       GlassyToast.show(
         context,
