@@ -12,6 +12,7 @@ import '../../../inventory_management/domain/utils/sale_price_policy.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/billing_stock_availability.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_motion.dart';
 
@@ -220,13 +221,7 @@ class BillItemsLineList extends StatelessWidget {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.grey.withValues(alpha: 0.08)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: ListView.separated(
         shrinkWrap: true,

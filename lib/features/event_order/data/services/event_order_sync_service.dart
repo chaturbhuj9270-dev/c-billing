@@ -10,6 +10,7 @@ import '../../../../core/database/local_import.dart';
 import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../../../core/services/sync_sent_check.dart';
 
@@ -222,6 +223,11 @@ class EventOrderSyncService extends ChangeNotifier {
       uploadedCount = pushResult['uploaded'] ?? 0;
       failedCount = pushResult['failed'] ?? 0;
 
+      // Before the download: if that fails, other devices must still know.
+      if (uploadedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'eventOrders'});
+      }
+
       // Step 2: Pull changes from server
       downloadedCount = await _pullServerChanges();
 
@@ -230,12 +236,9 @@ class EventOrderSyncService extends ChangeNotifier {
 
       _status = EventOrderSyncStatusIndicator.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('eventOrders');
       _lastError = null;
       notifyListeners();
-
-      if (uploadedCount > 0) {
-        SyncSignalService.instance.bump(dirtyEntities: const {'eventOrders'});
-      }
 
       return EventOrderSyncResult(
         success: true,
@@ -557,6 +560,7 @@ class EventOrderSyncService extends ChangeNotifier {
 
       _status = EventOrderSyncStatusIndicator.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('eventOrders');
       notifyListeners();
 
       return EventOrderSyncResult(

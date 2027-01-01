@@ -6,6 +6,7 @@ import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_batch_return_math.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 
@@ -73,13 +74,7 @@ class PurchaseCardWidget extends StatelessWidget {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Material(
         color: AppTheme.transparent,
@@ -383,13 +378,7 @@ class PurchaseCardShimmer extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

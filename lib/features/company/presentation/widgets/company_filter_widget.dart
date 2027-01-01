@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Sort field options for companies
@@ -37,13 +38,7 @@ class CompanyFilterWidget extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.card(context),
             borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            boxShadow: AppDepth.card(context),
           ),
           child: TextField(
             onChanged: onSearchChanged,

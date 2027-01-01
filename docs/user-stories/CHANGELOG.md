@@ -1,5 +1,45 @@
 # Changelog
 
+## 2027-01-01 (UPDATE, refresh always asks the server, failed signals are kept)
+
+- Reason: two gaps found while writing the stories on fewer reads were closed. Pulling down the two ledgers and My GST, and the refresh button of the ledgers, now ask the server. A failed signal to other devices is sent again and no longer overwritten.
+- Added: none
+- Updated: US-SYNC-009, US-SYNC-010, US-CUST-012
+- Removed: none
+- Questions: Q-121, Q-122 resolved
+
+## 2027-01-01 (UPDATE, fewer reads from the server)
+
+- Reason: reading the shop's data from the server cost too much. A download is now skipped when the server shows that nothing changed, an unsent signal to other devices is kept, and some full downloads are not repeated. Pages, buttons and the calculation of the ledger are unchanged.
+- Added: US-SYNC-009, US-SYNC-010, US-SYNC-011, US-SYNC-012, US-BILL-047, US-CUST-012
+- Updated: US-SYNC-001, US-SYNC-003
+- Removed: none
+- Questions: Q-121, Q-122 added
+
+## 2027-01-01 (UPDATE, full name of the owner in the menus)
+
+- Reason: the user wanted the full name for the account. The account tile and the top of the side menu now show first, middle and last name from sign-up instead of only the first name, on up to 3 lines. A name saved in My Profile still comes first.
+- Added: none
+- Updated: US-DASH-006, US-DASH-004
+- Removed: none
+- Questions: none
+
+## 2027-01-01 (UPDATE, arrow on the button that collapses the menu)
+
+- Reason: the user found the old icon of the button unclear. It is now a double arrow that points to where the menu will move. What the button does and its tooltips are unchanged.
+- Added: none
+- Updated: US-DASH-004
+- Removed: none
+- Questions: none
+
+## 2027-01-01 (UPDATE, raised look of the menu bar and cards)
+
+- Reason: the user wanted a 3D look. The menu bar on web and desktop, cards, search boxes, chips and desktop buttons are drawn raised. Only the appearance changed; menu items, access, actions, figures and ledger are unchanged.
+- Added: none
+- Updated: US-DASH-004, US-CORE-003
+- Removed: none
+- Questions: none
+
 ## 2026-12-31 (UPDATE, pages open faster)
 
 - Reason: pages opened slowly. The dashboard calculates its figures once on opening, the bill list no longer syncs without end, hidden sections wait until they are opened, lists are read once on opening, and unread copies of lists are removed. Figures, ledger and layout are unchanged.

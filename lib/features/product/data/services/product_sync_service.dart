@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/product_offline_controller.dart';
 import 'product_api_service.dart';
@@ -226,6 +227,11 @@ class ProductSyncService extends ChangeNotifier {
       deletedCount = pushResult['deleted'] ?? 0;
       failedCount = pushResult['failed'] ?? 0;
 
+      // Before the download: if that fails, other devices must still know.
+      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'products'});
+      }
+
       // Step 2: Pull changes from server
       downloadedCount = await _pullServerChanges();
 
@@ -234,6 +240,7 @@ class ProductSyncService extends ChangeNotifier {
 
       _status = ProductSyncStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('products');
       _lastError = null;
 
       debugPrint(
@@ -241,10 +248,6 @@ class ProductSyncService extends ChangeNotifier {
       );
 
       notifyListeners();
-
-      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
-        SyncSignalService.instance.bump(dirtyEntities: const {'products'});
-      }
 
       // Notify dashboard to refresh if any data was synced
       if (createdCount > 0 ||
@@ -433,6 +436,7 @@ class ProductSyncService extends ChangeNotifier {
 
       _status = ProductSyncStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('products');
       notifyListeners();
 
       // Notify dashboard to refresh after full sync

@@ -87,10 +87,11 @@ Acceptance criteria:
 
 Business rules:
 - In a window narrower than 1100 the menu bar always shows only icons, and the menu button is not shown.
-- The menu bar is a panel with round corners and a small margin around it. Each row has an icon in a small tile.
-- In light mode it runs from lighter to darker shades of the colour chosen in the Theme drawer (US-CORE-003). A colour that is too light for white text is made darker first. The open section has a pale row with dark text. In dark mode the menu bar is dark.
+- The menu bar looks like a thick sheet of glass with round corners and a small margin around it. Each row has an icon in a small raised tile, the menu button is a raised square with a double arrow, and the area of the account tile looks pressed in. Two balls show from behind its right edge. They cannot be tapped.
+- The double arrow points left while the names are shown, and right while only the icons are shown. Then the button stands below the logo.
+- In light mode it runs from lighter to darker shades of the colour chosen in the Theme drawer (US-CORE-003). A colour that is too light for white text is made darker first. The open section has a raised, pale row with dark text. In dark mode the menu bar is dark.
 - A soft glow in shades of the same colour lies behind the menu bar and the sections. Pages that open on top of a section, and phones, have the normal plain background.
-- The name on the tile is chosen as in US-DASH-006.
+- The name on the tile is chosen as in US-DASH-006, and takes up to 3 lines. While only icons are shown, the tile has no name.
 - When the rows do not fit in the height of the window, they scroll and fade out just above the account tile. The highlighted row is never seen behind the tile.
 - The collapsed state is not saved. It is expanded again after the app is restarted.
 - The names of the groups and rows follow the app language, and so do the tooltips of the menu button, "Collapse Menu" and "Expand Menu".
@@ -136,17 +137,20 @@ As a shop owner or employee, I want to see my name in the side menu, so that I k
 Acceptance criteria:
 - Success: Given I am signed in, when I open the side menu on a phone or a computer, then its top shows my name with its first letter in a circle, my email below it, and "Owner" or "Staff".
 - Success (name from My Profile): Given I saved a full name in My Profile, when I open the side menu, then this name is shown.
-- Success (no name in My Profile): Given I never saved a name there, when I open the side menu, then the first name from sign-up is shown, or for an employee the name that the owner typed in Employees.
+- Success (no name in My Profile): Given I never saved a name there, when I open the side menu, then the first, middle and last name from sign-up are shown, or for an employee the name that the owner typed in Employees.
 - Validation: None in code.
 - Errors: None in code.
 - Empty states: Given no name was ever saved, then the part of my email before the @ is shown, or "User" if there is no email. Without an email the line below the name is left out.
 - Permissions: None in code. Every signed-in user sees it.
 
 Business rules:
+- A middle or last name that was left empty at sign-up is left out, without an extra space.
+- A long name takes up to 3 lines. What does not fit is cut off with "…".
+- The name from sign-up is read from the server when the app checks the account. Without an answer, the name from the last check on this device is used.
 - For an employee, the name that was saved last on the server counts: by the owner in Employees or by the employee in My Profile.
 - The account tile of the menu bar on web and desktop uses the same name, but shows "Profile" when there is none (US-DASH-004).
 
-Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._resolveUserName`, `_buildHeader`), `lib/core/access/access_control_service.dart` (`AccessControlService.accountName`, `pickAccountName`), `lib/features/dashboard/presentation/pages/profile_page.dart` (`_ProfilePageState._saveProfile`), `functions/index.js` (`createEmployee`, `updateEmployee`)
+Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._resolveUserName`, `_buildHeader`), `lib/core/access/access_control_service.dart` (`AccessControlService.accountName`, `pickAccountName`, `fullName`, `loadForCurrentUser`), `lib/features/dashboard/presentation/pages/profile_page.dart` (`_ProfilePageState._saveProfile`), `functions/index.js` (`createEmployee`, `updateEmployee`)
 
 Inventory IDs: INV-DASH-011
 

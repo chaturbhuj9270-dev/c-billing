@@ -1,4 +1,6 @@
 import '../../../../core/services/live_refresh_mixin.dart';
+import '../../../../core/services/sync_pull_gate.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import 'dart:async';
 import 'dart:ui';
 import 'package:c_billing/core/utils/app_text_case.dart';
@@ -322,6 +324,12 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
 
   // ━━━ DATA: pull-to-refresh (LiveSync + local reload) ━━━
 
+  /// Written straight to the server: every device, also this one, downloads it.
+  void _signalDirectWrite() {
+    SyncSignalService.instance.bump(dirtyEntities: const {'customers'});
+    SyncPullGate.instance.forget(const ['customers']);
+  }
+
   Future<void> _onPullRefresh() async {
     await PullToRefresh.syncAndReload(
       entities: liveRefreshEntities,
@@ -407,6 +415,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                   'birthDate': birthDateToText(birthDate),
                   'updatedAt': FieldValue.serverTimestamp(),
                 });
+            _signalDirectWrite();
             await _loadLocalCustomers();
           }
         }
@@ -613,6 +622,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                 .collection('customers')
                 .doc(serverId)
                 .delete();
+            _signalDirectWrite();
             await _loadLocalCustomers();
           }
         }

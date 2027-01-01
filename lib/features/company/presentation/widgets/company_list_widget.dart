@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'company_filter_widget.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -546,13 +547,7 @@ class _ShimmerCardState extends State<_ShimmerCard>
           decoration: BoxDecoration(
             color: AppColors.card(context),
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            boxShadow: AppDepth.card(context),
           ),
           child: Row(
             children: [

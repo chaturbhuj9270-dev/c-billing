@@ -5,6 +5,7 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
@@ -352,6 +353,7 @@ class PurchaseBatchSyncService extends ChangeNotifier {
           await _offlineController.importFromServer(changed);
           downloadedCount = changed.length;
         }
+        SyncPullGate.instance.commit('purchaseBatches');
       } catch (e) {
         pullOk = false;
         debugPrint('[PurchaseBatchSync] Pull failed (will retry): $e');

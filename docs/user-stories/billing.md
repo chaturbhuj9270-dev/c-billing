@@ -1237,3 +1237,23 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState.initState`, `_setupInitialData`, `_loadBills`, `_showBills`, `_filterBills`, `_showBillDetails`, `_onPullRefresh`, `_buildBillsList`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.watchAllBills`), `lib/common_widgets/pull_to_refresh.dart` (`PullToRefresh.syncAndReload`), `lib/features/billing/data/services/bill_sync_service.dart` (`BillSyncService.syncNow`)
 
 Inventory IDs: INV-BILL-141, INV-BILL-142, INV-BILL-143
+
+### US-BILL-047: Choose from the customers saved on this device
+Status: Implemented
+
+As a shop owner or employee with billing access, I want the customer list in Billing to come from my device, so that it is there at once, also without internet.
+
+Acceptance criteria:
+- Success: Given customers are saved on the device, when I open the customer list in Billing, then these customers are used and the server is not asked for the list.
+- Success (other device): Given another device added a customer, when the sync has downloaded it (US-SYNC-003), then it is in the list.
+- Validation: None in code.
+- Errors: Given the device has no customers and the server cannot be reached, then the list stays empty and no message is shown.
+- Empty states: Given the device has no customers, when I open the list, then the active customers are read from the server.
+- Permissions: Same as the Billing page.
+
+Business rules:
+- The search by phone number while saving a bill still asks the server when the number is not found in the list (US-BILL-008).
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._loadCustomers`, `_showCustomerPicker`, `_searchCustomerByPhone`)
+
+Inventory IDs: INV-BILL-144

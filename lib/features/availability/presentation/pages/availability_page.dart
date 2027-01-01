@@ -22,6 +22,7 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -806,13 +807,7 @@ class _AvailabilityPageState extends State<AvailabilityPage>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: isDark ? 0.22 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),

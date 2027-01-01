@@ -72,6 +72,7 @@ import '../../../app_tour/app_tour.dart';
 import '../../../app_tour/tour_catalog.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
+import '../../../../core/theme/app_depth.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -843,6 +844,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               await LiveSyncService.instance.refreshNow(
                 LiveSyncPolicy.shellWatchEntities,
                 minGap: Duration.zero,
+                force: true,
               );
               if (!mounted) return;
               await cubit.initialize();
@@ -1993,13 +1995,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2513,13 +2509,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2707,13 +2697,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

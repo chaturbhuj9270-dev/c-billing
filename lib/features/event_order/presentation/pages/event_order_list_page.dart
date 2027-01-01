@@ -28,6 +28,7 @@ import 'event_order_screen.dart';
 import 'event_order_settings_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
@@ -514,7 +515,12 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               return Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: AppDepth.card(context),
+                      ),
+                      child: TextField(
                       controller: _searchController,
                       onChanged: (value) {
                         setState(() => _searchQuery = value);
@@ -583,6 +589,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                           ),
                         ),
                       ),
+                    ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -816,13 +823,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               ? AppTheme.orange.withValues(alpha: 0.35)
               : AppColors.border(context),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Material(
         color: AppTheme.transparent,
@@ -937,7 +938,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.chipFill(context),
+                    gradient: AppDepth.well(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -1248,11 +1249,14 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? _primaryColor : AppColors.chipFill(context),
+          gradient: AppDepth.face(
+            isSelected ? _primaryColor : AppColors.card(context),
+          ),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isSelected ? _primaryColor : AppColors.border(context),
           ),
+          boxShadow: AppDepth.control(context),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../access/tenant_context.dart';
 import 'sync_cost_policy.dart';
@@ -33,7 +34,15 @@ class SyncSignalService {
   String? _writerToken;
   Timer? _bumpTimer;
   final Set<String> _pendingDirty = {};
+
+  /// Being written now. Kept on the device until the server has them.
+  final Set<String> _sending = {};
   bool _bumpScheduled = false;
+
+  /// The planned bump is the slow repeat of a failed one; a new one is not
+  /// held back by it.
+  bool _retrying = false;
+  static const Duration _retryDelay = Duration(minutes: 2);
 
   /// Stable per app session; written on each bump so the writer device can
   /// ignore its own clock snapshot.
@@ -48,7 +57,9 @@ class SyncSignalService {
     _bumpTimer?.cancel();
     _bumpTimer = null;
     _bumpScheduled = false;
+    _retrying = false;
     _pendingDirty.clear();
+    _sending.clear();
     _writerToken = null;
   }
 
@@ -66,27 +77,72 @@ class SyncSignalService {
   Stream<DocumentSnapshot<Map<String, dynamic>>>? clockSnapshots() {
     final ref = _clockRef();
     if (ref == null) return null;
-    return ref.snapshots();
+    // Metadata tells a server answer from a stored copy (see SyncPullGate).
+    return ref.snapshots(includeMetadataChanges: true);
   }
 
   /// After a successful create/update/delete push, schedule a debounced bump.
   void bump({required Set<String> dirtyEntities}) {
     if (dirtyEntities.isEmpty) return;
     _pendingDirty.addAll(dirtyEntities);
-    if (_bumpScheduled) return;
+    unawaited(_remember(TenantContext.dataOwnerIdOrNull));
+    if (_bumpScheduled && !_retrying) return;
+    _retrying = false;
     _bumpScheduled = true;
     _bumpTimer?.cancel();
     _bumpTimer = Timer(SyncSignalPolicy.bumpDebounce, () {
-      _bumpScheduled = false;
-      final dirty = Set<String>.from(_pendingDirty);
-      _pendingDirty.clear();
-      unawaited(_writeBump(dirty));
+      unawaited(flush());
     });
+  }
+
+  /// Writes a planned bump now (logout must not lose it).
+  Future<void> flush() {
+    _bumpTimer?.cancel();
+    _bumpScheduled = false;
+    _retrying = false;
+    final dirty = Set<String>.from(_pendingDirty);
+    _pendingDirty.clear();
+    return _writeBump(dirty);
+  }
+
+  /// Sends the bump of a session that ended before it was written. Other
+  /// devices rely on it to know that there is something to download.
+  Future<void> resumePending() async {
+    final ownerId = TenantContext.dataOwnerIdOrNull;
+    if (ownerId == null || ownerId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final names = prefs.getStringList('$_pendingKey$ownerId');
+      if (names == null || ownerId != TenantContext.dataOwnerIdOrNull) return;
+      bump(dirtyEntities: names.toSet());
+    } catch (e) {
+      debugPrint('[SyncSignal] resume failed: $e');
+    }
+  }
+
+  static const String _pendingKey = 'sync_bump_pending_';
+
+  Future<void> _remember(String? ownerId) async {
+    if (ownerId == null || ownerId.isEmpty) return;
+    final names = {..._pendingDirty, ..._sending}.toList();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (names.isEmpty) {
+        await prefs.remove('$_pendingKey$ownerId');
+      } else {
+        await prefs.setStringList('$_pendingKey$ownerId', names);
+      }
+    } catch (e) {
+      debugPrint('[SyncSignal] remember failed: $e');
+    }
   }
 
   Future<void> _writeBump(Set<String> dirtyEntities) async {
     final ref = _clockRef();
     if (ref == null || dirtyEntities.isEmpty) return;
+    final ownerId = TenantContext.dataOwnerIdOrNull;
+    final session = writerToken;
+    _sending.addAll(dirtyEntities);
     try {
       final dirtyList =
           SyncCostPolicy.dirtyEntitiesForWrite(dirtyEntities);
@@ -103,15 +159,29 @@ class SyncSignalService {
         'dirtyEntities': dirtyList,
         'dirty': dirtyMap,
       };
+      final counters = SyncSignalPolicy.countersForWrite(
+        dirtyList,
+        FieldValue.increment(1),
+      );
       try {
-        await ref.update(payload);
+        await ref.update({
+          ...payload,
+          'counted': counters['counted'],
+          // Dotted names: the counters of other collections stay.
+          for (final name in dirtyList)
+            '${SyncSignalPolicy.entityRevisions}.$name':
+                FieldValue.increment(1),
+        });
       } on FirebaseException catch (e) {
         if (e.code == 'not-found') {
-          await ref.set(payload, SetOptions(merge: true));
+          await ref.set({...payload, ...counters}, SetOptions(merge: true));
         } else {
           rethrow;
         }
       }
+      if (_writerToken != session) return;
+      _sending.removeAll(dirtyEntities);
+      await _remember(ownerId);
       if (kDebugMode) {
         debugPrint(
           '[SyncSignal] Bumped clock dirty=$dirtyList '
@@ -120,6 +190,15 @@ class SyncSignalService {
       }
     } catch (e) {
       debugPrint('[SyncSignal] bump failed: $e');
+      if (_writerToken != session) return;
+      // Goes out with the next bump, or by itself after a while.
+      _sending.removeAll(dirtyEntities);
+      _pendingDirty.addAll(dirtyEntities);
+      if (!_bumpScheduled) {
+        _bumpScheduled = true;
+        _retrying = true;
+        _bumpTimer = Timer(_retryDelay, () => unawaited(flush()));
+      }
     }
   }
 }

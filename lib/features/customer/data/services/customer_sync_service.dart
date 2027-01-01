@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/customer_offline_controller.dart';
 import 'customer_api_service.dart';
@@ -210,6 +211,11 @@ class CustomerSyncService extends ChangeNotifier {
       uploadedCount = pushResult['uploaded'] ?? 0;
       failedCount = pushResult['failed'] ?? 0;
 
+      // Before the download: if that fails, other devices must still know.
+      if (uploadedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'customers'});
+      }
+
       // Step 2: Pull changes from server
       downloadedCount = await _pullServerChanges();
 
@@ -218,12 +224,9 @@ class CustomerSyncService extends ChangeNotifier {
 
       _status = SyncStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('customers');
       _lastError = null;
       notifyListeners();
-
-      if (uploadedCount > 0) {
-        SyncSignalService.instance.bump(dirtyEntities: const {'customers'});
-      }
 
       // Notify dashboard to refresh if any data was synced
       if (uploadedCount > 0 || downloadedCount > 0) {
@@ -355,6 +358,7 @@ class CustomerSyncService extends ChangeNotifier {
 
       _status = SyncStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('customers');
       notifyListeners();
 
       // Notify dashboard to refresh after full sync

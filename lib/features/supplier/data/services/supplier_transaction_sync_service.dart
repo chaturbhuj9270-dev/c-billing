@@ -5,6 +5,7 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/supplier_transaction_offline_controller.dart';
 import '../../offline/entities/supplier_transaction_entity.dart';
@@ -165,18 +166,20 @@ class SupplierTransactionSyncService extends ChangeNotifier {
       final pushResult = await _pushLocalChanges();
       uploadedCount = pushResult['uploaded'] ?? 0;
       failedCount = pushResult['failed'] ?? 0;
-      downloadedCount = await _pullServerChanges();
-
-      _status = SupplierTxnSyncServiceStatus.success;
-      _lastSyncTime = DateTime.now();
-      _lastError = null;
-      notifyListeners();
-
+      // Before the download: if that fails, other devices must still know.
       if (uploadedCount > 0) {
         SyncSignalService.instance.bump(
           dirtyEntities: const {'supplier_transactions'},
         );
       }
+
+      downloadedCount = await _pullServerChanges();
+
+      _status = SupplierTxnSyncServiceStatus.success;
+      _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('supplier_transactions');
+      _lastError = null;
+      notifyListeners();
       if (uploadedCount > 0 || downloadedCount > 0) {
         DashboardRefreshService.instance.notifyDataChanged(
           DataChangeType.supplier,
@@ -278,6 +281,7 @@ class SupplierTransactionSyncService extends ChangeNotifier {
       await _offlineController.importFromServer(serverTransactions);
       _status = SupplierTxnSyncServiceStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('supplier_transactions');
       notifyListeners();
       if (serverTransactions.isNotEmpty) {
         DashboardRefreshService.instance.notifyDataChanged(

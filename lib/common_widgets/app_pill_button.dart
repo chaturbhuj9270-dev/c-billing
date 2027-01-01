@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_depth.dart';
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
 import 'glass_bevel_frame.dart';
@@ -117,7 +118,7 @@ class AppPillButton extends StatelessWidget {
     return SizedBox(width: double.infinity, child: pill);
   }
 
-  /// Desktop / web: a flat button with hover and keyboard focus.
+  /// Desktop / web: a raised button with hover and keyboard focus.
   Widget _desktopButton(Color action, bool enabled) => SizedBox(
     width: expanded ? double.infinity : null,
     child: FilledButton.icon(
@@ -125,6 +126,19 @@ class AppPillButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: action,
         foregroundColor: AppTheme.white,
+        elevation: 4,
+        shadowColor: action,
+        // Lies under the hover and focus colors.
+        backgroundBuilder: (_, states, child) =>
+            states.contains(WidgetState.disabled)
+            ? child!
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: AppDepth.face(action),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: child,
+              ),
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 18),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -276,3 +276,25 @@ Business rules:
 Source: `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`_EnhancedCustomerPageState._openPendingReport`), `lib/features/customer/data/services/customer_pending_report_source.dart` (`CustomerPendingReportSource.load`, `refreshed`, `message`), `lib/features/customer/data/services/customer_pending_report_service.dart` (`CustomerPendingReportService.load`, `buildPdf`), `lib/features/customer/presentation/widgets/customer_list_widget.dart` (`CustomerListWidget`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`)
 
 Inventory IDs: INV-CUST-032, INV-CUST-033
+
+### US-CUST-012: Look for missing entries when a customer's ledger is empty
+Status: Implemented
+
+As a shop owner or employee with access to Customers, I want the ledger to be looked up on the server when a customer shows no entries here, so that nothing is missing on a new device.
+
+Acceptance criteria:
+- Success: Given the ledger page of a customer without entries on this device, when I open it for the first time since the app started, then the ledger of the whole shop is downloaded once and the page shows what was found.
+- Success (next customers): Given that was done, when I open another customer without entries, then it is not repeated until the app is restarted or the data on the device is cleared.
+- Success (empty device): Given the device has no ledger entry of any customer, when I open such a page, then the whole ledger is always asked for.
+- Validation: None in code.
+- Errors: Given the download fails, then no message is shown and the page shows the data on the device. This attempt also counts as done.
+- Empty states: Given the customer has no entries on the server either, then the ledger stays empty.
+- Permissions: Same as the customer's ledger page.
+
+Business rules:
+- Before this check, the page asks for the changed records as usual (US-SYNC-009). Pulling the page down or tapping its refresh button runs the same steps, but always asks the server for the changed records.
+- The balance is calculated from the ledger as before (US-CUST-002).
+
+Source: `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`_syncAndLoadTransactions`), `lib/features/customer/data/services/customer_transaction_sync_service.dart` (`CustomerTransactionSyncService.mayLoadFullLedger`, `forceFullRefresh`, `resetSyncState`)
+
+Inventory IDs: INV-CUST-034

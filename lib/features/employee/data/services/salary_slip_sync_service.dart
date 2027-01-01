@@ -10,6 +10,7 @@ import 'package:c_billing/core/database/local_import.dart';
 import 'package:c_billing/core/services/sync_cost_gate.dart';
 import 'package:c_billing/core/services/sync_cost_policy.dart';
 import 'package:c_billing/core/services/sync_query_helper.dart';
+import 'package:c_billing/core/services/sync_pull_gate.dart';
 import 'package:c_billing/core/services/sync_signal_service.dart';
 
 import '../../offline/controllers/salary_slip_offline_controller.dart';
@@ -191,6 +192,7 @@ class SalarySlipSyncService extends ChangeNotifier {
             debugPrint('[SalarySlipSync] skip bad doc ${data['id']}: $e');
           }
         }
+        SyncPullGate.instance.commit('salary_slips');
       } catch (e) {
         debugPrint('[SalarySlipSync] download error: $e');
       }
@@ -226,5 +228,6 @@ class SalarySlipSyncService extends ChangeNotifier {
       );
     });
     _lastSyncTime = DateTime.now();
+    SyncPullGate.instance.commit('salary_slips');
   }
 }

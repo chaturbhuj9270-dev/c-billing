@@ -36,6 +36,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/services/overview_collapse_prefs.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -2085,13 +2086,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Row(
         children: [
@@ -2147,13 +2142,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         children: [
@@ -2250,13 +2239,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.amber.withValues(alpha: 0.3)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2291,13 +2274,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         children: [
@@ -2549,13 +2526,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.orange.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Row(
         children: [
@@ -2906,13 +2877,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.orange.withValues(alpha: 0.3)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Row(
         children: [

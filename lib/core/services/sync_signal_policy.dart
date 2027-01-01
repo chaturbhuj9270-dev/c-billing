@@ -61,6 +61,29 @@ class SyncSignalPolicy {
     return fromMap;
   }
 
+  /// The fields one bump writes. Each collection has its own counter, so a
+  /// device that missed several bumps still knows which collections changed.
+  /// [add] stands for "one more" (Firestore increment).
+  static Map<String, dynamic> countersForWrite(List<String> dirty, Object add) =>
+      {
+        'counted': add,
+        entityRevisions: {for (final name in dirty) name: add},
+      };
+
+  static const String entityRevisions = 'entityRevisions';
+
+  /// Changes per collection since the clock exists.
+  static Map<String, int> parseEntityRevisions(Map<String, dynamic>? data) {
+    final raw = data?[entityRevisions];
+    if (raw is! Map) return const {};
+    return {for (final e in raw.entries) '${e.key}': parseRevision(e.value)};
+  }
+
+  /// Bumps of app versions that do not count per collection. When this moves,
+  /// any collection may have changed.
+  static int uncountedRevisions(Map<String, dynamic>? data) =>
+      parseRevision(data?['revision']) - parseRevision(data?['counted']);
+
   /// Whether a clock snapshot should trigger collection pulls.
   ///
   /// - Skip when revision did not advance.

@@ -35,6 +35,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
@@ -1577,13 +1578,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                 ),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.accentSoft(context, 0.1)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                boxShadow: AppDepth.card(context),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

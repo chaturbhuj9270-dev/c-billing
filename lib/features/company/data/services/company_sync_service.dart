@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/company_offline_controller.dart';
 import '../../offline/entities/company_entity.dart';
@@ -320,17 +321,19 @@ class CompanySyncService extends ChangeNotifier {
         }
       }
 
+      // Before the download: if that fails, other devices must still know.
+      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'companies'});
+      }
+
       // Step 2: Pull changes from server
       final downloadedCount = await _pullServerChanges();
 
       stopwatch.stop();
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('companies');
       _status = CompanySyncServiceStatus.success;
       notifyListeners();
-
-      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
-        SyncSignalService.instance.bump(dirtyEntities: const {'companies'});
-      }
 
       final result = CompanySyncResult(
         success: true,
@@ -410,8 +413,13 @@ class CompanySyncService extends ChangeNotifier {
   // Force a full sync (re-download all from server)
   Future<CompanySyncResult> forceFullSync() async {
     try {
-      // First upload any local changes
-      await syncNow();
+      // First upload any local changes. Without a cursor (first sync after
+      // sign-in) this also downloads every company, so that is not repeated.
+      final hadCursor = SyncQueryHelper.effectiveSince(_lastSyncTime) != null;
+      final synced = await syncNow();
+      if (!hadCursor && synced.success && synced.downloadedCount > 0) {
+        return synced;
+      }
 
       // Then download all from server
       final serverCompanies = await _apiService.getCompanies();
@@ -422,6 +430,7 @@ class CompanySyncService extends ChangeNotifier {
       await _offlineController.importFromServer(serverCompanies);
 
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('companies');
       notifyListeners();
 
       return CompanySyncResult(

@@ -13,6 +13,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -286,13 +287,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -11,6 +11,8 @@ import 'package:c_billing/features/billing/presentation/pages/bill_settings_page
 import 'package:c_billing/features/customer/offline/controllers/customer_offline_controller.dart';
 import 'package:c_billing/features/dashboard/presentation/pages/optimized_dashboard_page.dart';
 import 'package:c_billing/features/dashboard/presentation/pages/web_shell.dart';
+import 'package:c_billing/features/event_order/domain/entities/event_order.dart';
+import 'package:c_billing/features/event_order/offline/controllers/event_order_offline_controller.dart';
 import 'package:c_billing/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -188,6 +190,16 @@ void main() {
       );
     }
     await addMedicines();
+    for (var i = 1; i <= 2; i++) {
+      await EventOrderOfflineController.instance.addEventOrder(
+        orderType: OrderType.salesOrder,
+        customerId: 'local_$i',
+        customerName: 'Customer $i',
+        customerContact: '900000000$i',
+        orderName: 'Order $i',
+        eventDate: DateTime.now().add(Duration(days: i)),
+      );
+    }
     await ShopRepository(firestore: _ShopStore()).getShopDetails();
   });
   tearDownAll(() async {
@@ -217,6 +229,8 @@ void main() {
 
   testWidgets('shell', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    // Real soft shadows instead of the solid blocks of tests.
+    debugDisableShadows = false;
     final errors = <String>{};
     final old = FlutterError.onError;
     FlutterError.onError = (d) =>
@@ -255,6 +269,15 @@ void main() {
     final tag = _dark ? 'dark_' : '';
     bool want(String n) => _only.isEmpty || _only.split(',').contains(n);
     await start(const Size(1440, 900));
+    // The tour question would cover the pages.
+    final later = find.text('Later');
+    for (var i = 0; i < 30 && later.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    if (later.evaluate().isNotEmpty) {
+      await tester.tap(later);
+      await settle(tester);
+    }
     const panes = {
       'dashboard': WebShell.dashboard,
       'customers': WebShell.customers,
@@ -268,6 +291,12 @@ void main() {
       'gst': WebShell.gst,
       'shop': WebShell.shop,
       'profile': WebShell.profile,
+      'orders': WebShell.events,
+      'quotations': WebShell.quotations,
+      'companies': WebShell.companies,
+      'barcode': WebShell.barcode,
+      'purchase_return': WebShell.purchaseReturn,
+      'employees': WebShell.employees,
     };
     if (want('billing')) {
       WebShell.open(WebShell.billing);
@@ -369,6 +398,7 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
     FlutterError.onError = old;
     debugDefaultTargetPlatformOverride = null;
+    debugDisableShadows = true;
     // ignore: avoid_print
     print('LAYOUT ERRORS ${errors.length}\n${errors.join('\n---\n')}');
   });

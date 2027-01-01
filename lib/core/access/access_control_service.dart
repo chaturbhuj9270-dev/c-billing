@@ -58,6 +58,12 @@ class AccessControlService {
     return name.isNotEmpty ? name : (savedName ?? '').trim();
   }
 
+  /// First, middle and last name from sign-up. Middle and last may be missing.
+  static String fullName(Map<String, dynamic>? profile) => [
+    for (final key in const ['firstName', 'middleName', 'lastName'])
+      '${profile?[key] ?? ''}'.trim(),
+  ].where((part) => part.isNotEmpty).join(' ');
+
   bool canAccess(AppModule module) {
     if (!_loaded || _isOwner) return true;
     // Hub filters report kinds by module; always allow opening the page.
@@ -278,7 +284,8 @@ class AccessControlService {
       }
 
       // Default: shop owner / admin - full access (backward compatible)
-      displayName = data?['firstName'] as String? ?? user.displayName;
+      final signUpName = fullName(data);
+      displayName = signUpName.isNotEmpty ? signUpName : user.displayName;
       await _useConfirmed(
         uid: user.uid,
         ownerId: user.uid,

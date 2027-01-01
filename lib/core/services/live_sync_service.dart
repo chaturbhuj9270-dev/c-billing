@@ -28,6 +28,8 @@ import 'network_status_service.dart';
 import 'sync_bootstrap.dart';
 import 'sync_cost_gate.dart';
 import 'sync_cost_policy.dart';
+import 'sync_cursor_store.dart';
+import 'sync_pull_gate.dart';
 import 'sync_query_helper.dart';
 import 'sync_signal_policy.dart';
 import 'sync_signal_service.dart';
@@ -124,6 +126,7 @@ class LiveSyncService with WidgetsBindingObserver {
     _connectivitySub = _connectivity.onConnectivityChanged.listen(_onConnectivity);
     unawaited(_seedConnectivityState());
     _attachClockListener();
+    unawaited(SyncSignalService.instance.resumePending());
     if (!_observing) {
       WidgetsBinding.instance.addObserver(this);
       _observing = true;
@@ -164,6 +167,7 @@ class LiveSyncService with WidgetsBindingObserver {
     _sessionReconcileTimer = null;
     _clockSub?.cancel();
     _clockSub = null;
+    SyncPullGate.instance.detach();
     _connectivitySub?.cancel();
     _connectivitySub = null;
     for (final entity in _entities) {
@@ -290,20 +294,34 @@ class LiveSyncService with WidgetsBindingObserver {
       debugPrint('[LiveSync] No owner id yet — syncMeta clock not attached');
       return;
     }
+    SyncPullGate.instance.attach(TenantContext.dataOwnerIdOrNull!);
     _clockSub = stream.listen(
       _onClockSnapshot,
       onError: (Object e) {
         debugPrint('[LiveSync] syncMeta clock listener error: $e');
+        SyncPullGate.instance.onClockLost();
       },
     );
   }
 
   void _onClockSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
-    if (_uid == null || !_interactive) return;
+    if (_uid == null) return;
+    final data = snap.data();
+    final writer = data?['writerToken']?.toString();
+    final gate = SyncPullGate.instance;
+    var changedElsewhere = const <String>{};
+    if (snap.metadata.isFromCache) {
+      gate.onStoredClock();
+    } else if (!snap.metadata.hasPendingWrites) {
+      changedElsewhere = gate.onServerClock(
+        data,
+        mine: writer == SyncSignalService.instance.writerToken,
+      );
+    }
+    if (!_interactive) return;
     // Firestore delivered a clock snapshot → cloud is reachable. Clear a
     // false "poor network" yellow when dns.google fails but sync works.
     NetworkStatusService.instance.markReachableFromSync();
-    final data = snap.data();
     final rev = SyncSignalPolicy.parseRevision(data?['revision']);
     if (!_clockSeeded) {
       // First event is the current clock — remember it; do not thrash pulls
@@ -313,7 +331,6 @@ class LiveSyncService with WidgetsBindingObserver {
       return;
     }
 
-    final writer = data?['writerToken']?.toString();
     final shouldPull = SyncSignalPolicy.shouldPullCollections(
       incomingRevision: rev,
       lastSeenRevision: _lastSeenRevision,
@@ -321,13 +338,20 @@ class LiveSyncService with WidgetsBindingObserver {
       localWriterToken: SyncSignalService.instance.writerToken,
     );
     _lastSeenRevision = rev > _lastSeenRevision ? rev : _lastSeenRevision;
-    if (!shouldPull) return;
+    if (!shouldPull && changedElsewhere.isEmpty) return;
 
     final dirty = SyncSignalPolicy.parseDirtyEntities(data);
-    final targets = SyncSignalPolicy.entitiesToRefresh(
-      watched: _watched.keys.toSet(),
-      dirtyFromClock: dirty,
-    );
+    final targets = {
+      if (shouldPull)
+        ...SyncSignalPolicy.entitiesToRefresh(
+          watched: _watched.keys.toSet(),
+          dirtyFromClock: dirty,
+        ),
+      // Also those of an earlier bump that this one replaced, and those that
+      // a screen asked for just before the clock arrived.
+      for (final name in changedElsewhere)
+        if (_watched.containsKey(name) || gate.skippedRecently(name)) name,
+    };
     if (targets.isEmpty) {
       // Nothing registered yet (e.g. splash) — still remember revision.
       return;
@@ -340,12 +364,15 @@ class LiveSyncService with WidgetsBindingObserver {
 
   /// Pulls [entityNames] right away, e.g. when the user switches tab. Each
   /// entity is skipped if it was refreshed less than [minGap] ago, so quick tab
-  /// changes do not repeat the same queries.
+  /// changes do not repeat the same queries. With [force] (the user pulled to
+  /// refresh) the server is asked even when nothing seems to have changed.
   Future<void> refreshNow(
     Set<String> entityNames, {
     Duration minGap = LiveSyncPolicy.tabSwitchMinGap,
+    bool force = false,
   }) async {
     if (_uid == null || !_interactive || entityNames.isEmpty) return;
+    if (force) SyncPullGate.instance.forget(entityNames);
     final now = DateTime.now();
     final targets = [
       for (final entity in _entities)
@@ -501,17 +528,26 @@ class LiveSyncService with WidgetsBindingObserver {
 
       if (serverCount == localCount) {
         entity.idFetchBackoff = 1;
+        await SyncCursorStore.clearCountGap(ownerId, entity.name);
         return;
       }
       if (serverCount > localCount) {
         // Missing locally: try incremental first. Only wipe the cursor when
         // the gap looks stale (empty-device / ISO vs Timestamp miss) — and
         // rate-limit full-collection invalidation to stop cost storms.
-        final wipeCursor = SyncCostPolicy.shouldInvalidateCursorForCountGap(
-          lastCursorInvalidateAt: entity.lastCursorInvalidate,
-          now: now,
-          minGap: LiveSyncPolicy.cursorInvalidateMinGap,
-        );
+        final wipeCursor =
+            SyncCostPolicy.shouldInvalidateCursorForCountGap(
+              lastCursorInvalidateAt: entity.lastCursorInvalidate,
+              now: now,
+              minGap: LiveSyncPolicy.cursorInvalidateMinGap,
+            ) &&
+            await SyncCursorStore.isNewCountGap(
+              ownerId,
+              entity.name,
+              serverCount: serverCount,
+              localCount: localCount,
+              now: now,
+            );
         if (wipeCursor) {
           entity.lastCursorInvalidate = now;
           entity.invalidateCursor?.call();

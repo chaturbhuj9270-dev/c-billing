@@ -15,6 +15,7 @@ import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Bill settings page for configuring billing preferences
@@ -957,13 +958,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         children: [

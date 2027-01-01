@@ -39,6 +39,7 @@ import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -696,13 +697,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: AppTheme.transparent),

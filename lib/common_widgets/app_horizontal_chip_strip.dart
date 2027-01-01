@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/localization/app_localizations.dart';
 import '../core/services/language_service.dart';
+import '../core/theme/app_depth.dart';
 import '../core/theme/app_theme.dart';
 
 /// Horizontal page tabs/chips in a rounded bar, with circular left/right arrows
@@ -152,6 +153,7 @@ class _AppHorizontalChipStripState extends State<AppHorizontalChipStrip> {
               color: AppColors.card(context),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: AppColors.border(context)),
+              boxShadow: AppDepth.card(context),
             ),
             child: row,
           )

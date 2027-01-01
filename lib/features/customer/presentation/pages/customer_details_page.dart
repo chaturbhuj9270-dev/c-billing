@@ -19,6 +19,7 @@ import 'package:c_billing/features/billing/data/services/bill_sync_service.dart'
 import 'package:c_billing/features/customer/data/services/customer_sync_service.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/utils/money_format.dart';
@@ -388,13 +389,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -753,13 +748,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
         border: Border.all(
           color: AppColors.accentSoft(context, 0.2),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

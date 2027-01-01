@@ -32,6 +32,7 @@ import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/services/live_sync_service.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -122,13 +123,14 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
   }
 
   // Sync transactions from server, then load from local storage
-  Future<void> _syncAndLoadTransactions() async {
+  Future<void> _syncAndLoadTransactions({bool force = false}) async {
     // Prefer LiveSync light pull; if local ledger is empty after login wipe,
     // force a full server pull so macOS/desktop shows pending entries.
     try {
       await LiveSyncService.instance.refreshNow(
         liveRefreshEntities,
         minGap: Duration.zero,
+        force: force,
       );
       final key = widget.customerId.isNotEmpty
           ? widget.customerId
@@ -140,7 +142,12 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
             ? await CustomerTransactionOfflineController.instance
                 .getTransactionsByCustomerId(widget.customerLocalId)
             : local;
-        if (local.isEmpty && alt.isEmpty) {
+        // Many customers simply have no entries. The whole ledger of the shop
+        // is billed per entry, so this is tried once while the app runs,
+        // unless this device holds no ledger at all.
+        if (local.isEmpty &&
+            alt.isEmpty &&
+            await CustomerTransactionSyncService.instance.mayLoadFullLedger()) {
           debugPrint(
             '[Transactions] Local ledger empty — forcing full refresh',
           );
@@ -541,7 +548,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
           actions: [
             AppTopBar.action(
               icon: Icons.refresh_rounded,
-              onTap: _syncAndLoadTransactions,
+              onTap: () => _syncAndLoadTransactions(force: true),
             ),
           ],
         ),
@@ -812,13 +819,13 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
   Widget _buildTransactionsList() {
     if (_combinedItems.isEmpty) {
       return PullToRefresh(
-        onRefresh: _syncAndLoadTransactions,
+        onRefresh: () => _syncAndLoadTransactions(force: true),
         child: PullToRefresh.scrollableEmpty(child: _buildEmptyState()),
       );
     }
 
     return PullToRefresh(
-      onRefresh: _syncAndLoadTransactions,
+      onRefresh: () => _syncAndLoadTransactions(force: true),
       child: ListView.builder(
         physics: AppScrollPhysics.alwaysScrollable(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -1371,13 +1378,7 @@ class _TransactionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.card(context),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: AppDepth.card(context),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -1575,13 +1576,7 @@ class _BillHistoryCard extends StatelessWidget {
             border: Border.all(
               color: AppColors.accentSoft(context, 0.35),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            boxShadow: AppDepth.card(context),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2151,13 +2146,7 @@ class _EventOrderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Padding(
         padding: EdgeInsets.all(16),

@@ -71,10 +71,11 @@ Business rules:
 - Colours: Green (default), Yellow, Maroon, Violet, Purple, Pink, Orange and Custom.
 - The colours are hidden when dark is chosen, or when System is chosen and the device is dark.
 - On web, Windows and macOS, Green is a calmer green than on phones, tablets and Linux. The other colours are the same everywhere.
+- In light mode, the shadows of raised cards, search boxes and chips carry a little of the chosen colour. In dark mode they are black.
 - The choice is saved on the device only.
 - The names of the colours, the window for an own colour and "Theme set to" are always in English (see Q-018).
 
-Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`), `lib/core/theme/app_theme.dart` (`AppColors.brandCard`), `lib/core/ui/shell_backdrop.dart` (`ShellColors.of`)
+Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`), `lib/core/theme/app_theme.dart` (`AppColors.brandCard`), `lib/core/theme/app_depth.dart` (`AppDepth.card`, `control`), `lib/core/ui/shell_backdrop.dart` (`ShellColors.of`)
 
 Inventory IDs: INV-CORE-009, INV-CORE-010
 

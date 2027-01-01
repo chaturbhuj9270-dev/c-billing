@@ -9,6 +9,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/live_refresh_mixin.dart';
 import '../../../../core/services/live_sync_service.dart';
+import '../../../../core/theme/app_depth.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/desktop_canvas.dart';
 import '../../../../core/ui/glassy_toast.dart';
@@ -169,7 +170,10 @@ class _GstModulePageState extends State<GstModulePage>
   }
 
   Future<void> _onRefresh() async {
-    await LiveSyncService.instance.refreshNow(liveRefreshEntities);
+    await LiveSyncService.instance.refreshNow(
+      liveRefreshEntities,
+      force: true,
+    );
     await _load();
   }
 
@@ -448,6 +452,7 @@ class _GstModulePageState extends State<GstModulePage>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: AppHorizontalChipStrip(
         framed: false,
@@ -499,6 +504,7 @@ class _GstModulePageState extends State<GstModulePage>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         children: [
@@ -572,6 +578,7 @@ class _GstModulePageState extends State<GstModulePage>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -983,6 +990,7 @@ class _GstModulePageState extends State<GstModulePage>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1110,6 +1118,7 @@ class _GstModulePageState extends State<GstModulePage>
       color: AppColors.card(context),
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.border(context)),
+      boxShadow: AppDepth.card(context),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

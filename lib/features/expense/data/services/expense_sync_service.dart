@@ -9,6 +9,7 @@ import 'package:c_billing/core/database/local_import.dart';
 import 'package:c_billing/core/services/sync_cost_gate.dart';
 import 'package:c_billing/core/services/sync_cost_policy.dart';
 import 'package:c_billing/core/services/sync_query_helper.dart';
+import 'package:c_billing/core/services/sync_pull_gate.dart';
 import 'package:c_billing/core/services/sync_signal_service.dart';
 
 // Sync status for tracking sync state
@@ -326,6 +327,7 @@ class ExpenseSyncService extends ChangeNotifier {
           }
         }
         pullSucceeded = true;
+        SyncPullGate.instance.commit('expenses');
       } catch (e) {
         debugPrint('[ExpenseSync] Error downloading expenses: $e');
       }
@@ -393,6 +395,7 @@ class ExpenseSyncService extends ChangeNotifier {
     });
 
     _lastSyncTime = DateTime.now();
+    SyncPullGate.instance.commit('expenses');
     debugPrint(
       '[ExpenseSync] Full sync completed: ${serverDocs.length} expenses',
     );

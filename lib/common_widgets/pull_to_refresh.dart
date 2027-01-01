@@ -46,6 +46,7 @@ class PullToRefresh extends StatelessWidget {
       await LiveSyncService.instance.refreshNow(
         entities,
         minGap: Duration.zero,
+        force: true,
       );
     } catch (_) {}
     await reload();

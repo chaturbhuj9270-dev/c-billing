@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../domain/utils/adjusted_amount_sync.dart';
 import '../../offline/controllers/customer_transaction_offline_controller.dart';
@@ -135,6 +136,7 @@ class CustomerTransactionSyncService extends ChangeNotifier {
   }
 
   void resetSyncState() {
+    _fullLedgerTried = false;
     _lastSyncTime = null;
     _lastError = null;
     _isSyncing = false;
@@ -220,20 +222,22 @@ class CustomerTransactionSyncService extends ChangeNotifier {
       uploadedCount = pushResult['uploaded'] ?? 0;
       failedCount = pushResult['failed'] ?? 0;
 
+      // Before the download: if that fails, other devices must still know.
+      if (uploadedCount > 0) {
+        SyncSignalService.instance.bump(
+          dirtyEntities: const {'customer_transactions'},
+        );
+      }
+
       // Step 2: Pull changes from server
       downloadedCount = await _pullServerChanges();
 
 
       _status = CustomerTransactionSyncStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('customer_transactions');
       _lastError = null;
       notifyListeners();
-
-      if (uploadedCount > 0) {
-        SyncSignalService.instance.bump(
-          dirtyEntities: const {'customer_transactions'},
-        );
-      }
 
       // Notify dashboard to refresh if any data was synced
       if (uploadedCount > 0 || downloadedCount > 0) {
@@ -347,6 +351,15 @@ class CustomerTransactionSyncService extends ChangeNotifier {
     }
   }
 
+  bool _fullLedgerTried = false;
+
+  /// Whether a screen that found no entries may download the whole ledger.
+  Future<bool> mayLoadFullLedger() async {
+    if (await _offlineController.getTotalCount() == 0) return true;
+    if (_fullLedgerTried) return false;
+    return _fullLedgerTried = true;
+  }
+
   // Force full refresh from server Use with caution - may overwrite local changes
   Future<CustomerTransactionSyncResult> forceFullRefresh() async {
     for (var i = 0; i < 25 && _isSyncing; i++) {
@@ -380,6 +393,7 @@ class CustomerTransactionSyncService extends ChangeNotifier {
 
       _status = CustomerTransactionSyncStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('customer_transactions');
       notifyListeners();
 
       // Notify dashboard to refresh after full sync

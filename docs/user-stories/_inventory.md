@@ -6,9 +6,9 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off | 2026-12-30 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
-| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again | 2026-12-31 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, and when the bill list changes by itself | 2026-12-31 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-30 |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again | 2027-01-01 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, and where the customer list comes from | 2027-01-01 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders | 2027-01-01 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
@@ -22,9 +22,9 @@
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the content of the HSN tab, `lib/core/gst` | 2026-12-29 |
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report, the common page layout of the report PDFs and the total of the Customers report | 2026-12-30 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
-| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, and working during a download | 2026-12-30 |
+| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download | 2027-01-01 |
 | PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-30 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, and removing old copies of lists | 2026-12-31 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, and removing old copies of lists | 2027-01-01 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 | TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2026-12-30 |
 
@@ -252,6 +252,7 @@
 | INV-BILL-141 | Sync behaviour | The bill list follows every change of the bills | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
 | INV-BILL-142 | Gesture | Pull the bill list down | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
 | INV-BILL-143 | Empty state | No bills found | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
+| INV-BILL-144 | Business rule | Customer list from the device, from the server only when the device has none | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-047 |
 
 ## PRNT
 
@@ -506,6 +507,7 @@
 | INV-CUST-031 | Calculation | Received total of a customer without return credit | `lib/features/customer/presentation/pages/customer_transactions_page.dart` | US-CUST-010 |
 | INV-CUST-032 | Button | Pending report on the customer card | `lib/features/customer/presentation/widgets/customer_list_widget.dart` | US-CUST-011 |
 | INV-CUST-033 | Loading state | Pending report made while its preview is open | `lib/features/customer/data/services/customer_pending_report_source.dart` | US-CUST-011 |
+| INV-CUST-034 | Business rule | Whole ledger downloaded once for a customer without entries | `lib/features/customer/data/services/customer_transaction_sync_service.dart` | US-CUST-012 |
 
 ## SUPP
 
@@ -624,6 +626,18 @@
 | INV-SYNC-016 | Sync behaviour | One shared stock download in the first sync | `lib/features/inventory_management/data/services/purchase_batch_sync_service.dart` | US-SYNC-006 |
 | INV-SYNC-017 | Session rule | Clearing the data stops records that are being saved | `lib/core/database/local_import.dart` | US-SYNC-007 |
 | INV-SYNC-018 | Business rule | A new ledger entry is not joined with an older downloaded one | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-SYNC-008 |
+| INV-SYNC-019 | Business rule | A new bill also signals the products | `lib/features/billing/data/services/bill_sync_service.dart` | US-SYNC-003 |
+| INV-SYNC-020 | Sync behaviour | Signal after a customer is changed or deleted directly on the server | `lib/features/customer/presentation/pages/enhanced_customer_page.dart` | US-SYNC-003 |
+| INV-SYNC-021 | Business rule | Skip a download when the server shows no change | `lib/core/services/sync_pull_gate.dart` | US-SYNC-009 |
+| INV-SYNC-022 | Business rule | Own changes are read back at most every 5 minutes | `lib/core/services/sync_pull_gate.dart` | US-SYNC-009 |
+| INV-SYNC-023 | Business rule | A real download when the last one is 1 hour old | `lib/core/services/sync_pull_gate.dart` | US-SYNC-009 |
+| INV-SYNC-024 | Offline behaviour | Wait at most 3 seconds for the state of the shop | `lib/core/services/sync_pull_gate.dart` | US-SYNC-009 |
+| INV-SYNC-025 | Gesture | Pulling down always asks the server | `lib/common_widgets/pull_to_refresh.dart` | US-SYNC-009 |
+| INV-SYNC-026 | Sync behaviour | Times of the last downloads are read before pages ask for records | `lib/core/services/sync_bootstrap.dart` | US-SYNC-009 |
+| INV-SYNC-027 | Sync behaviour | Unsent signal is kept and sent after 2 minutes, with the next signal, at the next start or at logout | `lib/core/services/sync_signal_service.dart` | US-SYNC-010 |
+| INV-SYNC-028 | Business rule | Full download for missing records, once a day for the same difference | `lib/core/services/sync_cursor_store.dart` | US-SYNC-011 |
+| INV-SYNC-029 | Sync behaviour | Purchases and companies are downloaded once at sign-in | `lib/features/inventory_management/data/services/purchase_sync_service.dart` | US-SYNC-012 |
+| INV-SYNC-030 | Error state | A refused download is not tried again in the same round | `lib/core/services/sync_bootstrap.dart` | US-SYNC-012 |
 
 ## TOUR
 

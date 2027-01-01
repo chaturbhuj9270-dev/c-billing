@@ -5,6 +5,7 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/bill_offline_controller.dart';
 import '../../offline/entities/bill_entity.dart';
@@ -304,16 +305,18 @@ class BillSyncService extends ChangeNotifier {
         }
       }
 
+      // Before the download: if that fails, other devices must still know.
+      if (created > 0 || updated > 0 || deleted > 0) {
+        _signalUpload(created);
+      }
+
       // Step 2: Pull changes from server
       downloaded = await _pullServerChanges();
 
       _status = BillSyncServiceStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('bills');
       notifyListeners();
-
-      if (created > 0 || updated > 0 || deleted > 0) {
-        SyncSignalService.instance.bump(dirtyEntities: const {'bills'});
-      }
 
       // Notify dashboard to refresh if any data was synced
       if (created > 0 || updated > 0 || deleted > 0 || downloaded > 0) {
@@ -355,6 +358,15 @@ class BillSyncService extends ChangeNotifier {
         Future.microtask(() => unawaited(syncNow()));
       }
     }
+  }
+
+  void _signalUpload(int created) {
+    SyncSignalService.instance.bump(
+      dirtyEntities: {'bills', if (created > 0) 'products'},
+    );
+    // A new bill also lowers the stock of its products on the server, and
+    // this device reads that back.
+    if (created > 0) SyncPullGate.instance.forget(const ['products']);
   }
 
   // Pull changes from server
@@ -462,6 +474,8 @@ class BillSyncService extends ChangeNotifier {
         }
       }
 
+      if (created > 0 || updated > 0 || deleted > 0) _signalUpload(created);
+
       // Then download all from server
       debugPrint('[BillSync] Downloading all bills from server...');
       final serverBills = await _apiService.getBills();
@@ -474,6 +488,7 @@ class BillSyncService extends ChangeNotifier {
 
       _status = BillSyncServiceStatus.success;
       _lastSyncTime = DateTime.now();
+      SyncPullGate.instance.commit('bills');
       notifyListeners();
 
       // Notify dashboard to refresh after full sync

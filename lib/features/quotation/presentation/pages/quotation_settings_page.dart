@@ -6,6 +6,7 @@ import '../../../../core/services/language_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../data/services/quotation_format_settings.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Quotation print/PDF settings (format matches billing: POS vs normal).
@@ -160,13 +161,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.grey.withValues(alpha: 0.1)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

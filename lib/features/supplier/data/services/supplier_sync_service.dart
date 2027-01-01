@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_pull_gate.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/supplier_offline_controller.dart';
 import 'supplier_api_service.dart';
@@ -354,6 +355,7 @@ class SupplierSyncService extends ChangeNotifier {
         );
         downloaded = await _offlineController.importFromServer(serverSuppliers);
         pullSucceeded = true;
+        SyncPullGate.instance.commit('suppliers');
         debugPrint(
           '[SupplierSync] Downloaded $downloaded suppliers from server '
           '(since=$since)',

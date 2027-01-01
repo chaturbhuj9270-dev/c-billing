@@ -46,6 +46,42 @@ class SyncCursorStore {
     }
   }
 
+  /// A full download that leaves the same gap between server and device (a
+  /// record that cannot be imported) would only repeat on every app start.
+  /// True when this gap was not tried in the last day, and remembers it.
+  static Future<bool> isNewCountGap(
+    String ownerId,
+    String entity, {
+    required int serverCount,
+    required int localCount,
+    required DateTime now,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _key(ownerId, '${entity}_gap');
+      final last = prefs.getStringList(key);
+      final gap = '$serverCount:$localCount';
+      if (last != null && last.length == 2 && last[0] == gap) {
+        final at = DateTime.tryParse(last[1]);
+        if (at != null && now.difference(at).abs() < const Duration(days: 1)) {
+          return false;
+        }
+      }
+      await prefs.setStringList(key, [gap, now.toIso8601String()]);
+    } catch (e) {
+      debugPrint('[SyncCursorStore] count gap failed: $e');
+    }
+    return true;
+  }
+
+  static Future<void> clearCountGap(String ownerId, String entity) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _key(ownerId, '${entity}_gap');
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    } catch (_) {}
+  }
+
   static Future<void> clearOwner(String ownerId) async {
     if (ownerId.isEmpty) return;
     try {

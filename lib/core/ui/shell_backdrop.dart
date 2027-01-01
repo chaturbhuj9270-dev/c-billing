@@ -8,6 +8,10 @@ class ShellColors {
 
   /// Menu bar from top to bottom.
   final List<Color> menu;
+
+  /// Side of the menu slab: its thickness and the light line next to the face.
+  final Color edge;
+  final Color edgeLight;
   final Color glowTop;
   final Color glowSide;
   final Color glowBottom;
@@ -20,6 +24,8 @@ class ShellColors {
   const ShellColors._({
     required this.dark,
     required this.menu,
+    required this.edge,
+    required this.edgeLight,
     required this.glowTop,
     required this.glowSide,
     required this.glowBottom,
@@ -54,6 +60,8 @@ class ShellColors {
           AppTheme.darkSurface,
           AppTheme.darkSurface,
         ],
+        edge: Color.lerp(AppTheme.darkElevated, AppTheme.black, 0.45)!,
+        edgeLight: Color.lerp(AppTheme.darkElevated, AppTheme.white, 0.16)!,
         glowTop: top.withValues(alpha: 0.16),
         glowSide: side.withValues(alpha: 0.12),
         glowBottom: bottom.withValues(alpha: 0.16),
@@ -90,6 +98,8 @@ class ShellColors {
         deep(0.32),
         deep(0.50),
       ],
+      edge: deep(0.38),
+      edgeLight: Color.lerp(base, AppTheme.white, 0.45)!,
       glowTop: top,
       glowSide: side,
       glowBottom: bottom,

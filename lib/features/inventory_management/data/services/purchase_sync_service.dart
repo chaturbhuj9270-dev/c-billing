@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_pull_gate.dart';
+import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/purchase_offline_controller.dart';
 import '../../offline/entities/purchase_entity.dart';
@@ -306,6 +308,7 @@ class PurchaseSyncService extends ChangeNotifier {
           await _offlineController.importFromServer(changed);
           downloadedCount = changed.length;
         }
+        SyncPullGate.instance.commit('purchases');
       } catch (e) {
         pullOk = false;
         debugPrint('[PurchaseSync] Pull failed (will retry): $e');
@@ -363,8 +366,13 @@ class PurchaseSyncService extends ChangeNotifier {
 
   // Force a full sync (re-download all from server)
   Future<PurchaseSyncResult> forceFullSync() async {
-    // First upload any local changes
-    await syncNow();
+    // First upload any local changes. Without a cursor (first sync after
+    // sign-in) this also downloads every purchase, so that is not repeated.
+    final hadCursor = SyncQueryHelper.effectiveSince(_lastSyncTime) != null;
+    final synced = await syncNow();
+    if (!hadCursor && synced.success && synced.downloadedCount > 0) {
+      return synced;
+    }
 
     // Then download all from server
     final serverPurchases = await _apiService.getPurchases();

@@ -757,7 +757,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                         height: 1.15,
                         decoration: TextDecoration.none,
                       ),
-                      maxLines: 1,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (email != null && email.isNotEmpty) ...[

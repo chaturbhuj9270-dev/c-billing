@@ -8,6 +8,7 @@ import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'package:c_billing/core/services/live_sync_service.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -95,11 +96,12 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
     super.dispose();
   }
 
-  Future<void> _syncAndLoad() async {
+  Future<void> _syncAndLoad({bool force = false}) async {
     try {
       await LiveSyncService.instance.refreshNow(
         liveRefreshEntities,
         minGap: Duration.zero,
+        force: force,
       );
     } catch (_) {}
     await _loadTransactions();
@@ -572,7 +574,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                     ),
                   )
                 : PullToRefresh(
-                    onRefresh: _syncAndLoad,
+                    onRefresh: () => _syncAndLoad(force: true),
                     child: CustomScrollView(
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
@@ -631,7 +633,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
           actions: [
             AppTopBar.action(
               icon: Icons.refresh_rounded,
-              onTap: _syncAndLoad,
+              onTap: () => _syncAndLoad(force: true),
             ),
           ],
         ),
@@ -945,7 +947,6 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
         : (isPayment || isReturnCredit)
             ? AppTheme.green
             : AppColors.secondaryText(context);
-    final isDark = AppColors.isDark(context);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -953,13 +954,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: isDark ? 0.18 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppDepth.card(context),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),

@@ -91,6 +91,7 @@ import 'package:c_billing/features/billing/offline/held_bill_store.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/web_page_heading.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
@@ -878,7 +879,10 @@ class _BillingPageState extends State<BillingPage> {
         );
       }
 
-      // Step 2: Also fetch from Firebase to get latest data
+      // Step 2: Only a device without customers asks Firebase. Reading the
+      // whole collection is billed per customer, and the sync keeps the local
+      // list current.
+      if (localCustomers.isNotEmpty) return;
       try {
         final billRepo = FirebaseBillRepository(firestore: _firestore);
         final snapshot = await _firestore
@@ -915,7 +919,7 @@ class _BillingPageState extends State<BillingPage> {
             })
             .toList();
 
-        if (localCustomers.isEmpty && firebaseCustomers.isNotEmpty && mounted) {
+        if (firebaseCustomers.isNotEmpty && mounted) {
           setState(() {
             _customers = firebaseCustomers;
           });
@@ -3176,6 +3180,7 @@ class _BillingPageState extends State<BillingPage> {
       color: AppColors.card(context),
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.border(context)),
+      boxShadow: AppDepth.card(context),
     ),
     child: child,
   );
@@ -4217,6 +4222,7 @@ class _BillingPageState extends State<BillingPage> {
           color: AppColors.card(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border(context)),
+          boxShadow: AppDepth.card(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4282,6 +4288,7 @@ class _BillingPageState extends State<BillingPage> {
           color: AppColors.card(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border(context)),
+          boxShadow: AppDepth.card(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5999,6 +6006,7 @@ class _BillingPageState extends State<BillingPage> {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -7399,6 +7407,7 @@ class _BillingPageState extends State<BillingPage> {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -7626,6 +7635,7 @@ class _BillingPageState extends State<BillingPage> {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -8052,13 +8062,7 @@ class _BillingPageState extends State<BillingPage> {
             color: AppColors.card(context),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppTheme.grey.withValues(alpha: 0.1)),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.black.withValues(alpha: 0.04),
-                blurRadius: 15,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: AppDepth.card(context),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

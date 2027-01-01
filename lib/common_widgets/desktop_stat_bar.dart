@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // One figure in the desktop summary bar used by list screens.
@@ -30,6 +31,7 @@ class DesktopStatBar extends StatelessWidget {
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
+        boxShadow: AppDepth.card(context),
       ),
       child: Row(
         children: [

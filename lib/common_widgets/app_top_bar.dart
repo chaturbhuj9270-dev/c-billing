@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_depth.dart';
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
 import '../features/app_tour/app_tour.dart';
@@ -70,6 +71,9 @@ class AppTopBar extends StatelessWidget {
                   : chipFill(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: chipBorder(context)),
+              boxShadow: DesktopCanvas.isDesktopPlatform
+                  ? AppDepth.control(context)
+                  : null,
             ),
       child: isLoading
           ? SizedBox(

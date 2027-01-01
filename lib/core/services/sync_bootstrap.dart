@@ -25,7 +25,9 @@ import 'purchase_settings_service.dart';
 import 'unit_catalog_service.dart';
 import 'sync_bootstrap_policy.dart';
 import 'sync_cursor_store.dart';
+import 'sync_pull_gate.dart';
 import 'sync_query_helper.dart';
+import 'sync_signal_service.dart';
 
 // Boots sync services after auth. Same-shop reopen uses persisted incremental
 // cursors (₹/month budget). Full collection download only after account switch
@@ -99,6 +101,9 @@ class SyncBootstrap {
       }
 
       SyncQueryHelper.beginSession(FirebaseAuth.instance.currentUser?.uid);
+      // Before LiveSync starts: a screen that asks for data without a cursor
+      // downloads the whole collection.
+      if (!wiped) await _restorePersistedCursors();
       initializeServices(runInitialSync: false);
       LiveSyncService.instance.start();
 
@@ -114,7 +119,6 @@ class SyncBootstrap {
       if (mode == PostLoginSyncMode.fullRefresh) {
         await _runFullRefreshJobs();
       } else if (mode == PostLoginSyncMode.incremental) {
-        await _restorePersistedCursors();
         await _runIncrementalJobs();
       } else {
         await _runFullRefreshJobs();
@@ -259,7 +263,10 @@ class SyncBootstrap {
 
     final retryLabels = <String>[];
     for (var i = 0; i < labels.length; i++) {
-      if (!outcomes[i]) retryLabels.add(labels[i]);
+      // A refusal (no active plan) stays one; asking again is also billed.
+      if (!outcomes[i] && !_refused.remove(labels[i])) {
+        retryLabels.add(labels[i]);
+      }
     }
     if (retryLabels.isNotEmpty) {
       debugPrint(
@@ -303,6 +310,10 @@ class SyncBootstrap {
     try {
       initializeServices(runInitialSync: false);
       await _runIncrementalJobs().timeout(timeout);
+      // Other devices download only after this signal.
+      await SyncSignalService.instance.flush().timeout(
+        const Duration(seconds: 3),
+      );
       debugPrint('[SyncBootstrap] Pre-logout flush finished');
     } catch (e) {
       debugPrint('[SyncBootstrap] Pre-logout flush skipped/failed: $e');
@@ -324,6 +335,7 @@ class SyncBootstrap {
   }
 
   static void resetSyncCursors() {
+    SyncPullGate.instance.clear();
     CustomerSyncService.instance.resetSyncState();
     CustomerTransactionSyncService.instance.resetSyncState();
     ProductSyncService.instance.resetSyncState();
@@ -362,6 +374,8 @@ class SyncBootstrap {
     }
   }
 
+  static final Set<String> _refused = {};
+
   static Future<bool> _safe(
     Future<dynamic> Function() action,
     String label,
@@ -373,6 +387,7 @@ class SyncBootstrap {
         return true;
       }
       final err = _errorMessage(result) ?? 'success=false';
+      if (err.contains('permission-denied')) _refused.add(label);
       debugPrint('[SyncBootstrap] ✗ $label: $err');
       return false;
     } catch (e) {

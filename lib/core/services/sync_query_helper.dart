@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import 'sync_pull_gate.dart';
+
 /// Shared helper for incremental ("changed since") pulls from Firestore.
 ///
 /// Why this exists: documents in the same collection store `updatedAt` as a
@@ -72,12 +74,28 @@ class SyncQueryHelper {
 
   /// Fetch documents changed after [since]. With no cursor, fetches everything
   /// (no orderBy, so documents lacking [field] are not dropped).
+  ///
+  /// For a shop collection this asks [SyncPullGate] first: when the sync clock
+  /// shows no change, it returns nothing without reading. The caller must call
+  /// [SyncPullGate.commit] after saving the records.
   static Future<List<Map<String, dynamic>>> fetchChanged(
     Query<Map<String, dynamic>> base, {
     DateTime? since,
     String field = 'updatedAt',
   }) async {
-    final cursor = effectiveSince(since);
+    var cursor = effectiveSince(since);
+    final ownerId = base is CollectionReference<Map<String, dynamic>>
+        ? base.parent?.id
+        : null;
+    if (ownerId != null) {
+      final gate = await SyncPullGate.instance.begin(
+        ownerId,
+        (base as CollectionReference).id,
+        cursor,
+      );
+      if (gate.skip) return [];
+      cursor = gate.since;
+    }
     if (cursor == null) {
       final snapshot = await base.get();
       return _toMaps(snapshot.docs);

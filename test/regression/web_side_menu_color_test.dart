@@ -6,6 +6,7 @@ import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/features/dashboard/presentation/widgets/web_side_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _contrast(Color a, Color b) {
@@ -152,6 +153,67 @@ void main() {
     }
   });
 
+  testWidgets('shine and glow on the glass keep white text readable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(300, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final shot = GlobalKey();
+    for (final theme in [
+      for (final accent in accents) AppTheme.lightFor(accent),
+      AppTheme.dark,
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          home: RepaintBoundary(
+            key: shot,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: WebSideMenu(
+                appName: '',
+                sections: const [],
+                selectedIndex: -1,
+                onSelect: (_) {},
+                expanded: true,
+                onToggle: null,
+                toggleTooltip: '',
+                accountName: 'A',
+                accountTooltip: '',
+                onAccount: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final box =
+          shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await box.toImage();
+        final data = (await image.toByteData())!;
+        var worst = 21.0;
+        // The area of the rows: below the name, above the account.
+        for (var y = 80; y < 700; y += 4) {
+          for (var x = 24; x < 240; x += 4) {
+            final at = (y * image.width + x) * 4;
+            final shade = Color.fromARGB(
+              255,
+              data.getUint8(at),
+              data.getUint8(at + 1),
+              data.getUint8(at + 2),
+            );
+            final contrast = _contrast(AppTheme.white, shade);
+            if (contrast < worst) worst = contrast;
+          }
+        }
+        expect(worst, greaterThan(4.5), reason: '${theme.colorScheme.primary}');
+      });
+    }
+  });
+
   test('the menu shows a person name, not the email', () {
     String name(String? profile, String? saved) =>
         AccessControlService.pickAccountName(profile, saved);
@@ -159,6 +221,55 @@ void main() {
     expect(name(' ', ' Asha '), 'Asha');
     expect(name(null, 'Asha'), 'Asha');
     expect(name(null, null), '');
+  });
+
+  test('the name from sign-up is the full name', () {
+    const full = AccessControlService.fullName;
+    expect(
+      full({'firstName': 'Asha', 'middleName': 'R', 'lastName': 'Patil'}),
+      'Asha R Patil',
+    );
+    expect(
+      full({'firstName': ' Asha ', 'middleName': '', 'lastName': 'Patil'}),
+      'Asha Patil',
+    );
+    expect(full({'firstName': 'Asha'}), 'Asha');
+    expect(full({'firstName': null}), '');
+    expect(full(null), '');
+  });
+
+  testWidgets('a long full name is not cut off', (tester) async {
+    tester.view.physicalSize = const Size(400, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // The stand-in font of tests is far wider than the real one.
+    await (FontLoader('Poppins')..addFont(rootBundle.load('assets/fonts/poppins/poppins/Poppins-Regular.ttf'))).load();
+    const name = 'Chandrashekhar Raghunath Deshpande';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightFor(BrandAccent.green),
+        home: Align(
+          alignment: Alignment.centerLeft,
+          child: WebSideMenu(
+            appName: 'C-Billing',
+            sections: const [],
+            selectedIndex: -1,
+            onSelect: (_) {},
+            expanded: true,
+            onToggle: () {},
+            toggleTooltip: 'Collapse',
+            accountName: name,
+            accountTooltip: 'Account',
+            onAccount: () {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final text = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(name), matching: find.byType(RichText)),
+    );
+    expect(text.didExceedMaxLines, isFalse);
   });
 
   testWidgets('only shell sections have a clear background', (tester) async {
