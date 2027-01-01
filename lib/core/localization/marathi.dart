@@ -1437,6 +1437,10 @@ class MarathiLocalization {
   static const String customerContactDetails = 'संपर्क माहिती';
   static const String customerBirthdayToday = 'आज वाढदिवस आहे';
   static const String contactPerson = 'संपर्क व्यक्ती';
+  static const String agencyName = 'एजन्सीचे नाव';
+  static const String enterAgencyName = 'एजन्सीचे नाव लिहा';
+  static const String supplierPerson = 'पुरवठादार व्यक्ती';
+  static const String enterSupplierPerson = 'ज्यांच्याशी बोलता त्यांचे नाव';
   static const String invalidEmailAddress = 'वैध ईमेल पत्ता प्रविष्ट करा';
   static const String invalidGstNumber = 'वैध 15 अक्षरी जीएसटी क्रमांक प्रविष्ट करा';
   static const String sectionBasicDetails = 'मूलभूत माहिती';

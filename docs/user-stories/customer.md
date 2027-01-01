@@ -268,8 +268,8 @@ Acceptance criteria:
 
 Business rules:
 - The total is the pending amount shown on the customer card. The report changes nothing in the ledger.
-- The PDF is titled "Pending Amount Statement". It shows the number of pending bills and orders, the message, the open bills and orders with their amounts, and other amounts. At the end the payment QR stands next to TOTAL PENDING; without a UPI ID or with nothing to pay there is no QR.
-- The page layout follows US-REPT-002.
+- The PDF is titled "Pending Amount Statement". It shows the number of pending bills and orders, the total pending in a black box, the message, the open bills and orders with their amounts, and other amounts. At the end the payment QR stands next to TOTAL PENDING; without a UPI ID or with nothing to pay there is no QR.
+- The page layout follows US-REPT-002. On web and desktop the preview fills the whole window, with WhatsApp, Print and Download at the top (US-REPT-004).
 - Reading the open bills and orders may take 8 seconds each. If it takes longer or fails, they are left out without a message, and their amount is in the row "Opening balance / adjustments" (see Q-101).
 - The file is named "Pending_Report_<customer name>.pdf".
 

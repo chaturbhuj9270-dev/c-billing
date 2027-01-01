@@ -1,22 +1,20 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/features/shop/domain/entities/shop.dart';
 
 import 'indic_pdf_table.dart';
 import 'indic_pdf_text.dart';
-import 'report_branding_footer.dart';
+import 'report_style.dart';
 import 'shop_print_images.dart';
 
-/// Meaning of a figure or status word. Only decides its colour.
+/// Meaning of a status word. Warnings are printed in bold.
 enum ReportTone { normal, good, warn, bad }
 
 /// How one table row is drawn. [spacer] and [heading] belong to summary
@@ -25,15 +23,18 @@ enum ReportRowKind { normal, heading, total, spacer }
 
 /// One figure in the strip under the report title.
 class ReportStat {
-  const ReportStat(this.label, this.value, {this.tone = ReportTone.normal});
+  const ReportStat(this.label, this.value, {this.main = false});
 
   final String label;
   final String value;
-  final ReportTone tone;
+
+  /// The figure in the black box. Without one it is the last amount.
+  final bool main;
 }
 
-/// The one look shared by the report PDFs: shop header, summary strip, table
-/// with the column names on every page, totals row, page footer.
+/// The one look shared by the report PDFs (see [ReportStyle]): shop header,
+/// summary strip, table with the column names on every page, totals row, page
+/// footer.
 ///
 /// Presentation only. Callers pass finished texts and totals; nothing here
 /// calculates, reads or writes bills, stock or ledger rows.
@@ -46,6 +47,7 @@ class ReportLayout {
     required this.description,
     required this.shop,
     required this.cellSize,
+    required this.style,
     required IndicPdfTextCache indic,
     required DateTime generatedAt,
   }) : _indic = indic,
@@ -58,34 +60,22 @@ class ReportLayout {
 
   /// Body text size of the tables; column names use the same size in bold.
   final double cellSize;
+  final ReportStyle style;
   final IndicPdfTextCache _indic;
   final DateTime _generatedAt;
   final pw.ImageProvider? _logo;
 
-  static final PdfColor accent = _color(AppTheme.greenPrimary);
-  static final PdfColor _ink = _color(AppTheme.lightText);
-  static final PdfColor _muted = _color(AppTheme.grey700);
-  static final PdfColor _line = _color(AppTheme.grey300);
-  static final PdfColor _stripe = _color(AppTheme.grey50);
-  static final PdfColor _tint = _color(AppTheme.lightScaffold);
-
-  static const double _titleSize = 15;
-  static const double _shopSize = 14;
-  static const double _smallSize = 8;
+  static const double _smallSize = ReportStyle.smallSize;
+  static const double _nextTitleSize = 10;
+  static const double _sectionSize = 12;
   static const double _statSize = 11;
+
+  /// Name printed above the title when the shop has none yet.
+  static const String _appName = 'C-Billing';
 
   /// Rows per table piece. package:pdf lays out everything left of a table
   /// again on each page, so one big table gets slow with many rows.
   static const int _rowsPerPiece = 12;
-
-  static PdfColor _color(Color color) => PdfColor.fromInt(color.toARGB32());
-
-  static PdfColor _toneColor(ReportTone tone) => switch (tone) {
-    ReportTone.normal => _ink,
-    ReportTone.good => _color(AppTheme.green800),
-    ReportTone.warn => _color(AppTheme.orange900),
-    ReportTone.bad => _color(AppTheme.red800),
-  };
 
   static pw.ImageProvider? _decode(String? base64Image) {
     if (base64Image == null || base64Image.isEmpty) return null;
@@ -116,7 +106,7 @@ class ReportLayout {
     required Iterable<Iterable<String>> tables,
     Iterable<ReportStat> stats = const [],
     Iterable<String> texts = const [],
-    double cellSize = 7.5,
+    double cellSize = 9,
   }) async {
     final loaded = shop ?? await _loadShop();
     final ready = loaded == null ? null : await ShopPrintImages.prepare(loaded);
@@ -133,14 +123,19 @@ class ReportLayout {
       ],
       headerFontSize: cellSize,
       cellFontSize: cellSize,
-      fontSizes: const [_smallSize, 10, _statSize, _shopSize, _titleSize],
+      fontSizes: const [
+        _smallSize,
+        _nextTitleSize,
+        _statSize,
+        ReportStyle.shopSize,
+      ],
     );
-    await ReportBrandingFooter.ensureLogoLoaded();
     return ReportLayout._(
       title: title,
       description: about,
       shop: ready,
       cellSize: cellSize,
+      style: await ReportStyle.load(),
       indic: indic,
       generatedAt: DateTime.now(),
     );
@@ -149,7 +144,8 @@ class ReportLayout {
   /// A report made of one table.
   ///
   /// [totals] maps a column to its total and is printed as the last row.
-  /// [flex] gives relative column widths; without it they follow the content.
+  /// Column widths and letter size follow the content, so words and figures
+  /// stay in one piece also with many columns.
   /// [closing] is kept on the same page as the totals row.
   static Future<Uint8List> tableReport({
     required String title,
@@ -159,13 +155,20 @@ class ReportLayout {
     required List<List<String>> rows,
     List<ReportStat> stats = const [],
     Map<int, String> totals = const {},
-    Map<int, double>? flex,
     ReportRowKind Function(List<String> row)? rowKind,
     bool landscape = true,
     Iterable<String> closingTexts = const [],
     List<pw.Widget> Function(ReportLayout layout)? closing,
   }) async {
-    final table = _ReportTable.of(headers, rows, flex: flex, rowKind: rowKind);
+    final table = _ReportTable.of(
+      headers,
+      rows,
+      rowKind: rowKind,
+      totals: totals,
+    );
+    final width =
+        (landscape ? PdfPageFormat.a4.height : PdfPageFormat.a4.width) -
+        2 * ReportStyle.side;
     final layout = await prepare(
       title: title,
       description: description,
@@ -173,16 +176,13 @@ class ReportLayout {
       tables: [table.headers, ...table.rows],
       stats: stats,
       texts: closingTexts,
-      cellSize: headers.length > 13
-          ? 6.5
-          : headers.length > 10
-          ? 7
-          : 7.5,
+      cellSize: (width / table.emWidth).clamp(5.5, 10),
     );
     return layout.save(
       landscape: landscape,
       pageHeader: (page) => [
-        if (page == 1 && stats.isNotEmpty) layout.statStrip(stats),
+        if (page == 1 && stats.isNotEmpty)
+          layout.statStrip(stats, width: width),
         if (rows.isNotEmpty) layout._headerTable(table),
       ],
       content: [
@@ -192,7 +192,10 @@ class ReportLayout {
             child: pw.Center(
               child: pw.Text(
                 'No records for this selection.',
-                style: pw.TextStyle(fontSize: 11, color: _muted),
+                style: const pw.TextStyle(
+                  fontSize: 11,
+                  color: ReportStyle.muted,
+                ),
               ),
             ),
           )
@@ -218,25 +221,25 @@ class ReportLayout {
     List<pw.Widget> Function(int pageNumber)? pageHeader,
     required List<pw.Widget> content,
   }) async {
-    final doc = pw.Document(title: IndicPdfTable.pdfSafe(title));
+    final doc = pw.Document(
+      title: IndicPdfTable.pdfSafe(title),
+      theme: style.theme,
+    );
     doc.addPage(
       pw.MultiPage(
         pageFormat: landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(24, 16, 24, 14),
+        margin: ReportStyle.margin,
         maxPages: 500,
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        header: (context) => ReportBrandingFooter.withTopRightMark(
-          pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-            children: [
-              context.pageNumber == 1 ? _firstHeader() : _nextHeader(),
-              ...?pageHeader?.call(context.pageNumber),
-            ],
-          ),
+        header: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            context.pageNumber == 1 ? _firstHeader() : _nextHeader(),
+            ...?pageHeader?.call(context.pageNumber),
+          ],
         ),
-        footer: (context) => ReportBrandingFooter.below(
-          _pageFooter(context.pageNumber, context.pagesCount),
-        ),
+        footer: (context) =>
+            style.footer(context.pageNumber, context.pagesCount),
         build: (_) => content,
       ),
     );
@@ -252,16 +255,26 @@ class ReportLayout {
     PdfColor? color,
     pw.TextAlign? align,
     double? lineSpacing,
-  }) => _indic.text(
+  }) => _draw(
     value,
-    style: pw.TextStyle(
+    pw.TextStyle(
       fontSize: size,
       fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-      color: color ?? _ink,
+      color: color ?? ReportStyle.ink,
       lineSpacing: lineSpacing,
     ),
+    align,
+  );
+
+  pw.Widget _draw(
+    String value,
+    pw.TextStyle textStyle, [
+    pw.TextAlign? align,
+  ]) => _indic.text(
+    value,
+    style: textStyle,
     textAlign: align,
-    asciiSafe: IndicPdfTable.pdfSafe,
+    asciiSafe: (raw) => style.withRupee(IndicPdfTable.pdfSafe(raw)),
   );
 
   static String _oneLine(String value) => value
@@ -273,72 +286,66 @@ class ReportLayout {
   pw.Widget _firstHeader() {
     final info = shop;
     final name = info?.shopName.trim() ?? '';
-    final address = info == null ? '' : _oneLine(info.address);
     final phone = info?.phone.trim() ?? '';
     final gstin = info?.gstNumber?.trim() ?? '';
-    final contact = [
-      if (phone.isNotEmpty) 'Ph: $phone',
-      if (gstin.isNotEmpty) 'GSTIN: $gstin',
-    ].join('   |   ');
-    return pw.Container(
-      padding: const pw.EdgeInsets.only(bottom: 8),
-      margin: const pw.EdgeInsets.only(bottom: 8),
-      decoration: pw.BoxDecoration(
-        border: pw.Border(bottom: pw.BorderSide(color: accent, width: 1.5)),
-      ),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.center,
+    final about = [
+      if (info != null && _oneLine(info.address).isNotEmpty)
+        _oneLine(info.address),
+      [
+        if (phone.isNotEmpty) 'Ph: $phone',
+        if (gstin.isNotEmpty) 'GSTIN: $gstin',
+      ].join('   |   '),
+    ].where((line) => line.isNotEmpty);
+    return ReportStyle.firstHeader(
+      left: pw.Row(
         children: [
           if (_logo case final logo?) ...[
             pw.SizedBox(
-              width: 40,
-              height: 40,
+              width: 46,
+              height: 46,
               child: pw.Image(logo, fit: pw.BoxFit.contain),
             ),
-            pw.SizedBox(width: 10),
+            pw.SizedBox(width: 12),
           ],
           pw.Expanded(
-            flex: 6,
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                if (name.isNotEmpty) text(name, size: _shopSize, bold: true),
-                if (address.isNotEmpty) ...[
+                text(
+                  name.isEmpty ? _appName : name,
+                  size: ReportStyle.shopSize,
+                  bold: true,
+                ),
+                pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown,
+                  alignment: pw.Alignment.centerLeft,
+                  child: _draw(title, style.titleStyle(ReportStyle.titleSize)),
+                ),
+                for (final line in about) ...[
                   pw.SizedBox(height: 2),
-                  text(address, color: _muted),
-                ],
-                if (contact.isNotEmpty) ...[
-                  pw.SizedBox(height: 2),
-                  text(contact, color: _muted),
+                  text(line, color: ReportStyle.muted),
                 ],
               ],
             ),
           ),
-          pw.SizedBox(width: 16),
-          pw.Expanded(
-            flex: 5,
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                text(
-                  title,
-                  size: _titleSize,
-                  bold: true,
-                  color: accent,
-                  align: pw.TextAlign.right,
-                ),
-                if (description.isNotEmpty) ...[
-                  pw.SizedBox(height: 2),
-                  text(description, bold: true, align: pw.TextAlign.right),
-                ],
-                pw.SizedBox(height: 2),
-                text(
-                  'Generated ${DateFormat('dd MMM yyyy, hh:mm a').format(_generatedAt)}',
-                  color: _muted,
-                  align: pw.TextAlign.right,
-                ),
-              ],
+        ],
+      ),
+      right: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.end,
+        children: [
+          if (description.isNotEmpty) ...[
+            text(
+              description,
+              size: description.length > 40 ? _smallSize : ReportStyle.shopSize,
+              bold: true,
+              align: pw.TextAlign.right,
             ),
+            pw.SizedBox(height: 4),
+          ],
+          text(
+            'Generated ${DateFormat('dd MMM yyyy, hh:mm a').format(_generatedAt)}',
+            color: ReportStyle.muted,
+            align: pw.TextAlign.right,
           ),
         ],
       ),
@@ -347,22 +354,26 @@ class ReportLayout {
 
   pw.Widget _nextHeader() {
     final name = shop?.shopName.trim() ?? '';
-    return pw.Padding(
+    return pw.Container(
       padding: const pw.EdgeInsets.only(bottom: 6),
+      margin: const pw.EdgeInsets.only(bottom: 4),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(
+          bottom: pw.BorderSide(color: ReportStyle.ink, width: 1.5),
+        ),
+      ),
       child: pw.Row(
         children: [
-          pw.Expanded(child: name.isEmpty ? pw.SizedBox() : text(name)),
+          pw.Expanded(child: text(title, size: _nextTitleSize, bold: true)),
           pw.SizedBox(width: 12),
           pw.Expanded(
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.end,
-              children: [
-                text(title, bold: true, color: accent),
-                if (description.isNotEmpty) ...[
-                  pw.SizedBox(width: 8),
-                  pw.Flexible(child: text(description, color: _muted)),
-                ],
-              ],
+            child: text(
+              [
+                name.isEmpty ? _appName : name,
+                if (description.isNotEmpty) description,
+              ].join('  |  '),
+              color: ReportStyle.muted,
+              align: pw.TextAlign.right,
             ),
           ),
         ],
@@ -370,66 +381,106 @@ class ReportLayout {
     );
   }
 
-  pw.Widget _pageFooter(int page, int pages) => pw.Container(
-    margin: const pw.EdgeInsets.only(top: 8),
-    padding: const pw.EdgeInsets.only(top: 4),
-    decoration: pw.BoxDecoration(
-      border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6)),
-    ),
-    child: pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-      children: [
-        text('All amounts are in Rs.', color: _muted),
-        text('Page $page of $pages', color: _muted),
-      ],
-    ),
-  );
+  /// The main figures of the report: name and value side by side, the most
+  /// important one last in a black box. [width] is the space on the page;
+  /// figures that do not fit in one line of boxes go to the next.
+  pw.Widget statStrip(
+    List<ReportStat> stats, {
+    double width = 595 - 2 * ReportStyle.side,
+  }) {
+    if (stats.isEmpty) return pw.SizedBox();
+    final main = stats.firstWhere(
+      (s) => s.main,
+      orElse: () => stats.lastWhere(
+        (s) => s.value.startsWith('Rs'),
+        orElse: () => stats.last,
+      ),
+    );
+    final ordered = [...stats.where((s) => !identical(s, main)), main];
+    double space(ReportStat s) =>
+        _em(s.label) * _smallSize + _em(s.value) * _statSize * 1.06 + 28;
+    final wanted = ordered.fold<double>(0, (t, s) => t + space(s));
+    final lines = math.min((wanted / width).ceil(), ordered.length);
+    final perLine = (ordered.length / lines).ceil();
+    // The last line is full, so the black box always ends at the right.
+    final first = ordered.length - perLine * (lines - 1);
+    final rows = [
+      ordered.sublist(0, first),
+      for (var i = first; i < ordered.length; i += perLine)
+        ordered.sublist(i, math.min(i + perLine, ordered.length)),
+    ];
 
-  /// Equal boxes with the main figures of the report.
-  pw.Widget statStrip(List<ReportStat> stats) => pw.Container(
-    margin: const pw.EdgeInsets.only(bottom: 10),
-    padding: const pw.EdgeInsets.symmetric(vertical: 7),
-    decoration: pw.BoxDecoration(
-      color: _tint,
-      borderRadius: pw.BorderRadius.circular(5),
-    ),
-    child: pw.Row(
-      children: [
-        for (final (i, s) in stats.indexed)
-          pw.Expanded(
-            child: pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 6),
-              decoration: i == 0
-                  ? null
-                  : pw.BoxDecoration(
-                      border: pw.Border(
-                        left: pw.BorderSide(color: _line, width: 0.8),
-                      ),
-                    ),
-              child: pw.Column(
-                children: [
-                  text(s.label, color: _muted, align: pw.TextAlign.center),
-                  pw.SizedBox(height: 3),
-                  pw.FittedBox(
-                    fit: pw.BoxFit.scaleDown,
-                    child: text(
-                      s.value,
-                      size: _statSize,
-                      bold: true,
-                      color: _toneColor(s.tone),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    pw.Widget figureOf(ReportStat s, {required bool inverse}) => pw.FittedBox(
+      fit: pw.BoxFit.scaleDown,
+      alignment: pw.Alignment.centerLeft,
+      child: pw.Row(
+        mainAxisSize: pw.MainAxisSize.min,
+        children: [
+          text(s.label, color: inverse ? PdfColors.white : ReportStyle.muted),
+          pw.SizedBox(width: 7),
+          text(
+            s.value,
+            size: _statSize,
+            bold: true,
+            color: inverse ? PdfColors.white : ReportStyle.ink,
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+
+    pw.Widget box(ReportStat s, int i) {
+      final inverse = identical(s, main);
+      final content = pw.Container(
+        height: 25,
+        alignment: pw.Alignment.centerLeft,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9),
+        decoration: inverse
+            ? const pw.BoxDecoration(color: ReportStyle.ink)
+            : i == 0
+            ? null
+            : const pw.BoxDecoration(
+                border: pw.Border(
+                  left: pw.BorderSide(color: ReportStyle.ink, width: 0.7),
+                ),
+              ),
+        child: figureOf(s, inverse: inverse),
+      );
+      return inverse
+          ? pw.SizedBox(width: math.min(space(s), width), child: content)
+          : pw.Expanded(flex: space(s).round(), child: content);
+    }
+
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 10),
+      child: pw.Column(
+        children: [
+          for (final (n, row) in rows.indexed) ...[
+            if (n > 0) pw.SizedBox(height: 4),
+            pw.Row(children: [for (final (i, s) in row.indexed) box(s, i)]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Rough printed width of [value] in units of its letter size.
+  static double _em(String value) {
+    var width = 0.0;
+    for (final c in value.codeUnits) {
+      width += switch (c) {
+        0x20 || 0x2C || 0x2E || 0x3A || 0x7C || 0x69 || 0x6C => 0.29,
+        0x4D || 0x57 || 0x6D || 0x77 || 0x25 => 0.9,
+        >= 0x41 && <= 0x5A => 0.71,
+        >= 0x30 && <= 0x39 => 0.66,
+        _ => 0.58,
+      };
+    }
+    return width;
+  }
 
   pw.Widget sectionTitle(String value) => pw.Padding(
     padding: const pw.EdgeInsets.only(top: 12, bottom: 5),
-    child: text(value, size: _statSize, bold: true, color: accent),
+    child: text(value, size: _sectionSize, bold: true),
   );
 
   /// A table with its own column names, for documents with several tables.
@@ -440,7 +491,6 @@ class ReportLayout {
   }) {
     final table = _ReportTable.of(headers, rows, flex: flex);
     return pw.Table(
-      border: _tableBorder,
       columnWidths: table.widths,
       defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
       children: [
@@ -450,9 +500,8 @@ class ReportLayout {
     );
   }
 
-  static final pw.TableBorder _tableBorder = pw.TableBorder(
-    bottom: pw.BorderSide(color: _line, width: 0.5),
-    horizontalInside: pw.BorderSide(color: _line, width: 0.5),
+  static const pw.Border _rowLine = pw.Border(
+    bottom: pw.BorderSide(color: ReportStyle.line, width: 0.6),
   );
 
   pw.Widget _headerTable(_ReportTable table) => pw.Table(
@@ -464,7 +513,6 @@ class ReportLayout {
   List<pw.Widget> _bodyTables(_ReportTable table) => [
     for (var from = 0; from < table.rows.length; from += _rowsPerPiece)
       pw.Table(
-        border: _tableBorder,
         columnWidths: table.widths,
         defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
         children: [
@@ -481,16 +529,14 @@ class ReportLayout {
   pw.TableRow _headerRow(_ReportTable table, {bool repeat = false}) =>
       pw.TableRow(
         repeat: repeat,
-        decoration: pw.BoxDecoration(
-          color: _tint,
+        decoration: const pw.BoxDecoration(
           border: pw.Border(
-            top: pw.BorderSide(color: accent, width: 0.8),
-            bottom: pw.BorderSide(color: accent, width: 0.8),
+            bottom: pw.BorderSide(color: ReportStyle.ink, width: 1.4),
           ),
         ),
         children: [
           for (var c = 0; c < table.headers.length; c++)
-            _cell(table, c, table.headers[c], bold: true, color: accent),
+            _cell(table, c, table.headers[c], bold: true, scale: 0.9),
         ],
       );
 
@@ -508,22 +554,24 @@ class ReportLayout {
     final strong = kind != ReportRowKind.normal;
     return pw.TableRow(
       decoration: strong
-          ? pw.BoxDecoration(color: _tint)
-          : r.isOdd
-          ? pw.BoxDecoration(color: _stripe)
-          : null,
+          ? const pw.BoxDecoration(color: ReportStyle.shade, border: _rowLine)
+          : const pw.BoxDecoration(border: _rowLine),
       children: [
         for (var c = 0; c < table.headers.length; c++)
           _cell(
             table,
             c,
             c < row.length ? row[c] : '',
-            bold: strong,
-            color: kind == ReportRowKind.heading
-                ? accent
-                : table.isStatus(c)
-                ? _toneColor(toneOfStatus(row[c]))
-                : null,
+            bold:
+                strong ||
+                table.isBold(c) ||
+                (table.isStatus(c) &&
+                    c < row.length &&
+                    const {
+                      ReportTone.warn,
+                      ReportTone.bad,
+                    }.contains(toneOfStatus(row[c]))),
+            color: table.isSerial(c) ? ReportStyle.muted : null,
           ),
       ],
     );
@@ -534,29 +582,33 @@ class ReportLayout {
       (c) => !totals.containsKey(c) && !table.isSerial(c),
       orElse: () => 0,
     );
-    return pw.Table(
-      columnWidths: table.widths,
-      defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-      children: [
-        pw.TableRow(
-          decoration: pw.BoxDecoration(
-            color: _tint,
-            border: pw.Border(
-              top: pw.BorderSide(color: accent, width: 0.8),
-              bottom: pw.BorderSide(color: accent, width: 0.8),
+    const rule = pw.BorderSide(color: ReportStyle.ink, width: 1.2);
+    return pw.Container(
+      margin: const pw.EdgeInsets.only(bottom: 2),
+      padding: const pw.EdgeInsets.only(bottom: 1.4),
+      // A double line closes the table.
+      decoration: const pw.BoxDecoration(border: pw.Border(bottom: rule)),
+      child: pw.Table(
+        columnWidths: table.widths,
+        defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+        children: [
+          pw.TableRow(
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(top: rule, bottom: rule),
             ),
+            children: [
+              for (var c = 0; c < table.headers.length; c++)
+                _cell(
+                  table,
+                  c,
+                  figure(totals[c] ?? (c == label ? 'Total' : '')),
+                  bold: true,
+                  scale: _ReportTable.totalScale,
+                ),
+            ],
           ),
-          children: [
-            for (var c = 0; c < table.headers.length; c++)
-              _cell(
-                table,
-                c,
-                figure(totals[c] ?? (c == label ? 'TOTAL' : '')),
-                bold: true,
-              ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -566,22 +618,20 @@ class ReportLayout {
     String value, {
     bool bold = false,
     PdfColor? color,
+    double scale = 1,
   }) {
     final align = table.isNumber(c)
         ? pw.Alignment.centerRight
         : pw.Alignment.centerLeft;
     return pw.Container(
       alignment: align,
-      // A text right after a figure needs a visible gap.
-      padding: pw.EdgeInsets.fromLTRB(
-        c > 0 && table.isNumber(c - 1) && !table.isNumber(c) ? 9 : 3,
-        4,
-        3,
-        4,
+      padding: pw.EdgeInsets.symmetric(
+        horizontal: cellSize * _ReportTable.sidePadding,
+        vertical: cellSize * 0.8,
       ),
       child: text(
         value,
-        size: cellSize,
+        size: cellSize * scale,
         bold: bold,
         color: color,
         align: table.isNumber(c) ? pw.TextAlign.right : pw.TextAlign.left,
@@ -607,8 +657,7 @@ class ReportLayout {
     r'^(-?)(?:Rs\.?\s*)?([\d,]*\d)(\.\d+)?(%?)$',
   );
 
-  /// The same number in its printed form: no "Rs." (the footer says it),
-  /// Indian grouping, "12.0" as "12". Other texts come back unchanged.
+  /// The same number in its printed form for a column: no "Rs.", Indian grouping, "12.0" as "12". Other texts come back unchanged.
   static String figure(String raw) {
     final match = _figure.firstMatch(raw.trim());
     if (match == null) return raw;
@@ -689,6 +738,8 @@ class _ReportTable {
     this.kinds,
     this._numbers,
     this.widths,
+    this.emWidth,
+    this._amount,
   );
 
   final List<String> headers;
@@ -696,6 +747,21 @@ class _ReportTable {
   final List<ReportRowKind> kinds;
   final Set<int> _numbers;
   final Map<int, pw.TableColumnWidth> widths;
+
+  /// Width the whole table needs, in units of the letter size.
+  final double emWidth;
+
+  /// The column with the main amount, or null.
+  final int? _amount;
+
+  /// Space left and right of a cell, in units of the letter size.
+  static const double sidePadding = 0.6;
+
+  /// Letters of the totals row compared with the rows above it.
+  static const double totalScale = 1.05;
+
+  /// Bold letters are a little wider.
+  static const double _bold = 1.08;
 
   static const _statusHeaders = {'Status', 'Payment'};
   static const _serialHeaders = {'Sr', '#'};
@@ -726,6 +792,25 @@ class _ReportTable {
   bool isStatus(int c) => _statusHeaders.contains(headers[c]);
   bool isSerial(int c) => _serialHeaders.contains(headers[c]);
 
+  /// What a row is about, and its main amount.
+  bool isBold(int c) => c == _amount || c == _nameColumn;
+
+  /// The first column that is not a number in the list or a date.
+  late final int _nameColumn = headers.indexWhere(
+    (h) => !_serialHeaders.contains(h) && h != 'Date' && h != 'Month',
+  );
+
+  /// The last amount with a total, or the last amount at all.
+  static int? _mainAmount(
+    List<String> headers,
+    Set<int> numbers,
+    Map<int, String> totals,
+  ) {
+    bool isMain(int c) => RegExp('Total|Amount|Value').hasMatch(headers[c]);
+    return totals.keys.where(isMain).lastOrNull ??
+        numbers.where(isMain).lastOrNull;
+  }
+
   static bool _empty(String v) => v.isEmpty || v == '-';
 
   factory _ReportTable.of(
@@ -733,6 +818,7 @@ class _ReportTable {
     List<List<String>> rows, {
     Map<int, double>? flex,
     ReportRowKind Function(List<String> row)? rowKind,
+    Map<int, String> totals = const {},
   }) {
     final kinds = [
       for (final row in rows) rowKind?.call(row) ?? ReportRowKind.normal,
@@ -756,12 +842,32 @@ class _ReportTable {
               value,
         ],
     ];
-    return _ReportTable._(headers, shown, kinds, numbers, {
+    final needed = [
       for (var c = 0; c < headers.length; c++)
-        c: pw.FlexColumnWidth(
-          flex?[c] ?? _contentFlex(headers[c], shown, c, numbers.contains(c)),
+        math.max(
+          _contentWidth(headers[c], [
+            for (final row in shown)
+              if (c < row.length) row[c],
+          ], numbers.contains(c)),
+          // The totals row has larger letters.
+          ReportLayout._em(ReportLayout.figure(totals[c] ?? '')) *
+                  _bold *
+                  totalScale +
+              2 * sidePadding,
         ),
-    });
+    ];
+    return _ReportTable._(
+      headers,
+      shown,
+      kinds,
+      numbers,
+      {
+        for (var c = 0; c < headers.length; c++)
+          c: pw.FlexColumnWidth(flex?[c] ?? needed[c]),
+      },
+      needed.fold(0, (t, w) => t + w),
+      _mainAmount(headers, numbers, totals),
+    );
   }
 
   /// Null when the column is empty.
@@ -776,29 +882,24 @@ class _ReportTable {
     return any ? true : null;
   }
 
-  /// Letters a column needs. Figures and single words must not break; long
-  /// free text may use two lines.
-  static double _contentFlex(
-    String header,
-    List<List<String>> rows,
-    int c,
-    bool number,
-  ) {
-    var longestWord = 0;
-    var longest = 0;
+  /// Width a column needs, in units of the letter size. Figures and single
+  /// words must not break; long free text may use two lines.
+  static double _contentWidth(String header, List<String> values, bool number) {
+    double width(String text) => ReportLayout._em(text) * _bold;
+    var longestWord = 0.0;
+    var longest = 0.0;
     for (final word in header.split(' ')) {
-      longestWord = math.max(longestWord, word.length + 1);
+      longestWord = math.max(longestWord, width(word));
     }
-    for (final row in rows) {
-      if (c >= row.length) continue;
-      longest = math.max(longest, row[c].length);
-      for (final word in row[c].split(' ')) {
-        longestWord = math.max(longestWord, word.length);
+    for (final value in values) {
+      longest = math.max(longest, width(value));
+      for (final word in value.split(RegExp(r'\s'))) {
+        longestWord = math.max(longestWord, width(word));
       }
     }
-    final wanted = number || longest <= 12
-        ? longest.toDouble()
-        : math.max(12.0, longest * 0.62);
-    return math.max(wanted, longestWord.toDouble()).clamp(3, 28) + 2;
+    final wanted = number || longest <= 7.5
+        ? longest
+        : math.max(7.5, longest * 0.62);
+    return math.max(wanted, longestWord).clamp(1.5, 16) + 2 * sidePadding;
   }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
@@ -10,6 +9,7 @@ import '../../../event_order/offline/controllers/event_order_offline_controller.
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../shop/domain/entities/shop.dart';
 import '../../../../core/printing/report_layout.dart';
+import '../../../../core/printing/report_style.dart';
 import '../../../../core/printing/upi_payment_uri.dart';
 
 /// One unpaid bill in the report.
@@ -260,7 +260,7 @@ class CustomerPendingReportService {
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            layout.text('Statement for', color: PdfColors.grey700),
+            layout.text('Statement for', color: ReportStyle.muted),
             pw.SizedBox(height: 2),
             layout.text(customerLabel, size: 14, bold: true),
             if (report.phone.isNotEmpty) ...[
@@ -275,14 +275,14 @@ class CustomerPendingReportService {
             ReportStat('Pending Bills', '${report.bills.length}'),
           if (report.events.isNotEmpty)
             ReportStat('Pending Orders', '${report.events.length}'),
-          ReportStat('Total Pending', total, tone: ReportTone.bad),
+          ReportStat('Total Pending', total),
         ]),
         if (note.isNotEmpty)
           pw.Container(
             padding: const pw.EdgeInsets.fromLTRB(10, 8, 10, 8),
             decoration: pw.BoxDecoration(
               border: pw.Border(
-                left: pw.BorderSide(color: ReportLayout.accent, width: 2),
+                left: pw.BorderSide(color: ReportStyle.ink, width: 2),
               ),
             ),
             child: layout.text(note, size: 10, lineSpacing: 2),
@@ -311,7 +311,7 @@ class CustomerPendingReportService {
           child: pw.Container(
             padding: const pw.EdgeInsets.all(12),
             decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: ReportLayout.accent, width: 1),
+              border: pw.Border.all(color: ReportStyle.ink, width: 1),
               borderRadius: pw.BorderRadius.circular(6),
             ),
             child: pw.Row(
@@ -341,7 +341,7 @@ class CustomerPendingReportService {
                       total,
                       size: 16,
                       bold: true,
-                      color: PdfColors.red800,
+                      color: ReportStyle.ink,
                     ),
                   ],
                 ),
@@ -352,7 +352,7 @@ class CustomerPendingReportService {
         pw.SizedBox(height: 12),
         layout.text(
           'Kindly clear the pending amount at the earliest. Thank you!',
-          color: PdfColors.grey700,
+          color: ReportStyle.muted,
         ),
       ],
     );

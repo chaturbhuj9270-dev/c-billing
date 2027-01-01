@@ -943,6 +943,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       // The page opens on the tap; the statement is built while it is shown.
       await FilePreviewPage.open(
         context,
+        isReport: true,
         source: source,
         fileName: 'Pending Report - $name',
         fileType: FilePreviewType.pdf,

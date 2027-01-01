@@ -33,12 +33,14 @@ class SupplierSummaryWidget extends StatelessWidget {
     return suppliers.where((s) {
       final firstName = (s['firstName'] ?? '').toString().toLowerCase();
       final lastName = (s['lastName'] ?? '').toString().toLowerCase();
+      final person = (s['contactPerson'] ?? '').toString().toLowerCase();
       final contact = (s['contact'] ?? '').toString().toLowerCase();
       final supplierCode = (s['supplierCode'] ?? '').toString().toLowerCase();
       final fullName = '$firstName $lastName';
       return firstName.contains(query) ||
           lastName.contains(query) ||
           fullName.contains(query) ||
+          person.contains(query) ||
           contact.contains(query) ||
           supplierCode.contains(query);
     }).toList();

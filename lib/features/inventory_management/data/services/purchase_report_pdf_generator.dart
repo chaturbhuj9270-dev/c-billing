@@ -85,8 +85,6 @@ class PurchaseReportPdfGenerator {
       
       debugPrint('[PurchaseReport] Table data built: ${data.length} rows, ${headers.length} columns');
 
-      // Calculate column widths based on visible columns
-      final columnWidths = _calculateColumnWidths(visibleColumns);
       final totalByColumn = {
         'quantity': ReportLayout.quantity(totalQty),
         'stock': ReportLayout.quantity(totalRemaining),
@@ -99,7 +97,8 @@ class PurchaseReportPdfGenerator {
         shop: shop,
         headers: headers,
         rows: data,
-        flex: columnWidths,
+        // No fixed widths: columns follow their content, so words such as
+        // "Tablet" or "Warranty" are not broken over two lines.
         stats: [
           ReportStat('Entries', '${purchases.length}'),
           ReportStat('Quantity', ReportLayout.quantity(totalQty)),
@@ -276,42 +275,4 @@ class PurchaseReportPdfGenerator {
         return str.length > 15 ? '${str.substring(0, 15)}...' : str;
     }
   }
-
-  // Calculate column widths based on visible columns
-  static Map<int, double> _calculateColumnWidths(
-    List<ReportColumn> visibleColumns,
-  ) {
-    final widths = <int, double>{};
-    
-    for (int i = 0; i < visibleColumns.length; i++) {
-      final col = visibleColumns[i];
-      widths[i] = _getColumnFlex(col.id);
-    }
-    
-    return widths;
-  }
-
-  // Get flex value for column width
-  static double _getColumnFlex(String columnId) {
-    switch (columnId) {
-      case 'sr_no': return 0.5;
-      case 'product_name': return 2.5;
-      case 'hsn_code': return 1.0;
-      case 'company': return 1.5;
-      case 'supplier': return 1.5;
-      case 'purchase_date': return 1.2;
-      case 'quantity': return 0.7;
-      case 'stock': return 0.7;
-      case 'purchase_price': return 1.0;
-      case 'selling_price': return 1.0;
-      case 'total': return 1.2;
-      case 'unit': return 0.7;
-      case 'production_date': return 1.2;
-      case 'expiry_date': return 1.2;
-      case 'warranty': return 0.8;
-      case 'notes': return 2.0;
-      default: return 1.2; // Custom columns
-    }
-  }
-
 }

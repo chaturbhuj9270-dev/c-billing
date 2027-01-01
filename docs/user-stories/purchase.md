@@ -1,6 +1,6 @@
 # Purchase (PURC)
 
-Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, keeping the exact price when a purchase is edited, and the drug schedule in Add Purchase are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
+Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, keeping the exact price when a purchase is edited, the drug schedule in Add Purchase, and adding a supplier while buying are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
 
 ### US-PURC-001: Download the purchase report
 Status: Implemented
@@ -21,8 +21,10 @@ Business rules:
 - Periods use the purchase date: All, Today, this month, this year, or a custom range. A custom range includes the whole first and last day; with only a start date it covers that one day.
 - The expanded view has its own filters. They start at All and are not copied from the tab.
 - The preview shows the number of entries and today's date. Outside the web app the file is saved in the temporary folder as `purchase_report_<yyyyMMdd_HHmmss>.pdf`.
-- Page 1 shows the number of entries, the quantity, what is in stock now and the total purchase. The last row has the totals of the columns Qty, Stock and Total that are shown.
+- Page 1 shows the number of entries, the quantity, what is in stock now and, in a black box, the total purchase. The last row has the totals of the columns Qty, Stock and Total that are shown.
 - Columns follow the Report Settings. The page layout follows US-REPT-002.
+- The width of a column follows its content, so that words such as "Tablet", "Bottle" or "Warranty" are not split over two lines.
+- On web and desktop the preview fills the whole window (US-REPT-004).
 - The report states the filters used, but the supplier name is missing from it (see Q-003).
 
 Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._generatePurchaseReport`, `_filteredPurchases`, `_buildFilterDescription`, `_buildHeader`, `PurchaseScreenActions.download`), `lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart` (`PurchaseReportPdfGenerator.generate`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.matchesPeriod`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildHeaderMenu`, `_webPageTools`), `lib/common_widgets/action_menu.dart` (`ActionMenu`)
@@ -315,3 +317,28 @@ Business rules:
 Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._buildStockEntryCard`, `_drugScheduleOf`, `_saveDrugSchedule`, `_processPurchase`), `lib/features/inventory_management/presentation/widgets/drug_schedule_field.dart` (`DrugScheduleField`), `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.updateProduct`), `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` (`PurchaseCartSessionPage`), `lib/features/billing/domain/utils/pharmacy_stock_policy.dart` (`PharmacyStockPolicy.normalizeSchedule`, `rxRequirementFor`, `checkPrescription`), `lib/features/billing/domain/utils/bill_processable_item.dart` (`BillProcessableItem.fromCartLine`)
 
 Inventory IDs: INV-PURC-037, INV-PURC-038, INV-PURC-039
+
+### US-PURC-013: Add a supplier while buying
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to add a supplier without leaving the purchase or the product form, so that I can go on at once.
+
+Acceptance criteria:
+- Success: Given I choose a supplier, when I tap to add one, fill in "Agency Name" and save, then "Supplier added successfully" is shown and the new supplier is chosen.
+- Success (existing supplier): Given a supplier with the same name exists, when I save, then no second one is made. The existing one is chosen and "Already exists - selected the existing record" is shown.
+- Validation: Given the agency name is empty, then the save button does not work. Given a contact number that does not have 10 digits, then "Enter a valid 10-digit phone number" is shown.
+- Errors: Given the supplier cannot be saved, then "Error adding supplier" with the reason is shown and the form stays open.
+- Empty states: None in code.
+- Permissions: None in code beyond access to the form from which it is opened.
+
+Business rules:
+- Only "Agency Name" is required. "Supplier Person", the contact number and the GST number are optional. A last name is no longer asked for.
+- Capital letters and extra spaces make no difference when looking for the same name.
+- An older supplier with a middle name is found by its first and last name, and also by its whole name. In both cases it is chosen under its first and last name, without the middle name.
+- When an existing supplier is chosen, the typed person, contact number and GST number are not saved (see Q-126).
+- The GST number is not checked here. The form on the Suppliers page checks it.
+- The supplier is saved without a supplier code.
+
+Source: `lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart` (`QuickAddPartySheet.supplier`, `_QuickAddPartyBodyState._canSave`, `_save`, `_saveSupplier`), `lib/features/inventory_management/domain/utils/quick_add_party_logic.dart` (`findPartyByName`, `partyNameKey`, `isValidOptionalMobile`), `lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart` (`_PurchaseSupplierPickBodyState._quickAdd`), `lib/features/inventory_management/presentation/pages/purchase_page.dart`, `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart`
+
+Inventory IDs: INV-PURC-040, INV-PURC-041

@@ -6,7 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/gst/gst_utils.dart';
 import '../../../../core/printing/indic_pdf_table.dart';
-import '../../../../core/printing/report_branding_footer.dart';
+import '../../../../core/printing/report_style.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import 'gst_tally_csv_builder.dart';
@@ -860,33 +860,29 @@ class GstExportService {
   /// Generates a complete Tally-style 10-Section A4 PDF Compliance Report for CAs.
   static Future<Uint8List> buildPdf(GstSummaryReport report) async {
     final agg = _computeAggregates(report);
-    await ReportBrandingFooter.ensureLogoLoaded();
-    final doc = pw.Document();
+    final look = await ReportStyle.load();
+    final doc = pw.Document(theme: look.theme);
 
-    final titleStyle = pw.TextStyle(
-      fontSize: 15,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.teal900,
-    );
     final sectionStyle = pw.TextStyle(
       fontSize: 10.5,
       fontWeight: pw.FontWeight.bold,
-      color: PdfColors.teal900,
     );
     final subSectionStyle = pw.TextStyle(
       fontSize: 9,
       fontWeight: pw.FontWeight.bold,
-      color: PdfColors.blueGrey800,
     );
-    const smallStyle = pw.TextStyle(fontSize: 8, color: PdfColors.grey700);
+    const smallStyle = pw.TextStyle(fontSize: 8, color: ReportStyle.muted);
     final tableHeaderStyle = pw.TextStyle(
       fontSize: 7.8,
       fontWeight: pw.FontWeight.bold,
-      color: PdfColors.white,
     );
     const tableCellStyle = pw.TextStyle(fontSize: 7.5);
-    const headerDec = pw.BoxDecoration(color: PdfColors.teal900);
-    const subHeaderDec = pw.BoxDecoration(color: PdfColors.blueGrey800);
+    const headerDec = pw.BoxDecoration(
+      color: ReportStyle.shade,
+      border: pw.Border(
+        bottom: pw.BorderSide(color: ReportStyle.ink, width: 1.4),
+      ),
+    );
 
     final shopLabel = report.shopName.isEmpty
         ? 'GST Compliance Report'
@@ -902,19 +898,12 @@ class GstExportService {
       ],
       headerFontSize: 7.8,
       cellFontSize: 7.5,
-      fontSizes: const [8, 9, 10.5, 15],
+      fontSizes: const [8, 9, 10.5, ReportStyle.shopSize],
     );
 
     pw.Widget sectionHeading(String title) => pw.Container(
           width: double.infinity,
           margin: const pw.EdgeInsets.only(top: 12, bottom: 5),
-          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          decoration: const pw.BoxDecoration(
-            color: PdfColors.grey200,
-            border: pw.Border(
-              left: pw.BorderSide(color: PdfColors.teal900, width: 3),
-            ),
-          ),
           child: pw.Text(title, style: sectionStyle),
         );
 
@@ -945,73 +934,58 @@ class GstExportService {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(22, 22, 22, 28),
-        header: (ctx) => ReportBrandingFooter.withTopRightMark(
-          pw.Container(
-            padding: const pw.EdgeInsets.only(bottom: 6),
-            margin: const pw.EdgeInsets.only(bottom: 8),
-            decoration: const pw.BoxDecoration(
-              border: pw.Border(
-                bottom: pw.BorderSide(color: PdfColors.teal900, width: 1),
-              ),
-            ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    indic.text(
-                      shopLabel,
-                      style: titleStyle,
-                      asciiSafe: IndicPdfTable.pdfSafe,
-                    ),
-                    pw.Text(
-                      'GSTIN: ${report.shopGstin?.isNotEmpty == true ? report.shopGstin : 'Not Configured'}',
-                      style: smallStyle,
-                    ),
-                  ],
-                ),
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text('GST COMPLIANCE REPORT (TALLY FORMAT)', style: subSectionStyle),
-                    pw.Text(
-                      'Period: ${report.period.label}  |  FP: ${report.period.fp}',
-                      style: smallStyle,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        footer: (ctx) => ReportBrandingFooter.below(
-          pw.Container(
-            padding: const pw.EdgeInsets.only(top: 5),
-            decoration: const pw.BoxDecoration(
-              border: pw.Border(
-                top: pw.BorderSide(color: PdfColors.grey400, width: 0.5),
-              ),
-            ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                indic.text(
-                  'Generated for CA Review  •  ${report.shopName}  •  FP ${report.period.fp}',
-                  style: smallStyle,
-                  asciiSafe: IndicPdfTable.pdfSafe,
-                ),
-                pw.Text(
-                  'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
-                  style: smallStyle,
-                ),
-              ],
-            ),
+        margin: ReportStyle.margin,
+        footer: (ctx) => look.footer(
+          ctx.pageNumber,
+          ctx.pagesCount,
+          note: pw.Text(
+            'Generated for CA Review | FP ${report.period.fp}',
+            textAlign: pw.TextAlign.center,
+            style: smallStyle,
           ),
         ),
         build: (ctx) => [
+          ReportStyle.firstHeader(
+            left: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                indic.text(
+                  shopLabel,
+                  style: pw.TextStyle(
+                    fontSize: ReportStyle.shopSize,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                  asciiSafe: IndicPdfTable.pdfSafe,
+                ),
+                pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown,
+                  alignment: pw.Alignment.centerLeft,
+                  child: pw.Text(
+                    'GST Compliance Report',
+                    style: look.titleStyle(ReportStyle.titleSize),
+                  ),
+                ),
+                pw.Text(
+                  'GSTIN: ${report.shopGstin?.isNotEmpty == true ? report.shopGstin : 'Not Configured'}',
+                  style: smallStyle,
+                ),
+              ],
+            ),
+            right: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Text(
+                  report.period.label,
+                  textAlign: pw.TextAlign.right,
+                  style: pw.TextStyle(
+                    fontSize: ReportStyle.shopSize,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.Text('Tally Format', style: smallStyle),
+              ],
+            ),
+          ),
           // 1. GST Summary Report
           sectionHeading('1. GST Summary Report'),
           indicTable(
@@ -1083,7 +1057,7 @@ class GstExportService {
               ),
               indicTable(
                 headerStyle: tableHeaderStyle,
-                headerDecoration: subHeaderDec,
+                headerDecoration: headerDec,
                 cellStyle: tableCellStyle,
                 cellAlignments: {
                   0: pw.Alignment.centerLeft,
@@ -1122,7 +1096,7 @@ class GstExportService {
               ),
               indicTable(
                 headerStyle: tableHeaderStyle,
-                headerDecoration: subHeaderDec,
+                headerDecoration: headerDec,
                 cellStyle: tableCellStyle,
                 cellAlignments: {
                   0: pw.Alignment.centerLeft,
@@ -1160,7 +1134,7 @@ class GstExportService {
           else
             indicTable(
               headerStyle: tableHeaderStyle,
-              headerDecoration: subHeaderDec,
+              headerDecoration: headerDec,
               cellStyle: tableCellStyle,
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
@@ -1247,7 +1221,7 @@ class GstExportService {
           else
             indicTable(
               headerStyle: tableHeaderStyle,
-              headerDecoration: subHeaderDec,
+              headerDecoration: headerDec,
               cellStyle: tableCellStyle,
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
@@ -1305,7 +1279,7 @@ class GstExportService {
           sectionHeading('8. GST Reconciliation Report'),
           indicTable(
             headerStyle: tableHeaderStyle,
-            headerDecoration: subHeaderDec,
+            headerDecoration: headerDec,
             cellStyle: tableCellStyle,
             cellAlignments: {
               0: pw.Alignment.centerLeft,
@@ -1340,7 +1314,7 @@ class GstExportService {
           else
             indicTable(
               headerStyle: tableHeaderStyle,
-              headerDecoration: subHeaderDec,
+              headerDecoration: headerDec,
               cellStyle: tableCellStyle,
               cellAlignments: {
                 0: pw.Alignment.centerLeft,

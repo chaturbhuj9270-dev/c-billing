@@ -273,6 +273,7 @@ class _BillsListPageState extends State<BillsListPage>
         if (!mounted) return;
         await FilePreviewPage.open(
           context,
+          isReport: true,
           bytes: pdfBytes,
           fileName: _localizations.billReport,
           fileType: FilePreviewType.pdf,
@@ -307,6 +308,7 @@ class _BillsListPageState extends State<BillsListPage>
       // Navigate to file preview page
       await FilePreviewPage.open(
         context,
+        isReport: true,
         file: tempFile,
         fileName: _localizations.billReport,
         fileType: FilePreviewType.pdf,

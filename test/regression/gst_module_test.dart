@@ -17,6 +17,7 @@ GstSummaryReport _emptySummary(GstPeriod period) => GstSummaryEngine.build(
     );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('GstPeriod presets', () {
     test('Indian financial year and quarterly presets compute exact dates', () {
       final feb2026 = DateTime(2026, 2, 15);

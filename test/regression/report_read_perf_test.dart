@@ -190,7 +190,7 @@ void main() {
       "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_bills_bill_date'",
     ).get();
     expect(rows, isNotEmpty);
-    expect(db.schemaVersion, 29);
+    expect(db.schemaVersion, 30);
     final extra = await db.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_customer_tx_server', 'idx_purchases_product', 'idx_salary_period')",
     ).get();

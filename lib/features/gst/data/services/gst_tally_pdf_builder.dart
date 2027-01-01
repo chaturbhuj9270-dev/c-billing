@@ -4,7 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/printing/indic_pdf_text.dart';
-import '../../../../core/printing/report_branding_footer.dart';
+import '../../../../core/printing/report_style.dart';
 import '../../domain/gst_ca_workings.dart';
 import '../../domain/gst_tally_models.dart';
 
@@ -42,11 +42,7 @@ class GstTallyPdfBuilder {
     'Due date is for monthly GSTR-3B filers. This is a guide, not tax advice - confirm with your CA.',
   ];
 
-  static final PdfColor _navy = PdfColor.fromHex('#1F3A5F');
-  static final PdfColor _green = PdfColor.fromHex('#E2F1E4');
-  static final PdfColor _altRow = PdfColor.fromHex('#FAFBFC');
-  static final PdfColor _border = PdfColor.fromHex('#C9CED6');
-  static const PdfColor _muted = PdfColors.grey700;
+  static const PdfColor _muted = ReportStyle.muted;
 
   static const List<String> _months = [
     'Jan',
@@ -168,24 +164,26 @@ class GstTallyPdfBuilder {
       ? 'CMP-08 (quarterly, composition dealer)'
       : 'GSTR-3B (monthly, regular dealer)';
 
-  /// [rupeeFont] must contain U+20B9; without it amounts use "Rs." because the
-  /// built-in Helvetica has no rupee glyph.
+  /// Looks like the other reports (see [ReportStyle]). [rupeeFont] is only
+  /// needed for the rupee sign when the report letters cannot be read; without
+  /// either, amounts use "Rs.".
   static Future<Uint8List> build(
     GstTallyReport report, {
     pw.Font? rupeeFont,
   }) async {
-    final rs = rupeeFont != null ? '\u20B9' : 'Rs.';
+    final look = await ReportStyle.load();
+    final rs = look.theme != null || rupeeFont != null ? '\u20B9' : 'Rs.';
     String money(int paise) => '$rs ${formatPaise(paise)}';
     final n = formatPaise;
-    await ReportBrandingFooter.ensureLogoLoaded();
-
     final doc = pw.Document(
       title: title,
-      theme: pw.ThemeData.withFont(
-        base: pw.Font.helvetica(),
-        bold: pw.Font.helveticaBold(),
-        fontFallback: [?rupeeFont],
-      ),
+      theme:
+          look.theme ??
+          pw.ThemeData.withFont(
+            base: pw.Font.helvetica(),
+            bold: pw.Font.helveticaBold(),
+            fontFallback: [?rupeeFont],
+          ),
     );
 
     final shop = report.shopName.trim().isEmpty
@@ -200,9 +198,6 @@ class GstTallyPdfBuilder {
     await indic.warm(
       [
         shop,
-        // Meta row paints the full composite; warm it so Marathi shop names
-        // do not fall through to Helvetica / strip in Expanded cells.
-        'Shop name: $shop',
         for (final s in report.allSales) ...[
           s.customerName,
           for (final p in s.parts) ...[p.description, p.unit],
@@ -212,22 +207,19 @@ class GstTallyPdfBuilder {
         for (final s in report.salaries) s.employeeName,
       ],
       fontSize: 8,
-      fontSizes: const [8, 9.5, 11],
+      fontSizes: const [7.5, 8, 11, ReportStyle.shopSize],
     );
     _activeIndic = indic;
 
-    const metaStyle = pw.TextStyle(fontSize: 9.5);
     final sectionBarStyle = pw.TextStyle(
       fontSize: 11,
       fontWeight: pw.FontWeight.bold,
-      color: PdfColors.white,
     );
 
     pw.Widget sectionBar(String text) => pw.Container(
       width: double.infinity,
-      margin: const pw.EdgeInsets.only(top: 10),
-      padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-      color: _navy,
+      margin: const pw.EdgeInsets.only(top: 14),
+      padding: const pw.EdgeInsets.only(bottom: 3),
       child: pw.Text(text, style: sectionBarStyle),
     );
 
@@ -238,7 +230,7 @@ class GstTallyPdfBuilder {
       width: double.infinity,
       padding: const pw.EdgeInsets.all(6),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: _border, width: 0.5),
+        border: pw.Border.all(color: ReportStyle.line, width: 0.6),
       ),
       child: pw.Text(
         text,
@@ -251,29 +243,55 @@ class GstTallyPdfBuilder {
     final pay = report.netPayable;
     final cf = report.carryForward;
 
+    const smallStyle = pw.TextStyle(
+      fontSize: ReportStyle.smallSize,
+      color: _muted,
+    );
     final content = <pw.Widget>[
-      pw.Text(
-        title,
-        style: pw.TextStyle(
-          fontSize: 20,
-          fontWeight: pw.FontWeight.bold,
-          color: _navy,
+      ReportStyle.firstHeader(
+        left: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            indic.text(
+              shop,
+              style: pw.TextStyle(
+                fontSize: ReportStyle.shopSize,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.FittedBox(
+              fit: pw.BoxFit.scaleDown,
+              alignment: pw.Alignment.centerLeft,
+              child: pw.Text(
+                title,
+                style: look.titleStyle(ReportStyle.titleSize),
+              ),
+            ),
+            pw.SizedBox(height: 2),
+            pw.Text('GSTIN: $gstin', style: smallStyle),
+            pw.Text(subtitle, style: smallStyle),
+          ],
+        ),
+        right: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          children: [
+            pw.Text(
+              periodText,
+              textAlign: pw.TextAlign.right,
+              style: pw.TextStyle(
+                fontSize: 10,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(
+              returnLabel(report),
+              textAlign: pw.TextAlign.right,
+              style: smallStyle,
+            ),
+          ],
         ),
       ),
-      pw.SizedBox(height: 2),
-      pw.Text(
-        subtitle,
-        style: const pw.TextStyle(fontSize: 8.5, color: _muted),
-      ),
-      pw.SizedBox(height: 8),
-      _metaRow('Shop name: $shop', 'GSTIN: $gstin', metaStyle),
-      pw.SizedBox(height: 4),
-      _metaRow(
-        'Period: $periodText',
-        'Return: ${returnLabel(report)}',
-        metaStyle,
-      ),
-      pw.SizedBox(height: 10),
       _highlightBox(report, money),
     ];
 
@@ -488,11 +506,7 @@ class GstTallyPdfBuilder {
       pw.SizedBox(height: 16),
       pw.Text(
         annexureTitle,
-        style: pw.TextStyle(
-          fontSize: 16,
-          fontWeight: pw.FontWeight.bold,
-          color: _navy,
-        ),
+        style: look.titleStyle(18),
       ),
       ..._salesRegister(report, rs, sectionBar, emptyNote),
       ..._purchaseRegister(report, rs, sectionBar, emptyNote),
@@ -524,27 +538,14 @@ class GstTallyPdfBuilder {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(28, 26, 28, 26),
-        header: (ctx) =>
-            ReportBrandingFooter.withTopRightMark(pw.SizedBox(height: 0)),
-        footer: (ctx) => ReportBrandingFooter.below(
-          pw.Padding(
-            padding: const pw.EdgeInsets.only(top: 8),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Expanded(
-                  child: pw.Text(
-                    'GST Report - $shop | Period $periodText | A guide, not tax advice',
-                    style: const pw.TextStyle(fontSize: 7.5, color: _muted),
-                  ),
-                ),
-                pw.Text(
-                  'Page ${ctx.pageNumber} / ${ctx.pagesCount}',
-                  style: const pw.TextStyle(fontSize: 7.5, color: _muted),
-                ),
-              ],
-            ),
+        margin: ReportStyle.margin,
+        footer: (ctx) => look.footer(
+          ctx.pageNumber,
+          ctx.pagesCount,
+          note: pw.Text(
+            '$periodText | A guide, not tax advice',
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 7.5, color: _muted),
           ),
         ),
         build: (_) => content,
@@ -565,19 +566,6 @@ class GstTallyPdfBuilder {
     children: [pw.Expanded(child: child)],
   );
 
-  static pw.Widget _metaRow(String left, String right, pw.TextStyle style) {
-    final indic = _activeIndic;
-    pw.Widget side(String text) => indic == null
-        ? pw.Text(text, style: style)
-        : indic.text(text, style: style);
-    return pw.Row(
-      children: [
-        pw.Expanded(child: side(left)),
-        pw.Expanded(child: side(right)),
-      ],
-    );
-  }
-
   static pw.Widget _highlightBox(
     GstTallyReport report,
     String Function(int paise) money,
@@ -585,7 +573,6 @@ class GstTallyPdfBuilder {
     final labelStyle = pw.TextStyle(
       fontSize: 11,
       fontWeight: pw.FontWeight.bold,
-      color: _navy,
     );
     const lineStyle = pw.TextStyle(fontSize: 9);
 
@@ -600,22 +587,31 @@ class GstTallyPdfBuilder {
             ),
           ]
         : <pw.Widget>[
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                pw.Text('GST TO PAY IN CASH', style: labelStyle),
-                pw.Text(
-                  money(report.netPayable.totalGstPaise),
-                  style: pw.TextStyle(
-                    fontSize: 20,
-                    fontWeight: pw.FontWeight.bold,
-                    color: _navy,
+            pw.Container(
+              color: ReportStyle.ink,
+              margin: const pw.EdgeInsets.only(bottom: 7),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 7,
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    'GST TO PAY IN CASH',
+                    style: labelStyle.copyWith(color: PdfColors.white),
                   ),
-                ),
-              ],
+                  pw.Text(
+                    money(report.netPayable.totalGstPaise),
+                    style: pw.TextStyle(
+                      fontSize: 18,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.white,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            pw.SizedBox(height: 4),
             for (final (label, value) in [
               (
                 'CGST + SGST + IGST to pay',
@@ -656,10 +652,11 @@ class GstTallyPdfBuilder {
 
     return pw.Container(
       width: double.infinity,
-      padding: const pw.EdgeInsets.fromLTRB(10, 8, 10, 8),
-      decoration: pw.BoxDecoration(
-        color: _green,
-        border: pw.Border.all(color: _navy, width: 1.2),
+      padding: const pw.EdgeInsets.only(bottom: 5),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(
+          bottom: pw.BorderSide(color: ReportStyle.ink, width: 1.2),
+        ),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -671,9 +668,9 @@ class GstTallyPdfBuilder {
   static pw.Widget _pointsBox(List<String> points) => pw.Container(
     width: double.infinity,
     padding: const pw.EdgeInsets.fromLTRB(10, 7, 10, 6),
-    decoration: pw.BoxDecoration(
-      color: PdfColor.fromHex('#FFF6E0'),
-      border: pw.Border.all(color: PdfColor.fromHex('#D9A021'), width: 1),
+    decoration: const pw.BoxDecoration(
+      color: ReportStyle.shade,
+      border: pw.Border(left: pw.BorderSide(color: ReportStyle.ink, width: 3)),
     ),
     child: pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -725,7 +722,6 @@ class GstTallyPdfBuilder {
       final style = pw.TextStyle(
         fontSize: fontSize,
         fontWeight: bold || header ? pw.FontWeight.bold : pw.FontWeight.normal,
-        color: header ? PdfColors.white : PdfColors.black,
       );
       final align = leftAligned.contains(col)
           ? pw.TextAlign.left
@@ -734,19 +730,23 @@ class GstTallyPdfBuilder {
           ? pw.Text(text, textAlign: align, style: style)
           : indic.text(text, textAlign: align, style: style);
       return pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.6),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.6),
         child: child,
       );
     }
 
     return pw.Table(
-      border: pw.TableBorder.all(color: _border, width: 0.5),
       columnWidths: widths,
       defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
       children: [
         pw.TableRow(
           repeat: true,
-          decoration: pw.BoxDecoration(color: _navy),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(
+              top: pw.BorderSide(color: ReportStyle.ink, width: 1.4),
+              bottom: pw.BorderSide(color: ReportStyle.ink, width: 1.4),
+            ),
+          ),
           children: [
             for (var c = 0; c < headers.length; c++)
               cell(headers[c], c, header: true),
@@ -754,9 +754,12 @@ class GstTallyPdfBuilder {
         ),
         for (var r = 0; r < rows.length; r++)
           pw.TableRow(
-            decoration: highlightRows.contains(r)
-                ? pw.BoxDecoration(color: _green)
-                : (r.isOdd ? pw.BoxDecoration(color: _altRow) : null),
+            decoration: pw.BoxDecoration(
+              color: highlightRows.contains(r) ? ReportStyle.shade : null,
+              border: const pw.Border(
+                bottom: pw.BorderSide(color: ReportStyle.line, width: 0.6),
+              ),
+            ),
             children: [
               for (var c = 0; c < rows[r].length; c++)
                 cell(rows[r][c], c, bold: highlightRows.contains(r)),

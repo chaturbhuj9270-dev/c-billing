@@ -32,25 +32,68 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// flutter test --dart-define=REPORT_DIR=/path test/regression/report_layout_test.dart
 const _dir = String.fromEnvironment('REPORT_DIR');
 
-/// Drawn text of each page, words separated by one space.
+/// Drawn text of each page, words separated by one space. Every font writes
+/// its own codes, so they are read back through the font's character list.
 List<String> _pages(Uint8List pdf) {
   final raw = latin1.decode(pdf);
-  final pages = <String>[];
-  for (final m in RegExp(r'stream\r?\n').allMatches(raw)) {
-    final end = raw.indexOf('endstream', m.end);
-    String content;
+  final objects = {
+    for (final m in RegExp(r'(\d+) 0 obj').allMatches(raw))
+      m[1]!: raw.substring(m.end, raw.indexOf('endobj', m.end)),
+  };
+  String content(String id) {
+    final body = objects[id]!;
+    final start = RegExp(r'stream\r?\n').firstMatch(body)!.end;
+    final end = body.lastIndexOf('endstream');
+    final bytes = latin1.encode(body.substring(start, end));
     try {
-      content = latin1.decode(zlib.decode(pdf.sublist(m.end, end)));
+      return latin1.decode(zlib.decode(bytes));
     } catch (_) {
-      continue; // A picture or font.
+      return latin1.decode(bytes);
     }
-    if (!content.contains(' Tf')) continue;
-    pages.add(
-      RegExp(r'\[\(((?:\\.|[^\\)])*)\)\]TJ')
-          .allMatches(content)
-          .map((t) => t[1]!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e[1]!))
-          .join(' '),
-    );
+  }
+
+  final letters = <String, Map<String, String>>{};
+  for (final m in RegExp(r'/(F\d+) (\d+) 0 R').allMatches(raw)) {
+    letters.putIfAbsent(m[1]!, () {
+      final list = RegExp(
+        r'/ToUnicode (\d+) 0 R',
+      ).firstMatch(objects[m[2]!] ?? '');
+      if (list == null) return const {};
+      return {
+        for (final c in RegExp(
+          r'<([0-9A-F]{4})> <([0-9A-F]{4,})>',
+        ).allMatches(content(list[1]!)))
+          c[1]!: String.fromCharCode(int.parse(c[2]!, radix: 16)),
+      };
+    });
+  }
+
+  final pages = <String>[];
+  for (final body in objects.values) {
+    if (!RegExp(r'/Type ?/Page\b(?!s)').hasMatch(body)) continue;
+    final ids = RegExp(
+      r'/Contents ?\[?((?: ?\d+ 0 R)+)',
+    ).firstMatch(body)![1]!;
+    final drawn = [
+      for (final id in RegExp(r'(\d+) 0 R').allMatches(ids)) content(id[1]!),
+    ].join('\n');
+    var font = '';
+    final words = <String>[];
+    for (final m in RegExp(
+      r'/(F\d+) [\d.]+ Tf|\[<([0-9a-fA-F]*)>\]TJ|\[\(((?:\\.|[^\\)])*)\)\]TJ',
+    ).allMatches(drawn)) {
+      if (m[1] != null) {
+        font = m[1]!;
+      } else if (m[2] != null) {
+        words.add([
+          for (final c in RegExp('.{4}').allMatches(m[2]!.toUpperCase()))
+            letters[font]?[c[0]!] ?? '?',
+        ].join());
+      } else {
+        words.add(m[3]!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e[1]!));
+      }
+    }
+    pages.add(words.join(' '));
   }
   return pages;
 }
@@ -210,7 +253,9 @@ void main() {
     for (var n = 1; n <= 45; n++) {
       expect(text, contains('Product Number $n With'));
     }
-    expect(text, contains('45,225.00'));
+    expect(text, contains('Total Purchase ₹45,225.00'));
+    // The totals row, in one piece.
+    expect(text, contains('Total 450 112.5 45,225.00'));
     expect(text, contains('112.5'));
   });
 
@@ -293,6 +338,8 @@ void main() {
     );
     final text = await _text('expenses', result.bytes);
     expect(text, contains('BY CATEGORY'));
+    // The amount is in the black box at the end, not the name of a category.
+    expect(text, contains(RegExp(r'Top \w+ Total ₹36,000\.00 Sr Date')));
     expect(text, contains('PAID VIA'));
   });
 
@@ -412,7 +459,7 @@ void main() {
     expect(text, contains('1,20,000.00'));
     expect(text, contains('600.00'));
     expect(text, contains('Opening balance / adjustments 200.00'));
-    expect(text, contains('Rs. 1,20,800.00'));
+    expect(text, contains('₹1,20,800.00'));
     expect(text, contains('Dear Customer'));
   });
 

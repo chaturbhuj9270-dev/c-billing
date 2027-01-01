@@ -175,7 +175,7 @@ As a shop owner or employee with access to invoices, I want the Bill Report to s
 Acceptance criteria:
 - Success: Given bills in the list, when I tap the document icon, then "Generating bill report..." appears and a PDF preview opens. The PDF is titled "Sales Report". Its last three columns are Bill Total, Paid and Pending.
 - Success (partial payment): Given a bill of 1000 with 400 paid, when it is in the report, then it shows 1,000.00, 400.00 and 600.00.
-- Success (totals): Given the report, when I look at the figures at the top of page 1 or at the TOTAL row at the end, then I see the total sales, Paid and Pending of all bills in the report.
+- Success (totals): Given the report, when I look at the figures at the top of page 1 or at the Total row at the end, then I see the total sales, Paid and Pending of all bills in the report. At the top, Total Sales is the last figure, in a black box.
 - Validation: Given a report is already being created, when I tap the icon again, then the second request is ignored.
 - Errors: Given the report fails or takes longer than 60 seconds, when it stops, then "Failed to generate report" and the reason are shown.
 - Empty states: Given no bill matches the filters, when I tap the icon, then "No bill data to generate report" appears.
@@ -188,9 +188,10 @@ Business rules:
 - Page 1 also shows the number of bills and items, the quantity and the amount, and the discount and tax when they are above 0.
 - Bill numbers are printed in full. The page layout and long names follow US-REPT-002.
 - The preview page and the messages still call it the Bill Report.
+- On web and desktop the preview fills the whole window (US-REPT-004).
 - Amounts have 2 decimals and come from the saved bill. After a return, Paid and Pending are lower but Bill Total is not (see Q-010).
 
-Source: `lib/features/billing/data/services/bill_report_pdf_generator.dart` (`BillReportPdfGenerator.generate`, `_billMoneyCells`, `_calculateColumnWidths`), `lib/core/printing/report_layout.dart` (`ReportLayout.tableReport`), `lib/features/billing/domain/utils/bill_report_table_columns.dart` (`BillReportTableColumns.buildHeaders`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_generateBillReport`)
+Source: `lib/features/billing/data/services/bill_report_pdf_generator.dart` (`BillReportPdfGenerator.generate`, `_billMoneyCells`), `lib/core/printing/report_layout.dart` (`ReportLayout.tableReport`), `lib/features/billing/domain/utils/bill_report_table_columns.dart` (`BillReportTableColumns.buildHeaders`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_generateBillReport`)
 
 Inventory IDs: INV-BILL-028, INV-BILL-029, INV-BILL-030, INV-BILL-031, INV-BILL-032
 

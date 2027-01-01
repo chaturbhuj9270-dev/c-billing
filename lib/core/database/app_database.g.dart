@@ -1615,6 +1615,18 @@ class $SupplierRecordsTable extends SupplierRecords
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _contactPersonMeta = const VerificationMeta(
+    'contactPerson',
+  );
+  @override
+  late final GeneratedColumn<String> contactPerson = GeneratedColumn<String>(
+    'contact_person',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _supplierCodeMeta = const VerificationMeta(
     'supplierCode',
   );
@@ -1739,6 +1751,7 @@ class $SupplierRecordsTable extends SupplierRecords
     firstName,
     middleName,
     lastName,
+    contactPerson,
     supplierCode,
     contact,
     address,
@@ -1789,6 +1802,15 @@ class $SupplierRecordsTable extends SupplierRecords
       context.handle(
         _lastNameMeta,
         lastName.isAcceptableOrUnknown(data['last_name']!, _lastNameMeta),
+      );
+    }
+    if (data.containsKey('contact_person')) {
+      context.handle(
+        _contactPersonMeta,
+        contactPerson.isAcceptableOrUnknown(
+          data['contact_person']!,
+          _contactPersonMeta,
+        ),
       );
     }
     if (data.containsKey('supplier_code')) {
@@ -1894,6 +1916,10 @@ class $SupplierRecordsTable extends SupplierRecords
         DriftSqlType.string,
         data['${effectivePrefix}last_name'],
       )!,
+      contactPerson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contact_person'],
+      )!,
       supplierCode: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}supplier_code'],
@@ -1949,6 +1975,9 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
   final String firstName;
   final String middleName;
   final String lastName;
+
+  /// Person to talk to at the agency; the name columns hold the agency name.
+  final String contactPerson;
   final String supplierCode;
   final String contact;
   final String address;
@@ -1967,6 +1996,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     required this.firstName,
     required this.middleName,
     required this.lastName,
+    required this.contactPerson,
     required this.supplierCode,
     required this.contact,
     required this.address,
@@ -1988,6 +2018,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     map['first_name'] = Variable<String>(firstName);
     map['middle_name'] = Variable<String>(middleName);
     map['last_name'] = Variable<String>(lastName);
+    map['contact_person'] = Variable<String>(contactPerson);
     map['supplier_code'] = Variable<String>(supplierCode);
     map['contact'] = Variable<String>(contact);
     map['address'] = Variable<String>(address);
@@ -2010,6 +2041,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       firstName: Value(firstName),
       middleName: Value(middleName),
       lastName: Value(lastName),
+      contactPerson: Value(contactPerson),
       supplierCode: Value(supplierCode),
       contact: Value(contact),
       address: Value(address),
@@ -2034,6 +2066,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       firstName: serializer.fromJson<String>(json['firstName']),
       middleName: serializer.fromJson<String>(json['middleName']),
       lastName: serializer.fromJson<String>(json['lastName']),
+      contactPerson: serializer.fromJson<String>(json['contactPerson']),
       supplierCode: serializer.fromJson<String>(json['supplierCode']),
       contact: serializer.fromJson<String>(json['contact']),
       address: serializer.fromJson<String>(json['address']),
@@ -2055,6 +2088,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       'firstName': serializer.toJson<String>(firstName),
       'middleName': serializer.toJson<String>(middleName),
       'lastName': serializer.toJson<String>(lastName),
+      'contactPerson': serializer.toJson<String>(contactPerson),
       'supplierCode': serializer.toJson<String>(supplierCode),
       'contact': serializer.toJson<String>(contact),
       'address': serializer.toJson<String>(address),
@@ -2074,6 +2108,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     String? firstName,
     String? middleName,
     String? lastName,
+    String? contactPerson,
     String? supplierCode,
     String? contact,
     String? address,
@@ -2090,6 +2125,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     firstName: firstName ?? this.firstName,
     middleName: middleName ?? this.middleName,
     lastName: lastName ?? this.lastName,
+    contactPerson: contactPerson ?? this.contactPerson,
     supplierCode: supplierCode ?? this.supplierCode,
     contact: contact ?? this.contact,
     address: address ?? this.address,
@@ -2110,6 +2146,9 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
           ? data.middleName.value
           : this.middleName,
       lastName: data.lastName.present ? data.lastName.value : this.lastName,
+      contactPerson: data.contactPerson.present
+          ? data.contactPerson.value
+          : this.contactPerson,
       supplierCode: data.supplierCode.present
           ? data.supplierCode.value
           : this.supplierCode,
@@ -2137,6 +2176,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
           ..write('firstName: $firstName, ')
           ..write('middleName: $middleName, ')
           ..write('lastName: $lastName, ')
+          ..write('contactPerson: $contactPerson, ')
           ..write('supplierCode: $supplierCode, ')
           ..write('contact: $contact, ')
           ..write('address: $address, ')
@@ -2158,6 +2198,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     firstName,
     middleName,
     lastName,
+    contactPerson,
     supplierCode,
     contact,
     address,
@@ -2178,6 +2219,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
           other.firstName == this.firstName &&
           other.middleName == this.middleName &&
           other.lastName == this.lastName &&
+          other.contactPerson == this.contactPerson &&
           other.supplierCode == this.supplierCode &&
           other.contact == this.contact &&
           other.address == this.address &&
@@ -2196,6 +2238,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
   final Value<String> firstName;
   final Value<String> middleName;
   final Value<String> lastName;
+  final Value<String> contactPerson;
   final Value<String> supplierCode;
   final Value<String> contact;
   final Value<String> address;
@@ -2212,6 +2255,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     this.firstName = const Value.absent(),
     this.middleName = const Value.absent(),
     this.lastName = const Value.absent(),
+    this.contactPerson = const Value.absent(),
     this.supplierCode = const Value.absent(),
     this.contact = const Value.absent(),
     this.address = const Value.absent(),
@@ -2229,6 +2273,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     required String firstName,
     this.middleName = const Value.absent(),
     this.lastName = const Value.absent(),
+    this.contactPerson = const Value.absent(),
     this.supplierCode = const Value.absent(),
     required String contact,
     this.address = const Value.absent(),
@@ -2250,6 +2295,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     Expression<String>? firstName,
     Expression<String>? middleName,
     Expression<String>? lastName,
+    Expression<String>? contactPerson,
     Expression<String>? supplierCode,
     Expression<String>? contact,
     Expression<String>? address,
@@ -2267,6 +2313,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
       if (firstName != null) 'first_name': firstName,
       if (middleName != null) 'middle_name': middleName,
       if (lastName != null) 'last_name': lastName,
+      if (contactPerson != null) 'contact_person': contactPerson,
       if (supplierCode != null) 'supplier_code': supplierCode,
       if (contact != null) 'contact': contact,
       if (address != null) 'address': address,
@@ -2286,6 +2333,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     Value<String>? firstName,
     Value<String>? middleName,
     Value<String>? lastName,
+    Value<String>? contactPerson,
     Value<String>? supplierCode,
     Value<String>? contact,
     Value<String>? address,
@@ -2303,6 +2351,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
       firstName: firstName ?? this.firstName,
       middleName: middleName ?? this.middleName,
       lastName: lastName ?? this.lastName,
+      contactPerson: contactPerson ?? this.contactPerson,
       supplierCode: supplierCode ?? this.supplierCode,
       contact: contact ?? this.contact,
       address: address ?? this.address,
@@ -2333,6 +2382,9 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     }
     if (lastName.present) {
       map['last_name'] = Variable<String>(lastName.value);
+    }
+    if (contactPerson.present) {
+      map['contact_person'] = Variable<String>(contactPerson.value);
     }
     if (supplierCode.present) {
       map['supplier_code'] = Variable<String>(supplierCode.value);
@@ -2375,6 +2427,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
           ..write('firstName: $firstName, ')
           ..write('middleName: $middleName, ')
           ..write('lastName: $lastName, ')
+          ..write('contactPerson: $contactPerson, ')
           ..write('supplierCode: $supplierCode, ')
           ..write('contact: $contact, ')
           ..write('address: $address, ')
@@ -21261,6 +21314,7 @@ typedef $$SupplierRecordsTableCreateCompanionBuilder =
       required String firstName,
       Value<String> middleName,
       Value<String> lastName,
+      Value<String> contactPerson,
       Value<String> supplierCode,
       required String contact,
       Value<String> address,
@@ -21279,6 +21333,7 @@ typedef $$SupplierRecordsTableUpdateCompanionBuilder =
       Value<String> firstName,
       Value<String> middleName,
       Value<String> lastName,
+      Value<String> contactPerson,
       Value<String> supplierCode,
       Value<String> contact,
       Value<String> address,
@@ -21322,6 +21377,11 @@ class $$SupplierRecordsTableFilterComposer
 
   ColumnFilters<String> get lastName => $composableBuilder(
     column: $table.lastName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contactPerson => $composableBuilder(
+    column: $table.contactPerson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21410,6 +21470,11 @@ class $$SupplierRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get contactPerson => $composableBuilder(
+    column: $table.contactPerson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get supplierCode => $composableBuilder(
     column: $table.supplierCode,
     builder: (column) => ColumnOrderings(column),
@@ -21486,6 +21551,11 @@ class $$SupplierRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get lastName =>
       $composableBuilder(column: $table.lastName, builder: (column) => column);
+
+  GeneratedColumn<String> get contactPerson => $composableBuilder(
+    column: $table.contactPerson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get supplierCode => $composableBuilder(
     column: $table.supplierCode,
@@ -21566,6 +21636,7 @@ class $$SupplierRecordsTableTableManager
                 Value<String> firstName = const Value.absent(),
                 Value<String> middleName = const Value.absent(),
                 Value<String> lastName = const Value.absent(),
+                Value<String> contactPerson = const Value.absent(),
                 Value<String> supplierCode = const Value.absent(),
                 Value<String> contact = const Value.absent(),
                 Value<String> address = const Value.absent(),
@@ -21582,6 +21653,7 @@ class $$SupplierRecordsTableTableManager
                 firstName: firstName,
                 middleName: middleName,
                 lastName: lastName,
+                contactPerson: contactPerson,
                 supplierCode: supplierCode,
                 contact: contact,
                 address: address,
@@ -21600,6 +21672,7 @@ class $$SupplierRecordsTableTableManager
                 required String firstName,
                 Value<String> middleName = const Value.absent(),
                 Value<String> lastName = const Value.absent(),
+                Value<String> contactPerson = const Value.absent(),
                 Value<String> supplierCode = const Value.absent(),
                 required String contact,
                 Value<String> address = const Value.absent(),
@@ -21616,6 +21689,7 @@ class $$SupplierRecordsTableTableManager
                 firstName: firstName,
                 middleName: middleName,
                 lastName: lastName,
+                contactPerson: contactPerson,
                 supplierCode: supplierCode,
                 contact: contact,
                 address: address,

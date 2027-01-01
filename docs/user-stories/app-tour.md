@@ -52,6 +52,7 @@ Business rules:
 - Some steps are only for phones and some only for web, Windows and macOS.
 - Some steps have a row of pictures that light up one after the other to show how things work.
 - When the device asks for less motion, there are no moving effects and no paper bits.
+- The tour "Suppliers" says to write the agency name, the supplier person and the phone number, and to search by agency or person (US-SUPP-003, US-SUPP-004).
 - The texts are in English, Hindi and Marathi and follow the app language.
 
 Source: `lib/features/app_tour/app_tour.dart` (`AppTour.start`, `_openModule`, `_finish`), `lib/features/app_tour/tour_player.dart` (`TourPlayer`, `_TourPlayerState._show`, `_goTo`, `_leavePage`, `_onKey`, `_TourCard`), `lib/features/app_tour/tour_finder.dart` (`TourFinder.locate`), `lib/features/app_tour/tour_scene.dart` (`TourFlow`, `TourConfetti`), `lib/features/app_tour/tour_models.dart` (`TourModule.stepsFor`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_tourPage`)
@@ -169,6 +170,8 @@ Acceptance criteria:
 
 Business rules:
 - It explains only. No button of the window is pressed.
+- In the supplier form, "Agency Name" and "Supplier Person" have their own explanation (US-SUPP-003).
+- The first card of every preview, also of a bill and on a phone, says that on a computer the report buttons are at the top (US-REPT-004).
 - It has no "Skip This Part", and no paper bits, and does not count as a seen tour.
 - It also explains the parts that every page has, such as Back and Close.
 - Lines of a list that look alike are explained once.

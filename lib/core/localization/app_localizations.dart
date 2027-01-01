@@ -13038,6 +13038,50 @@ class AppLocalizations {
     }
   }
 
+  String get agencyName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.agencyName;
+      case 'Marathi':
+        return MarathiLocalization.agencyName;
+      default:
+        return EnglishLocalization.agencyName;
+    }
+  }
+
+  String get enterAgencyName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterAgencyName;
+      case 'Marathi':
+        return MarathiLocalization.enterAgencyName;
+      default:
+        return EnglishLocalization.enterAgencyName;
+    }
+  }
+
+  String get supplierPerson {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.supplierPerson;
+      case 'Marathi':
+        return MarathiLocalization.supplierPerson;
+      default:
+        return EnglishLocalization.supplierPerson;
+    }
+  }
+
+  String get enterSupplierPerson {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterSupplierPerson;
+      case 'Marathi':
+        return MarathiLocalization.enterSupplierPerson;
+      default:
+        return EnglishLocalization.enterSupplierPerson;
+    }
+  }
+
   String get contactPerson {
     switch (languageCode) {
       case 'Hindi':

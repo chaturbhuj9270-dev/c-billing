@@ -188,16 +188,8 @@ class InventoryReportService {
       stats: [
         ReportStat('Products', '${products.length}'),
         ReportStat('Total Units', ReportLayout.quantity(totalStock)),
-        ReportStat(
-          'Low Stock',
-          '$low',
-          tone: low > 0 ? ReportTone.warn : ReportTone.normal,
-        ),
-        ReportStat(
-          'Out Of Stock',
-          '$out',
-          tone: out > 0 ? ReportTone.bad : ReportTone.normal,
-        ),
+        ReportStat('Low Stock', '$low'),
+        ReportStat('Out Of Stock', '$out'),
         ReportStat('Stock Value', ReportLayout.rupees(totalValue)),
       ],
       totals: {

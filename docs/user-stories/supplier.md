@@ -1,6 +1,6 @@
 # Supplier (SUPP)
 
-Coverage: partial. Only how a purchase raises what the shop owes a supplier, and the order of the supplier ledger, are described here. Adding and changing suppliers, payments, manual entries, return credits, filters and reports are not written yet.
+Coverage: partial. Only how a purchase raises what the shop owes a supplier, the order of the supplier ledger, the agency name and supplier person, and searching the supplier list are described here. Adding a supplier while buying is in US-PURC-013. The other fields of the supplier form, deleting, payments, manual entries, return credits, filters and reports are not written yet.
 
 ### US-SUPP-001: Add every purchase to the supplier ledger once
 Status: Implemented
@@ -45,3 +45,52 @@ Business rules:
 Source: `lib/features/supplier/domain/utils/supplier_ledger_math.dart` (`SupplierLedgerMath.compareLedgerOrder`), `lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart` (`SupplierTransactionOfflineController.getTransactionsBySupplierId`, `recomputePendingPayable`)
 
 Inventory IDs: INV-SUPP-003
+
+### US-SUPP-003: Save a supplier as an agency with a supplier person
+Status: Implemented
+
+As a shop owner or employee with access to Suppliers, I want to save the name of the agency and of the person I talk to there, so that I know whom to call.
+
+Acceptance criteria:
+- Success (new): Given the form "Add New Supplier", when I fill in "Agency Name" and "Contact Number" and save, then the supplier is saved. "Supplier Person" is optional.
+- Success (card): Given a supplier with a supplier person, when I look at the list, then the card shows the person beside a person icon, below the agency name.
+- Success (older supplier): Given a supplier saved earlier with first, middle and last name, when I open it for editing, then "Agency Name" shows these names as one text. When I save, this text is the agency name and the separate middle and last names are emptied.
+- Success (other devices): Given the supplier is sent to the server, then the supplier person is sent with it and appears on my other devices that have this app version.
+- Validation: Given an empty agency name or only spaces, when I save, then "Agency Name is required" is shown and nothing is saved.
+- Errors: Given the supplier cannot be saved, then a message is shown and the form stays open.
+- Empty states: Given no supplier person, then the card has no line for it.
+- Permissions: Given I am an employee without access to Suppliers, then the page is not available to me.
+
+Business rules:
+- Spaces at the start and end of the agency name are removed, and several spaces in a row become one.
+- There are no fields for first, middle and last name any more. An older supplier keeps its old name until it is saved again.
+- Until then the card shows only its first and last name. A middle name appears in the edit form, and on the card only after saving (see Q-125).
+- Purchases saved earlier keep the supplier name that was stored on them.
+- The amount owed to the supplier and the ledger are not changed by this.
+- On suppliers saved before this version the supplier person is empty.
+
+Source: `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` (`_wholeName`, `_showEditSupplierSheet`, `_buildSupplierFormSheet`, `_buildInputField`, `_saveSupplier`), `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` (`_SupplierCard`), `lib/features/supplier/offline/controllers/supplier_offline_controller.dart` (`SupplierOfflineController.addSupplier`, `updateSupplier`), `lib/features/supplier/offline/entities/supplier_entity.dart` (`SupplierEntity.fromServer`, `toSyncPayload`), `lib/core/database/app_database.dart` (`SupplierRecords.contactPerson`, `_addMissingColumns`), `lib/features/supplier/data/services/supplier_api_service.dart` (`SupplierApiService.updateSupplier`)
+
+Inventory IDs: INV-SUPP-004, INV-SUPP-005, INV-SUPP-006, INV-SUPP-007
+
+### US-SUPP-004: Find a supplier by agency or person
+Status: Implemented
+
+As a shop owner or employee with access to Suppliers, I want to search by the agency or the person, so that I find a supplier by the name I remember.
+
+Acceptance criteria:
+- Success: Given the supplier list, when I type a part of the agency name or of the supplier person, then the matching suppliers are shown.
+- Success (figures): Given a search for an agency or a person, when the list changes, then the number of suppliers and the pending amount above it are for the same suppliers.
+- Validation: Capital and small letters make no difference.
+- Errors: None in code.
+- Empty states: Given nothing matches, then a message says that no results were found.
+- Permissions: Same as US-SUPP-003.
+
+Business rules:
+- The list also searches the contact number, supplier code, email and GST number. The figures above it do not search email and GST number.
+- For an older supplier, the middle name is not searched here (see Q-125).
+- When a supplier is chosen for a purchase, the person is not searched (see Q-128).
+
+Source: `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` (`SupplierListWidget._filteredAndSortedSuppliers`), `lib/features/supplier/presentation/widgets/supplier_summary_widget.dart` (`SupplierSummaryWidget._filteredSuppliers`)
+
+Inventory IDs: INV-SUPP-008

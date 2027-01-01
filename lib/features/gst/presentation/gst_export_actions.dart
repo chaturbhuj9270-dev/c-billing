@@ -325,16 +325,15 @@ class GstExportActions {
         if (!context.mounted) return;
         progress.update(0.95, loc.reportGenOpening);
         progress.close();
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => FilePreviewPage(
-              file: file,
-              bytes: bytes,
-              fileName: fileName,
-              fileType: FilePreviewType.pdf,
-              subtitle: report.period.label,
-            ),
-          ),
+        await FilePreviewPage.open(
+          context,
+          isReport: true,
+          centered: false,
+          file: file,
+          bytes: bytes,
+          fileName: fileName,
+          fileType: FilePreviewType.pdf,
+          subtitle: report.period.label,
         );
       } else if (format == GstExportFormat.excelCsv ||
           format == GstExportFormat.tallyCsv) {
@@ -357,16 +356,15 @@ class GstExportActions {
         if (!context.mounted) return;
         progress.update(0.95, loc.reportGenOpening);
         progress.close();
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => FilePreviewPage(
-              file: file,
-              bytes: bytes,
-              fileName: fileName,
-              fileType: FilePreviewType.csv,
-              subtitle: report.period.label,
-            ),
-          ),
+        await FilePreviewPage.open(
+          context,
+          isReport: true,
+          centered: false,
+          file: file,
+          bytes: bytes,
+          fileName: fileName,
+          fileType: FilePreviewType.csv,
+          subtitle: report.period.label,
         );
       } else {
         progress.update(0.4, loc.reportGenBuilding);

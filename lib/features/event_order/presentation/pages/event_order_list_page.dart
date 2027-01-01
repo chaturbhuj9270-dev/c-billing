@@ -2288,6 +2288,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         if (!mounted) return;
         await FilePreviewPage.open(
           context,
+          isReport: true,
           bytes: pdfBytes,
           fileName: 'Order Report',
           fileType: FilePreviewType.pdf,
@@ -2323,6 +2324,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       // Navigate to preview
       await FilePreviewPage.open(
         context,
+        isReport: true,
         file: file,
         fileName: 'Order Report',
         fileType: FilePreviewType.pdf,

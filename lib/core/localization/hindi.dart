@@ -1437,6 +1437,10 @@ class HindiLocalization {
   static const String customerContactDetails = 'संपर्क जानकारी';
   static const String customerBirthdayToday = 'आज जन्मदिन है';
   static const String contactPerson = 'संपर्क व्यक्ति';
+  static const String agencyName = 'एजेंसी का नाम';
+  static const String enterAgencyName = 'एजेंसी का नाम लिखें';
+  static const String supplierPerson = 'आपूर्तिकर्ता व्यक्ति';
+  static const String enterSupplierPerson = 'जिनसे बात करते हैं उनका नाम';
   static const String invalidEmailAddress = 'मान्य ईमेल पता दर्ज करें';
   static const String invalidGstNumber = 'मान्य 15 अक्षरों का जीएसटी नंबर दर्ज करें';
   static const String sectionBasicDetails = 'बुनियादी जानकारी';

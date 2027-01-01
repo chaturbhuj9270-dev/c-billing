@@ -46,6 +46,7 @@ class SupplierOfflineController extends ChangeNotifier {
     required String firstName,
     String middleName = '',
     String lastName = '',
+    String contactPerson = '',
     required String supplierCode,
     required String contact,
     String address = '',
@@ -67,6 +68,7 @@ class SupplierOfflineController extends ChangeNotifier {
       firstName: firstName,
       middleName: middleName,
       lastName: lastName,
+      contactPerson: contactPerson,
       supplierCode: supplierCode,
       contact: contact,
       address: address,
@@ -148,6 +150,7 @@ class SupplierOfflineController extends ChangeNotifier {
       if (supplier.syncStatus == SupplierSyncStatus.deleted) return false;
       return supplier.firstName.toLowerCase().contains(needle) ||
           supplier.lastName.toLowerCase().contains(needle) ||
+          supplier.contactPerson.toLowerCase().contains(needle) ||
           supplier.contact.contains(query);
     }).toList();
     suppliers.sort((a, b) => a.firstName.compareTo(b.firstName));
@@ -162,6 +165,7 @@ class SupplierOfflineController extends ChangeNotifier {
     String? firstName,
     String? middleName,
     String? lastName,
+    String? contactPerson,
     String? supplierCode,
     String? contact,
     String? address,
@@ -204,6 +208,7 @@ class SupplierOfflineController extends ChangeNotifier {
       firstName: firstName,
       middleName: middleName,
       lastName: lastName,
+      contactPerson: contactPerson,
       supplierCode: supplierCode,
       contact: contact,
       address: address,

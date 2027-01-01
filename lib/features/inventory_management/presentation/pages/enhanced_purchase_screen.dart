@@ -2154,6 +2154,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         if (!mounted) return;
         await FilePreviewPage.open(
           context,
+          isReport: true,
           bytes: pdfBytes,
           fileName: 'Purchase Report',
           fileType: FilePreviewType.pdf,
@@ -2188,6 +2189,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       // Navigate to file preview page
       await FilePreviewPage.open(
         context,
+        isReport: true,
         file: tempFile,
         fileName: 'Purchase Report',
         fileType: FilePreviewType.pdf,

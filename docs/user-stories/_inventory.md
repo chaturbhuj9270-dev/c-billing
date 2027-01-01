@@ -9,10 +9,10 @@
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again | 2027-01-01 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, and where the customer list comes from | 2027-01-01 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders | 2027-01-01 |
-| SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
+| SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, and searching the list | 2027-01-01 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
-| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, and the drug schedule in Add Purchase | 2026-12-30 |
+| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, the drug schedule in Add Purchase, and adding a supplier while buying | 2027-01-01 |
 | PRET | `purchase-return.md` | Partial | Everything except starting a return | 2026-12-29 |
 | STOCK | `availability.md` | Partial | Everything except the figures and layout of the stock report PDF | 2026-12-30 |
 | EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-30 |
@@ -20,7 +20,7 @@
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the content of the HSN tab, `lib/core/gst` | 2026-12-29 |
-| REPT | `reports.md` | Partial | Everything except the content of the Orders report, the common page layout of the report PDFs and the total of the Customers report | 2026-12-30 |
+| REPT | `reports.md` | Partial | Everything except the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report and the report preview on web and desktop | 2027-01-01 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download | 2027-01-01 |
 | PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-30 |
@@ -385,6 +385,8 @@
 | INV-PURC-037 | Form field | Drug Schedule on the purchase form (medical shops) | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-012 |
 | INV-PURC-038 | Business rule | A changed drug schedule is saved on the product with the purchase or the cart line | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-012 |
 | INV-PURC-039 | Business rule | A schedule outside H, H1 and X is shown as its own choice | `lib/features/inventory_management/presentation/widgets/drug_schedule_field.dart` | US-PURC-012 |
+| INV-PURC-040 | Dialog | Add a supplier from a purchase or product form | `lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart` | US-PURC-013 |
+| INV-PURC-041 | Business rule | A supplier with the same name is chosen instead of added | `lib/features/inventory_management/domain/utils/quick_add_party_logic.dart` | US-PURC-013 |
 
 ## PROD
 
@@ -516,6 +518,11 @@
 | INV-SUPP-001 | Service method | SupplierTransactionOfflineController.addPurchaseTransaction | `lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart` | US-SUPP-001 |
 | INV-SUPP-002 | Business rule | Same device number counts as the same purchase only within 1 minute | `lib/features/supplier/domain/utils/supplier_ledger_math.dart` | US-SUPP-001 |
 | INV-SUPP-003 | Sort | Supplier ledger by day, then by time of entry | `lib/features/supplier/domain/utils/supplier_ledger_math.dart` | US-SUPP-002 |
+| INV-SUPP-004 | Form field | Agency Name, required | `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` | US-SUPP-003 |
+| INV-SUPP-005 | Form field | Supplier Person, optional | `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` | US-SUPP-003 |
+| INV-SUPP-006 | Database table | Supplier person in suppliers, on the device and on the server | `lib/core/database/app_database.dart` | US-SUPP-003 |
+| INV-SUPP-007 | Business rule | Older name in parts becomes one agency name when saved | `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` | US-SUPP-003 |
+| INV-SUPP-008 | Search | Supplier list by agency or person | `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` | US-SUPP-004 |
 
 ## DASH
 
@@ -544,10 +551,15 @@
 |---|---|---|---|---|
 | INV-REPT-001 | Export | Orders Report of a period | `lib/features/reports/data/services/unified_report_data_service.dart` | US-REPT-001 |
 | INV-REPT-002 | Export | Common page layout of the report PDFs | `lib/core/printing/report_layout.dart` | US-REPT-002 |
-| INV-REPT-003 | Business rule | Writing of figures, long names and status colours in reports | `lib/core/printing/report_layout.dart` | US-REPT-002 |
+| INV-REPT-003 | Business rule | Writing of figures, long names and status words in reports | `lib/core/printing/report_layout.dart` | US-REPT-002 |
 | INV-REPT-004 | Empty state | No records for this selection | `lib/core/printing/report_layout.dart` | US-REPT-002 |
 | INV-REPT-005 | Export | PDF of the Business Reports and expenses | `lib/features/reports/data/services/unified_report_export_service.dart` | US-REPT-002 |
 | INV-REPT-006 | Calculation | Total pending of all customers | `lib/features/reports/data/services/unified_report_data_service.dart` | US-REPT-003 |
+| INV-REPT-007 | Screen | Report preview in the whole window (web and desktop) | `lib/common_widgets/file_preview_page.dart` | US-REPT-004 |
+| INV-REPT-008 | Button | WhatsApp, Print and Download at the top of the report preview | `lib/common_widgets/file_preview_page.dart` | US-REPT-004 |
+| INV-REPT-009 | Button | Information icon that shows the details | `lib/common_widgets/file_preview_page.dart` | US-REPT-004 |
+| INV-REPT-010 | Gesture | Page width by buttons or pinch, and scrolling | `lib/common_widgets/file_preview_page.dart` | US-REPT-004 |
+| INV-REPT-011 | Business rule | Black and white look with the main figure in a black box | `lib/core/printing/report_style.dart` | US-REPT-002 |
 
 ## GST
 

@@ -135,6 +135,11 @@ class FilePreviewPage extends StatefulWidget {
   // Fit each PDF page whole inside the preview area.
   final bool fitPage;
 
+  /// A report, not a bill or other customer document. On desktop it fills the
+  /// window, shows pages as wide as possible, and has Print and Download in
+  /// the header. Phones look the same either way.
+  final bool isReport;
+
   // Right-side summary used by the desktop split preview.
   final FilePreviewDetails? details;
 
@@ -161,6 +166,7 @@ class FilePreviewPage extends StatefulWidget {
     this.onViewPaymentQr,
     this.presentedAsDialog = false,
     this.fitPage = false,
+    this.isReport = false,
     this.details,
     this.printPageFormat,
     this.rebuildPdfForPrint,
@@ -169,7 +175,8 @@ class FilePreviewPage extends StatefulWidget {
          'Provide a file or document bytes',
        );
 
-  // Opens print/report preview. Web, Windows, and Mac always use a centered popup. Phone pushes a full page.
+  // Opens print/report preview. Web, Windows, and Mac use a centered popup, or
+  // the whole window for a report. Phone pushes a full page.
   static Future<void> open(
     BuildContext context, {
     File? file,
@@ -185,6 +192,7 @@ class FilePreviewPage extends StatefulWidget {
     double? renderDpi,
     VoidCallback? onViewPaymentQr,
     bool centered = true,
+    bool isReport = false,
     FilePreviewDetails? details,
     PdfPageFormat? printPageFormat,
     Future<Uint8List> Function(PdfPageFormat format)? rebuildPdfForPrint,
@@ -205,6 +213,7 @@ class FilePreviewPage extends StatefulWidget {
       onViewPaymentQr: onViewPaymentQr,
       presentedAsDialog: desktop,
       fitPage: centered || desktop,
+      isReport: isReport,
       details: details,
       printPageFormat: printPageFormat,
       rebuildPdfForPrint: rebuildPdfForPrint,
@@ -232,6 +241,12 @@ class FilePreviewPage extends StatefulWidget {
       transitionBuilder: AppMotion.popupTransition,
       pageBuilder: (dialogContext, _, _) {
         final size = MediaQuery.sizeOf(dialogContext);
+        if (page.isReport) {
+          return Material(
+            color: AppColors.card(dialogContext),
+            child: SizedBox.fromSize(size: size, child: page),
+          );
+        }
         final width = (size.width - 48).clamp(720.0, 1180.0);
         final height = (size.height - 48).clamp(520.0, 820.0);
         return Center(
@@ -292,7 +307,14 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   // Scroll controller for PDF
   final ScrollController _pdfScrollController = ScrollController();
   int _currentPage = 1;
-  bool _isPreviewExpanded = false;
+
+  /// The full-window report layout of desktop and web.
+  bool get _wideReport => widget.isReport && widget.presentedAsDialog;
+
+  // A report opens without the details pane so its text gets the full width.
+  late bool _isPreviewExpanded = _wideReport;
+  final ScrollController _pdfSideScrollController = ScrollController();
+  double _pinchStartZoom = 1;
 
   Timer? _spinnerTimer;
   bool _spinnerDue = false;
@@ -343,6 +365,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     _transformationController.removeListener(_onTransformationChanged);
     _transformationController.dispose();
     _pdfScrollController.dispose();
+    _pdfSideScrollController.dispose();
     _disposePages(_renderedPages);
     super.dispose();
   }
@@ -599,8 +622,9 @@ class _FilePreviewPageState extends State<FilePreviewPage>
 
       // Prefer MediaQuery when available; fall back so rendering never crashes.
       final media = MediaQuery.maybeOf(context);
+      // A fixed low resolution is meant for phones and looks soft at full width.
       final dpi =
-          widget.renderDpi ??
+          (_wideReport ? null : widget.renderDpi) ??
           pdfPreviewDpi(
             screenWidth: media?.size.width ?? 1024.0,
             devicePixelRatio: media?.devicePixelRatio ?? 1.0,
@@ -1239,6 +1263,16 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               ],
             ),
           ),
+          if (_wideReport) ...[
+            if (widget.customerPhone?.isNotEmpty ?? false) ...[
+              _buildHeaderWhatsApp(),
+              const SizedBox(width: 8),
+            ],
+            _buildPrintButton(inHeader: true),
+            const SizedBox(width: 8),
+            _buildDownloadButton(inHeader: true),
+            const SizedBox(width: 12),
+          ],
           if (widget.onViewPaymentQr != null) ...[
             Material(
               color: AppColors.chipFill(context),
@@ -1277,6 +1311,119 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Words beside the header icons need room; a narrow web window has none.
+  bool get _headerHasLabels => MediaQuery.sizeOf(context).width >= 720;
+
+  Widget _buildHeaderWhatsApp() {
+    return Tooltip(
+      message: 'WhatsApp',
+      child: Material(
+        color: AppColors.chipFill(context),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _isSharingWhatsApp ? null : _handleWhatsAppShare,
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Center(
+              child: FaIcon(
+                FontAwesomeIcons.whatsapp,
+                size: 18,
+                color: AppTheme.paletteFF25D366,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrintButton({bool inHeader = false}) {
+    final onPressed = _isPrinting ? null : _handlePrint;
+    final icon = PrintingIcon(printing: _isPrinting, size: 18);
+    final style = FilledButton.styleFrom(
+      backgroundColor: AppColors.action(context),
+      foregroundColor: AppTheme.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(inHeader ? 12 : 14),
+      ),
+    );
+    if (inHeader && !_headerHasLabels) {
+      return IconButton.filled(
+        tooltip: 'Print',
+        onPressed: onPressed,
+        icon: icon,
+        style: style,
+      );
+    }
+    return SizedBox(
+      height: inHeader ? 40 : 48,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: Text(
+          'Print',
+          style: AppTextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.w800,
+            fontSize: inHeader ? 14 : 15,
+          ),
+        ),
+        style: style,
+      ),
+    );
+  }
+
+  Widget _buildDownloadButton({bool inHeader = false}) {
+    final onPressed = _isSharing ? null : _handleShare;
+    final label = widget.fileType == FilePreviewType.pdf
+        ? 'Download PDF'
+        : 'Download CSV';
+    final icon = _isSharing
+        ? SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.action(context),
+            ),
+          )
+        : const Icon(Icons.download_rounded, size: 18);
+    final style = OutlinedButton.styleFrom(
+      foregroundColor: AppColors.primaryText(context),
+      side: BorderSide(color: AppColors.border(context)),
+      backgroundColor: AppColors.chipFill(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(inHeader ? 12 : 14),
+      ),
+    );
+    if (inHeader && !_headerHasLabels) {
+      return IconButton.outlined(
+        tooltip: label,
+        onPressed: onPressed,
+        icon: icon,
+        style: style,
+      );
+    }
+    return SizedBox(
+      height: inHeader ? 40 : 48,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: Text(
+          label,
+          style: const AppTextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+        style: style,
       ),
     );
   }
@@ -1404,7 +1551,9 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           ),
           const SizedBox(width: 4),
           _buildToolbarIcon(
-            _isPreviewExpanded
+            _wideReport
+                ? Icons.info_outline_rounded
+                : _isPreviewExpanded
                 ? Icons.fullscreen_exit_rounded
                 : Icons.fullscreen_rounded,
             onTap: () =>
@@ -1502,64 +1651,12 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              onPressed: _isPrinting ? null : _handlePrint,
-              icon: PrintingIcon(printing: _isPrinting, size: 18),
-              label: const Text(
-                'Print',
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.action(context),
-                foregroundColor: AppTheme.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 48,
-            child: OutlinedButton.icon(
-              onPressed: _isSharing ? null : _handleShare,
-              icon: _isSharing
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.action(context),
-                      ),
-                    )
-                  : const Icon(Icons.download_rounded, size: 18),
-              label: Text(
-                widget.fileType == FilePreviewType.pdf
-                    ? 'Download PDF'
-                    : 'Download CSV',
-                style: const AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryText(context),
-                side: BorderSide(color: AppColors.border(context)),
-                backgroundColor: AppColors.chipFill(context),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          ),
+          if (!_wideReport) ...[
+            const SizedBox(height: 12),
+            _buildPrintButton(),
+            const SizedBox(height: 10),
+            _buildDownloadButton(),
+          ],
           if (widget.onViewPaymentQr != null) ...[
             const SizedBox(height: 10),
             SizedBox(
@@ -1586,7 +1683,8 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               ),
             ),
           ],
-          if (widget.customerPhone != null &&
+          if (!_wideReport &&
+              widget.customerPhone != null &&
               widget.customerPhone!.isNotEmpty) ...[
             const SizedBox(height: 8),
             TextButton.icon(
@@ -2019,7 +2117,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     // Pinch-zoom must own gestures: a ListView inside InteractiveViewer steals
     // the scale gesture. Use constrained:false + Column so pinch zooms and
     // one-finger drag pans (scrolls) the document.
-    final document = LayoutBuilder(
+    final document = _wideReport ? _buildWideReportPages() : LayoutBuilder(
       builder: (context, constraints) {
         final pageChildren = <Widget>[
           for (var i = 0; i < _renderedPages.length; i++)
@@ -2139,6 +2237,74 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     );
   }
 
+  /// Report pages as wide as the window, one below the other. The mouse wheel
+  /// scrolls down; the zoom buttons and a trackpad pinch change the page width.
+  Widget _buildWideReportPages() {
+    const gap = 16.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final first = _renderedPages.first.image;
+        final portrait = first != null && first.height > first.width;
+        final fitted = (constraints.maxWidth - gap * 2).clamp(
+          120.0,
+          portrait ? 1000.0 : 2000.0,
+        );
+        final pageWidth = fitted * _zoomLevel;
+        final canvasWidth = pageWidth + gap * 2 > constraints.maxWidth
+            ? pageWidth + gap * 2
+            : constraints.maxWidth;
+        return Listener(
+          onPointerPanZoomStart: (_) => _pinchStartZoom = _zoomLevel,
+          onPointerPanZoomUpdate: (event) {
+            if ((event.scale - 1).abs() < 0.02) return;
+            _zoomLevel = (_pinchStartZoom * event.scale).clamp(
+              _minZoom,
+              _maxZoom,
+            );
+            setState(_updateTransformationMatrix);
+          },
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(
+              context,
+            ).copyWith(scrollbars: false),
+            child: Scrollbar(
+              controller: _pdfScrollController,
+              child: Scrollbar(
+                controller: _pdfSideScrollController,
+                notificationPredicate: (notification) =>
+                    notification.depth == 1,
+                child: SingleChildScrollView(
+                  controller: _pdfScrollController,
+                  child: SingleChildScrollView(
+                    controller: _pdfSideScrollController,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: canvasWidth,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: gap),
+                          for (var i = 0; i < _renderedPages.length; i++) ...[
+                            _buildPaperImage(
+                              _renderedPages[i],
+                              i + 1,
+                              fit: BoxFit.fitWidth,
+                              width: pageWidth,
+                            ),
+                            const SizedBox(height: gap),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildPdfRenderingProgress() {
     final progress = _totalPages > 0 ? _pagesRendered / _totalPages : 0.0;
 
@@ -2254,49 +2420,64 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     );
   }
 
+  Widget _buildPaperImage(
+    _PreviewPage page,
+    int pageNumber, {
+    required BoxFit fit,
+    double? width,
+    double? height,
+  }) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: _pdfPaperColor,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.black.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: ColoredBox(
+          color: _pdfPaperColor,
+          child: page.image != null
+              ? RawImage(
+                  image: page.image,
+                  fit: fit,
+                  width: width,
+                  height: height,
+                  filterQuality: FilterQuality.medium,
+                )
+              : Image.memory(
+                  page.png!,
+                  fit: fit,
+                  width: width,
+                  height: height,
+                  gaplessPlayback: true,
+                  errorBuilder: (context, error, stackTrace) =>
+                      _pdfPageError(pageNumber),
+                ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPdfPage(
     _PreviewPage page,
     int pageNumber, {
     double? viewportWidth,
   }) {
-    Widget paperImage({required BoxFit fit, double? width, double? height}) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: _pdfPaperColor,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.black.withValues(alpha: 0.12),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: ColoredBox(
-            color: _pdfPaperColor,
-            child: page.image != null
-                ? RawImage(
-                    image: page.image,
-                    fit: fit,
-                    width: width,
-                    height: height,
-                    filterQuality: FilterQuality.medium,
-                  )
-                : Image.memory(
-                    page.png!,
-                    fit: fit,
-                    width: width,
-                    height: height,
-                    gaplessPlayback: true,
-                    errorBuilder: (context, error, stackTrace) =>
-                        _pdfPageError(pageNumber),
-                  ),
-          ),
-        ),
-      );
-    }
+    Widget paperImage({required BoxFit fit, double? width, double? height}) =>
+        _buildPaperImage(
+          page,
+          pageNumber,
+          fit: fit,
+          width: width,
+          height: height,
+        );
 
     if (widget.fitPage) {
       final hideFooter = widget.presentedAsDialog;

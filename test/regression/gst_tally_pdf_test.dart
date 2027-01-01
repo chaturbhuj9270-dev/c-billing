@@ -9,6 +9,7 @@ import 'package:c_billing/features/gst/domain/gst_tally_models.dart';
 import 'package:c_billing/features/gst/domain/gst_tally_report_engine.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late GstTallyReport report;
 
   setUp(() {

@@ -229,6 +229,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
 
       await FilePreviewPage.open(
         context,
+        isReport: true,
         file: file,
         bytes: result.bytes,
         fileName: result.fileName,

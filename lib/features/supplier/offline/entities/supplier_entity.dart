@@ -32,7 +32,8 @@ class SupplierEntity {
   // Server-side ID (null for locally created, not yet synced records)
   String? serverId;
 
-  // First name (indexed for fast search)
+  // Agency name. Suppliers saved before the agency field keep a person's name
+  // split over first / middle / last; [fullName] reads both.
   String firstName;
 
   // Middle name
@@ -40,6 +41,9 @@ class SupplierEntity {
 
   // Last name
   String lastName;
+
+  // Person to talk to at the agency (optional)
+  String contactPerson;
 
   // Supplier code (indexed for fast lookup)
   String supplierCode;
@@ -77,6 +81,7 @@ class SupplierEntity {
     required this.firstName,
     this.middleName = '',
     this.lastName = '',
+    this.contactPerson = '',
     this.supplierCode = '',
     required this.contact,
     this.address = '',
@@ -105,6 +110,7 @@ class SupplierEntity {
     required String firstName,
     String middleName = '',
     String lastName = '',
+    String contactPerson = '',
     String supplierCode = '',
     required String contact,
     String address = '',
@@ -120,6 +126,7 @@ class SupplierEntity {
       firstName: firstName,
       middleName: middleName,
       lastName: lastName,
+      contactPerson: contactPerson,
       supplierCode: supplierCode,
       contact: contact,
       address: address,
@@ -141,6 +148,7 @@ class SupplierEntity {
       firstName: data['firstName'] as String? ?? '',
       middleName: data['middleName'] as String? ?? '',
       lastName: data['lastName'] as String? ?? '',
+      contactPerson: data['contactPerson'] as String? ?? '',
       supplierCode: data['supplierCode'] as String? ?? '',
       contact: data['contact'] as String? ?? '',
       address: data['address'] as String? ?? '',
@@ -162,6 +170,7 @@ class SupplierEntity {
       'firstName': firstName,
       'middleName': middleName,
       'lastName': lastName,
+      'contactPerson': contactPerson,
       'supplierCode': supplierCode,
       'contact': contact,
       'address': address,
@@ -182,6 +191,7 @@ class SupplierEntity {
       'firstName': firstName,
       'middleName': middleName,
       'lastName': lastName,
+      'contactPerson': contactPerson,
       'supplierCode': supplierCode,
       'contact': contact,
       'address': address,
@@ -203,6 +213,7 @@ class SupplierEntity {
     String? firstName,
     String? middleName,
     String? lastName,
+    String? contactPerson,
     String? supplierCode,
     String? contact,
     String? address,
@@ -219,6 +230,7 @@ class SupplierEntity {
       firstName: firstName ?? this.firstName,
       middleName: middleName ?? this.middleName,
       lastName: lastName ?? this.lastName,
+      contactPerson: contactPerson ?? this.contactPerson,
       supplierCode: supplierCode ?? this.supplierCode,
       contact: contact ?? this.contact,
       address: address ?? this.address,

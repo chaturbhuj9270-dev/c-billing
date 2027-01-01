@@ -377,6 +377,7 @@ class _ExpensesPageState extends State<ExpensesPage>
 
       await FilePreviewPage.open(
         context,
+        isReport: true,
         file: file,
         bytes: result.bytes,
         fileName: result.fileName,

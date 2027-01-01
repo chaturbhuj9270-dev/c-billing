@@ -75,8 +75,8 @@ class _QuickAddPartyBody extends StatefulWidget {
 }
 
 class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
-  final _nameCtrl = TextEditingController(); // company name / first name
-  final _lastNameCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController(); // company / agency name
+  final _personCtrl = TextEditingController();
   final _contactCtrl = TextEditingController();
   final _gstCtrl = TextEditingController();
   bool _saving = false;
@@ -89,14 +89,13 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
 
   bool get _canSave {
     if (_nameCtrl.text.trim().isEmpty) return false;
-    if (!_isCompany && _lastNameCtrl.text.trim().isEmpty) return false;
     return !_saving;
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _lastNameCtrl.dispose();
+    _personCtrl.dispose();
     _contactCtrl.dispose();
     _gstCtrl.dispose();
     super.dispose();
@@ -158,14 +157,13 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
   }
 
   Future<QuickAddPartyResult> _saveSupplier(String contact) async {
-    final first = _nameCtrl.text.trim();
-    final last = _lastNameCtrl.text.trim();
+    final agency = _nameCtrl.text.trim().replaceAll(RegExp(r'\s+'), ' ');
     final controller = SupplierOfflineController.instance;
-    final existing = findPartyByName(
-      await controller.getAllSuppliers(),
-      '$first $last',
-      (s) => '${s.firstName} ${s.lastName}',
-    );
+    final all = await controller.getAllSuppliers();
+    // Older suppliers may have a middle name, which most pages leave out.
+    final existing =
+        findPartyByName(all, agency, (s) => '${s.firstName} ${s.lastName}') ??
+        findPartyByName(all, agency, (s) => s.fullName);
     if (existing != null) {
       return QuickAddPartyResult(
         supplierPickerMap(
@@ -181,8 +179,8 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
       );
     }
     final created = await controller.addSupplier(
-      firstName: first,
-      lastName: last,
+      firstName: agency,
+      contactPerson: _personCtrl.text.trim(),
       supplierCode: '',
       contact: contact,
       gstNumber: _gstCtrl.text.trim(),
@@ -311,17 +309,16 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
           else ...[
             _field(
               controller: _nameCtrl,
-              label: _l.firstName,
-              hint: _l.enterFirstName,
-              icon: Icons.person_outline_rounded,
+              label: _l.agencyName,
+              hint: _l.enterAgencyName,
+              icon: Icons.storefront_outlined,
               required: true,
             ),
             _field(
-              controller: _lastNameCtrl,
-              label: _l.lastName,
-              hint: _l.enterLastName,
+              controller: _personCtrl,
+              label: '${_l.supplierPerson} (${_l.optional})',
+              hint: _l.enterSupplierPerson,
               icon: Icons.person_outline_rounded,
-              required: true,
             ),
           ],
           _field(

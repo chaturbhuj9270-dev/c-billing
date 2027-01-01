@@ -57,6 +57,8 @@ class SupplierRecords extends Table {
   TextColumn get firstName => text()();
   TextColumn get middleName => text().withDefault(const Constant(''))();
   TextColumn get lastName => text().withDefault(const Constant(''))();
+  /// Person to talk to at the agency; the name columns hold the agency name.
+  TextColumn get contactPerson => text().withDefault(const Constant(''))();
   TextColumn get supplierCode => text().withDefault(const Constant(''))();
   TextColumn get contact => text()();
   TextColumn get address => text().withDefault(const Constant(''))();
@@ -571,8 +573,9 @@ class AppDatabase extends _$AppDatabase {
   // v28: purchase_batches.quantity_returned (purchase-return badge / qty).
   // v29: repair — v28 bump omitted _addMissingColumns for 27→28 upgrades;
   //      ensure quantity_returned exists + backfill nulls.
+  // v30: suppliers.contact_person (guarded ADD COLUMN, default '').
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -737,6 +740,7 @@ class AppDatabase extends _$AppDatabase {
           for (final spec in const [
             ['suppliers', 'email'],
             ['suppliers', 'gst_number'],
+            ['suppliers', 'contact_person'],
             ['companies', 'email'],
             ['companies', 'contact_person'],
           ]) {
@@ -793,7 +797,8 @@ class AppDatabase extends _$AppDatabase {
             from < 26 ||
             from < 27 ||
             from < 28 ||
-            from < 29) {
+            from < 29 ||
+            from < 30) {
           await _addMissingColumns(m);
         }
         if (from < 29) {

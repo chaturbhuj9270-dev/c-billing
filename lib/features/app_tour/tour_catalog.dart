@@ -1903,9 +1903,9 @@ class TourCatalog {
           'पुरवठादार जोडा',
         ),
         const TourText(
-          'Press here and write the name and phone number.',
-          'यहां दबाएं और नाम व फोन नंबर लिखें।',
-          'इथे दाबा आणि नाव व फोन नंबर लिहा.',
+          'Press here and write the agency name, the supplier person and the phone number.',
+          'यहां दबाएं और एजेंसी का नाम, वहां के व्यक्ति का नाम और फोन नंबर लिखें।',
+          'इथे दाबा आणि एजन्सीचे नाव, तिथल्या व्यक्तीचे नाव व फोन नंबर लिहा.',
         ),
         spots: [
           TourSpot.text((t) => [t.addSupplier]),
@@ -1916,9 +1916,9 @@ class TourCatalog {
         Icons.search_rounded,
         const TourText('Find And Open', 'ढूंढें और खोलें', 'शोधा आणि उघडा'),
         const TourText(
-          'Search the name, then open the supplier to see purchases, payments and the balance.',
-          'नाम ढूंढें, फिर आपूर्तिकर्ता खोलें: खरीद, भुगतान और बाकी राशि देखें।',
-          'नाव शोधा, मग पुरवठादार उघडा: खरेदी, पेमेंट आणि बाकी रक्कम पाहा.',
+          'Search the agency or person, then open the supplier to see purchases, payments and the balance.',
+          'एजेंसी या व्यक्ति का नाम ढूंढें, फिर आपूर्तिकर्ता खोलें: खरीद, भुगतान और बाकी राशि देखें।',
+          'एजन्सी किंवा व्यक्तीचे नाव शोधा, मग पुरवठादार उघडा: खरेदी, पेमेंट आणि बाकी रक्कम पाहा.',
         ),
         spots: [
           TourSpot.text((t) => [t.searchSuppliers]),

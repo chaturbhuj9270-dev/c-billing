@@ -58,6 +58,7 @@ class SupplierListWidget extends StatelessWidget {
       filtered = filtered.where((s) {
         final firstName = (s['firstName'] ?? '').toString().toLowerCase();
         final lastName = (s['lastName'] ?? '').toString().toLowerCase();
+        final person = (s['contactPerson'] ?? '').toString().toLowerCase();
         final contact = (s['contact'] ?? '').toString().toLowerCase();
         final supplierCode = (s['supplierCode'] ?? '').toString().toLowerCase();
         final email = (s['email'] ?? '').toString().toLowerCase();
@@ -66,6 +67,7 @@ class SupplierListWidget extends StatelessWidget {
         return firstName.contains(query) ||
             lastName.contains(query) ||
             fullName.contains(query) ||
+            person.contains(query) ||
             contact.contains(query) ||
             supplierCode.contains(query) ||
             email.contains(query) ||
@@ -285,6 +287,7 @@ class _SupplierCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final fullName =
         '${supplier['firstName'] ?? ''} ${supplier['lastName'] ?? ''}'.trim();
+    final person = (supplier['contactPerson'] ?? '').toString().trim();
     final contact = (supplier['contact'] ?? '').toString();
     final address = (supplier['address'] ?? '').toString();
     final email = (supplier['email'] ?? '').toString().trim();
@@ -388,6 +391,13 @@ class _SupplierCard extends StatelessWidget {
                                 ],
                               ],
                             ),
+                            if (person.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              CardInfoLine(
+                                icon: Icons.person_outline_rounded,
+                                text: person,
+                              ),
+                            ],
                             const SizedBox(height: 2),
                             Row(
                               children: [

@@ -107,6 +107,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PURC-010 | Keep the exact price when a purchase is edited | Implemented | [purchase.md](purchase.md) |
 | US-PURC-011 | Set the drug schedule of a new medicine in Add Purchase | Implemented | [purchase.md](purchase.md) |
 | US-PURC-012 | Change the drug schedule of a medicine while buying it | Implemented | [purchase.md](purchase.md) |
+| US-PURC-013 | Add a supplier while buying | Implemented | [purchase.md](purchase.md) |
 | US-PROD-001 | Set the units inside a master unit on a product | Implemented | [product.md](product.md) |
 | US-PROD-002 | Print the price of the chosen unit on a barcode label | Implemented | [product.md](product.md) |
 | US-QUOT-001 | Quote a product in any of its units | Implemented | [quotation.md](quotation.md) |
@@ -143,6 +144,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-CUST-012 | Look for missing entries when a customer's ledger is empty | Implemented | [customer.md](customer.md) |
 | US-SUPP-001 | Add every purchase to the supplier ledger once | Implemented | [supplier.md](supplier.md) |
 | US-SUPP-002 | See the supplier ledger in the order of entry | Implemented | [supplier.md](supplier.md) |
+| US-SUPP-003 | Save a supplier as an agency with a supplier person | Implemented | [supplier.md](supplier.md) |
+| US-SUPP-004 | Find a supplier by agency or person | Implemented | [supplier.md](supplier.md) |
 | US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
 | US-DASH-002 | See sales and profit after returned goods | Implemented | [dashboard.md](dashboard.md) |
 | US-DASH-003 | See the money collected without return credit | Implemented | [dashboard.md](dashboard.md) |
@@ -153,6 +156,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
 | US-REPT-002 | Read every report in the same page layout | Implemented | [reports.md](reports.md) |
 | US-REPT-003 | See what all customers owe together in the Customers report | Implemented | [reports.md](reports.md) |
+| US-REPT-004 | Read a report in the whole window on web and desktop | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
 | US-GST-002 | Find the sale bills saved without GST | Implemented | [gst.md](gst.md) |
 | US-GST-003 | See all sales and purchases of a period | Implemented | [gst.md](gst.md) |
@@ -520,6 +524,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PURC-037 | US-PURC-012 |
 | INV-PURC-038 | US-PURC-012 |
 | INV-PURC-039 | US-PURC-012 |
+| INV-PURC-040 | US-PURC-013 |
+| INV-PURC-041 | US-PURC-013 |
 | INV-PROD-001 | US-PROD-001 |
 | INV-PROD-002 | US-PROD-001 |
 | INV-PROD-003 | US-PROD-001 |
@@ -616,6 +622,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-SUPP-001 | US-SUPP-001 |
 | INV-SUPP-002 | US-SUPP-001 |
 | INV-SUPP-003 | US-SUPP-002 |
+| INV-SUPP-004 | US-SUPP-003 |
+| INV-SUPP-005 | US-SUPP-003 |
+| INV-SUPP-006 | US-SUPP-003 |
+| INV-SUPP-007 | US-SUPP-003 |
+| INV-SUPP-008 | US-SUPP-004 |
 | INV-DASH-001 | US-DASH-001 |
 | INV-DASH-002 | US-DASH-001 |
 | INV-DASH-003 | US-DASH-002 |
@@ -638,6 +649,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-REPT-004 | US-REPT-002 |
 | INV-REPT-005 | US-REPT-002 |
 | INV-REPT-006 | US-REPT-003 |
+| INV-REPT-007 | US-REPT-004 |
+| INV-REPT-008 | US-REPT-004 |
+| INV-REPT-009 | US-REPT-004 |
+| INV-REPT-010 | US-REPT-004 |
+| INV-REPT-011 | US-REPT-002 |
 | INV-GST-001 | US-GST-001 |
 | INV-GST-002 | US-GST-001 |
 | INV-GST-003 | US-GST-001 |
@@ -753,10 +769,10 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again are covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, and where the customer list comes from are covered. Needs GENERATE. |
 | CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders are covered. Needs GENERATE. |
-| SUPP | Partly written: only adding a purchase to the ledger and the order of the ledger are covered. Needs GENERATE. |
+| SUPP | Partly written: only adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, and searching the list are covered. Needs GENERATE. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |
-| PURC | Partly written: only the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, and the drug schedule in Add Purchase are covered. Needs GENERATE. |
+| PURC | Partly written: only the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, the drug schedule in Add Purchase, and adding a supplier while buying are covered. Needs GENERATE. |
 | PRET | Partly written: only starting a return is covered. Needs GENERATE. |
 | STOCK | Partly written: only the figures and layout of the stock report PDF are covered. Needs GENERATE. |
 | EVNT | Partly written: the GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order and sync are missing. Needs GENERATE. |
@@ -764,7 +780,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | EXPN | Not generated yet. |
 | EMPL | Not generated yet. |
 | GST | Partly written: only the My GST home page, its wide page on web and desktop, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
-| REPT | Partly written: only the content of the Orders report, the common page layout of the report PDFs and the total of the Customers report are covered. Needs GENERATE. |
+| REPT | Partly written: only the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report and the report preview on web and desktop are covered. Needs GENERATE. |
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download, are covered. Needs GENERATE. |
 | PRNT | Partly written: only connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |

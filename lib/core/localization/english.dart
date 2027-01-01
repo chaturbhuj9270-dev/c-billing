@@ -1429,6 +1429,10 @@ class EnglishLocalization {
   static const String customerContactDetails = 'Contact details';
   static const String customerBirthdayToday = 'Birthday today';
   static const String contactPerson = 'Contact Person';
+  static const String agencyName = 'Agency Name';
+  static const String enterAgencyName = 'Enter agency name';
+  static const String supplierPerson = 'Supplier Person';
+  static const String enterSupplierPerson = 'Name of the person you talk to';
   static const String invalidEmailAddress = 'Enter a valid email address';
   static const String invalidGstNumber = 'Enter a valid 15-character GST number';
   static const String sectionBasicDetails = 'Basic details';

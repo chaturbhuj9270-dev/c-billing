@@ -131,7 +131,21 @@ class TourBook {
       on: TourWordOn.field,
     ),
     TourWord(
-      (t) => ['Contact Person (Optional)', t.contactPerson],
+      (t) => [t.agencyName, t.enterAgencyName],
+      const TourText(
+        'The name of the agency or shop you buy from. It is shown on purchases and in the supplier ledger.',
+        'जिस एजेंसी या दुकान से खरीदते हैं उसका नाम। यह खरीद और सप्लायर के खाते में दिखता है।',
+        'ज्या एजन्सी किंवा दुकानातून घेता तिचे नाव. ते खरेदीत आणि सप्लायरच्या खात्यात दिसते.',
+      ),
+      on: TourWordOn.field,
+    ),
+    TourWord(
+      (t) => [
+        'Contact Person (Optional)',
+        t.contactPerson,
+        t.supplierPerson,
+        t.enterSupplierPerson,
+      ],
       const TourText(
         'The name of the person you talk to there.',
         'वहां जिनसे आप बात करते हैं उनका नाम।',
@@ -1737,9 +1751,9 @@ class TourBook {
     TourWord(
       (t) => [t.addSupplier, t.addNewSupplier],
       const TourText(
-        'Write down a person or shop you buy goods from.',
-        'जिस व्यक्ति या दुकान से माल खरीदते हैं उसे लिखें।',
-        'ज्या व्यक्तीकडून किंवा दुकानातून माल घेता ते लिहा.',
+        'Write down an agency you buy goods from, and the person you talk to there.',
+        'जिस एजेंसी से माल खरीदते हैं और वहां जिनसे बात करते हैं, उनका नाम लिखें।',
+        'ज्या एजन्सीकडून माल घेता आणि तिथे ज्यांच्याशी बोलता, त्यांचे नाव लिहा.',
       ),
       on: TourWordOn.press,
     ),
@@ -2699,9 +2713,9 @@ class TourBook {
       ],
       Icons.visibility_rounded,
       const TourText(
-        'Look at the page as it will be printed. Then print, save or send it.',
-        'छपने वाला पेज देखें। फिर प्रिंट, सेव या भेजें।',
-        'छापले जाणारे पेज पाहा. मग प्रिंट, सेव्ह करा किंवा पाठवा.',
+        'See the page as it will be printed. Then print, save or send it. On a computer the report buttons are at the top.',
+        'छपने वाला पेज देखें। फिर प्रिंट, सेव या भेजें। कंप्यूटर पर रिपोर्ट के बटन ऊपर हैं।',
+        'छापले जाणारे पेज पाहा. मग प्रिंट, सेव्ह करा किंवा पाठवा. संगणकावर रिपोर्टची बटणे वर आहेत.',
       ),
     ),
     TourIntro(

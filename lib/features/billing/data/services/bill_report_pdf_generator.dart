@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/printing/bill_print_column_widths.dart';
 import '../../../../core/printing/pharmacy_print_columns.dart';
 import '../../../../core/printing/report_layout.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
@@ -160,8 +159,6 @@ class BillReportPdfGenerator {
         '[BillReport] Table data built: ${data.length} rows, ${headers.length} columns',
       );
 
-      // Calculate column widths from the same item column list used for headers
-      final columnWidths = _calculateColumnWidths(itemColumns);
       final firstMoney = headers.length - 3;
 
       final bytes = await ReportLayout.tableReport(
@@ -170,7 +167,6 @@ class BillReportPdfGenerator {
         shop: shop,
         headers: headers,
         rows: data,
-        flex: columnWidths,
         stats: [
           ReportStat('Bills', '${bills.length}'),
           ReportStat('Items', '$totalItems'),
@@ -179,17 +175,13 @@ class BillReportPdfGenerator {
           if (totalDiscount > 0)
             ReportStat('Discount', '- ${ReportLayout.rupees(totalDiscount)}'),
           if (totalTax > 0) ReportStat('Tax', ReportLayout.rupees(totalTax)),
-          ReportStat('Total Sales', ReportLayout.rupees(totalFinal)),
           ReportStat(
-            'Paid',
-            ReportLayout.rupees(totalPaid),
-            tone: ReportTone.good,
+            'Total Sales',
+            ReportLayout.rupees(totalFinal),
+            main: true,
           ),
-          ReportStat(
-            'Pending',
-            ReportLayout.rupees(totalPending),
-            tone: totalPending > 0 ? ReportTone.bad : ReportTone.normal,
-          ),
+          ReportStat('Paid', ReportLayout.rupees(totalPaid)),
+          ReportStat('Pending', ReportLayout.rupees(totalPending)),
         ],
         totals: {
           firstMoney: ReportLayout.money(totalFinal),
@@ -399,35 +391,4 @@ class BillReportPdfGenerator {
     final share = billTax * (item.subtotal / itemsTotal);
     return share > 0.005 ? share.toStringAsFixed(2) : '-';
   }
-
-  // Calculate column widths based on item columns that appear on the PDF
-  static Map<int, double> _calculateColumnWidths(
-    List<({String id, String name})> itemColumns,
-  ) {
-    final widths = <int, double>{};
-
-    // Fixed columns (first 4): Sr, Bill No, Date, Customer
-    widths[0] = 0.5; // Sr
-    widths[1] = 1.8; // Bill No
-    widths[2] = 1.2; // Date
-    widths[3] = 1.8; // Customer
-
-    int colIdx = 4;
-    for (final col in itemColumns) {
-      widths[colIdx] = _getColumnFlex(col.id);
-      colIdx++;
-    }
-
-    // Last columns: Bill Total, Paid, Pending
-    for (var i = 0; i < 3; i++) {
-      widths[colIdx + i] = 1.2;
-    }
-
-    return widths;
-  }
-
-  // Get flex value for column width (shared with Normal A4 invoice).
-  static double _getColumnFlex(String columnId) =>
-      BillPrintColumnWidths.flexWeight(columnId);
-
 }

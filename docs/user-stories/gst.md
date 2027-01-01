@@ -128,14 +128,17 @@ Acceptance criteria:
 Business rules:
 - Order: first page, 1 output tax, 2 input tax credit, 3 net GST payable, 4 profit, 5 salary, 6 set-off working, 7 to 12 workings (US-GST-006), then the registers of sales, purchases, expenses and salary, and notes.
 - Tax details sends the same report as the home page.
+- The PDF has the black and white look of the other reports (US-REPT-002). On page 1 the shop name is above the large title, with the GSTIN below it and the period and kind of return at the right. The address, phone, logo and time of making are not printed. "GST TO PAY IN CASH" is in a black box. Amounts have ₹.
+- At the bottom of every page are the website, a short note with the period, and "Page x of y".
 - On web, Windows and macOS the formats open in a side drawer (US-CORE-012). On other devices they open in a sheet from the bottom.
+- On web, Windows and macOS the preview of the PDF and of the CSV files fills the whole window (US-REPT-004). On other devices it is a full page.
 - A bill whose items have different rates shows "Mixed" as its rate.
 - Labour, delivery, other charges and round off are in the column "Other". In the PDF this column appears only when a bill has such amounts.
 - A fully returned bill is not in the sales register. Its amount is in the sales check (US-GST-006).
 - The report is always in English. Names of shops, customers, suppliers and goods are printed as typed, also in Marathi or Hindi.
 - The files for Tally and for the GSTR-1 portal (JSON) hold only bills with GST, except for composition dealers. The sending window does not say this.
 
-Source: `lib/features/gst/presentation/gst_export_actions.dart` (`GstExportActions`), `lib/features/gst/data/services/gst_tally_pdf_builder.dart` (`GstTallyPdfBuilder`), `lib/features/gst/data/services/gst_tally_csv_builder.dart` (`GstTallyCsvBuilder`), `lib/features/gst/data/services/gst_tally_data_loader.dart` (`GstTallyDataLoader.loadReport`), `lib/features/gst/data/services/gst_export_service.dart` (`GstExportService`), `lib/features/gst/presentation/pages/gst_module_page.dart` (`_exportWithNilGuard`, `_canExport`)
+Source: `lib/features/gst/presentation/gst_export_actions.dart` (`GstExportActions`), `lib/features/gst/data/services/gst_tally_pdf_builder.dart` (`GstTallyPdfBuilder`), `lib/core/printing/report_style.dart` (`ReportStyle`), `lib/features/gst/data/services/gst_tally_csv_builder.dart` (`GstTallyCsvBuilder`), `lib/features/gst/data/services/gst_tally_data_loader.dart` (`GstTallyDataLoader.loadReport`), `lib/features/gst/data/services/gst_export_service.dart` (`GstExportService`), `lib/features/gst/presentation/pages/gst_module_page.dart` (`_exportWithNilGuard`, `_canExport`)
 
 Inventory IDs: INV-GST-018, INV-GST-019, INV-GST-020, INV-GST-021, INV-GST-022, INV-GST-023, INV-GST-024
 

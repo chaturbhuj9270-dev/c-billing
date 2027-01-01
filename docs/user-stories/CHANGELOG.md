@@ -1,5 +1,29 @@
 # Changelog
 
+## 2027-01-01 (UPDATE, black and white look of the report PDFs)
+
+- Reason: the user wanted every report to look like a design they sent. All report PDFs, also those of My GST, are now black and white with a large title, the most important figure in a black box, ₹ in the main figures, bold instead of coloured status words, and letters and columns that follow the content. Figures, totals, filters, Excel files, bills, quotations, order invoices and receipts are unchanged.
+- Added: none
+- Updated: US-REPT-001, US-REPT-002, US-REPT-003, US-BILL-007, US-PURC-001, US-EVNT-005, US-STOCK-001, US-CUST-011, US-GST-005
+- Removed: none
+- Questions: Q-129 added
+
+## 2027-01-01 (UPDATE, GST preview in the whole window, no second supplier while buying)
+
+- Reason: two gaps found while writing the stories below were closed. The preview of the GST report now fills the window on web and desktop like the other reports. Adding a supplier while buying also finds an older supplier by its whole name with the middle name.
+- Added: none
+- Updated: US-GST-005, US-REPT-004, US-PURC-013
+- Removed: none
+- Questions: Q-123 resolved; Q-125 now only about the supplier card and the search of the list
+
+## 2027-01-01 (UPDATE, reports in the whole window, suppliers as agencies)
+
+- Reason: wide reports could not be read on a computer, and suppliers are agencies with a person to talk to. On web and desktop a report preview now fills the window and has its buttons at the top. The columns of the purchase report follow their content. A supplier has one agency name and an optional supplier person. The app tour explains both. Figures, purchases already saved and the ledger are unchanged.
+- Added: US-REPT-004, US-SUPP-003, US-SUPP-004, US-PURC-013
+- Updated: US-PURC-001, US-CUST-011, US-BILL-007, US-EVNT-005, US-STOCK-001, US-GST-005, US-TOUR-002, US-TOUR-007
+- Removed: none
+- Questions: Q-123, Q-124, Q-125, Q-126, Q-127, Q-128 added
+
 ## 2027-01-01 (UPDATE, full name also when My Profile has only a part of it)
 
 - Reason: the user wanted the full name of the user. When the name in My Profile is only a part of the sign-up name, the full one is shown. My Profile and the welcome message after sign-in now use the same name as the menus.

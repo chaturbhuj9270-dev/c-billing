@@ -54,8 +54,8 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
   late Animation<double> _opacityAnimation;
 
   // Form controllers
-  final _firstNameController = TextEditingController();
-  final _lastNameController = TextEditingController();
+  final _agencyNameController = TextEditingController();
+  final _contactPersonController = TextEditingController();
   final _supplierCodeController = TextEditingController();
   final _contactController = TextEditingController();
   final _addressController = TextEditingController();
@@ -125,8 +125,8 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     _isNavigatingAway = true;
     _animController.dispose();
     _supplierStreamSub?.cancel();
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _agencyNameController.dispose();
+    _contactPersonController.dispose();
     _supplierCodeController.dispose();
     _contactController.dispose();
     _addressController.dispose();
@@ -201,6 +201,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       'firstName': e.firstName,
       'middleName': e.middleName,
       'lastName': e.lastName,
+      'contactPerson': e.contactPerson,
       'supplierCode': e.supplierCode,
       'contact': e.contact,
       'address': e.address,
@@ -229,9 +230,15 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
 
   // ━━━ CRUD: Add/Edit/Delete ━━━
 
+  /// The stored name in one piece. Older suppliers have it split in parts.
+  String _wholeName(Map<String, dynamic> supplier) => [
+    for (final key in const ['firstName', 'middleName', 'lastName'])
+      (supplier[key] ?? '').toString().trim(),
+  ].where((part) => part.isNotEmpty).join(' ');
+
   void _clearForm() {
-    _firstNameController.clear();
-    _lastNameController.clear();
+    _agencyNameController.clear();
+    _contactPersonController.clear();
     _supplierCodeController.clear();
     _contactController.clear();
     _addressController.clear();
@@ -278,8 +285,9 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
   }
 
   void _showEditSupplierSheet(Map<String, dynamic> supplier) {
-    _firstNameController.text = supplier['firstName'] ?? '';
-    _lastNameController.text = supplier['lastName'] ?? '';
+    _agencyNameController.text = _wholeName(supplier);
+    _contactPersonController.text = (supplier['contactPerson'] ?? '')
+        .toString();
     _supplierCodeController.text = supplier['supplierCode'] ?? '';
     _contactController.text = supplier['contact'] ?? '';
     _addressController.text = supplier['address'] ?? '';
@@ -351,27 +359,20 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                 AppFormSectionCard(
                   title: _localizations.sectionBasicDetails,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _buildInputField(
-                            label: _localizations.firstName,
-                            controller: _firstNameController,
-                            textCapitalization: TextCapitalization.words,
-                            isRequired: true,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildInputField(
-                            label: _localizations.lastName,
-                            controller: _lastNameController,
-                            textCapitalization: TextCapitalization.words,
-                            isRequired: true,
-                          ),
-                        ),
-                      ],
+                    _buildInputField(
+                      label: _localizations.agencyName,
+                      controller: _agencyNameController,
+                      icon: Icons.storefront_outlined,
+                      textCapitalization: TextCapitalization.words,
+                      isRequired: true,
+                    ),
+                    const SizedBox(height: 14),
+                    _buildInputField(
+                      label: _localizations.supplierPerson,
+                      controller: _contactPersonController,
+                      icon: Icons.person_outline_rounded,
+                      textCapitalization: TextCapitalization.words,
+                      isOptional: true,
                     ),
                     if (_isEditing) ...[
                       const SizedBox(height: 14),
@@ -522,6 +523,10 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
 
     try {
       final offlineCtrl = SupplierOfflineController.instance;
+      final agencyName = _agencyNameController.text.trim().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
 
       if (_isEditing) {
         int? localId = _editingSupplierLocalId;
@@ -535,8 +540,11 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
         if (localId != null) {
           await offlineCtrl.updateSupplier(
             id: localId,
-            firstName: _firstNameController.text,
-            lastName: _lastNameController.text,
+            // The agency name is one text; the old name parts are emptied.
+            firstName: agencyName,
+            middleName: '',
+            lastName: '',
+            contactPerson: _contactPersonController.text.trim(),
             supplierCode: _supplierCodeController.text.trim(),
             contact: _contactController.text,
             address: _addressController.text.trim(),
@@ -551,8 +559,8 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
         );
       } else {
         await offlineCtrl.addSupplier(
-          firstName: _firstNameController.text,
-          lastName: _lastNameController.text,
+          firstName: agencyName,
+          contactPerson: _contactPersonController.text.trim(),
           supplierCode: _supplierCodeController.text.trim(),
           contact: _contactController.text,
           address: _addressController.text.trim(),
@@ -750,7 +758,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
             isDestructive: true,
             onTap: () {
               Navigator.pop(ctx);
-              _firstNameController.text = supplier['firstName'] ?? '';
+              _agencyNameController.text = _wholeName(supplier);
               _editingSupplierId = supplier['id'];
               _editingSupplierLocalId = supplier['localId'] as int?;
               _isEditing = true;

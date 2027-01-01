@@ -240,6 +240,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
         if (mounted) {
           await FilePreviewPage.open(
             context,
+            isReport: true,
             bytes: bytes,
             fileName: widget.reportTitle,
             fileType: widget.selectedFormat == ReportFormat.pdf
@@ -276,6 +277,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
       if (mounted) {
         await FilePreviewPage.open(
           context,
+          isReport: true,
           file: file,
           fileName: widget.reportTitle,
           fileType: widget.selectedFormat == ReportFormat.pdf

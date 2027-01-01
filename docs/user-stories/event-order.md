@@ -124,8 +124,9 @@ Business rules:
 - The report has the orders that match the search text, status and date chosen in the list.
 - Columns: Sr, Date, Name, Customer, Contact, Status, Total, Advance, Due.
 - Cancelled orders in the list are also counted in the totals.
-- Page 1 shows the number of orders, how many are Confirmed, Pending, Delivered and Cancelled, and the Total, Advance and Due. The last row has the same three totals.
+- Page 1 shows the number of orders, how many are Confirmed, Pending, Delivered and Cancelled, and the Advance, Due and Total. The Total is the last figure, in a black box. The last row has the same three totals.
 - Amounts have 2 decimals. The page layout follows US-REPT-002.
+- On web and desktop the preview fills the whole window (US-REPT-004).
 - Unlike the other reports, it asks the server for the shop details first and then uses the copy on the device (US-PRNT-006).
 
 Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_EventOrderListPageState._showReportBottomSheet`), `lib/features/event_order/data/services/event_order_report_pdf_generator.dart` (`EventOrderReportPdfGenerator.generate`, `_closing`), `lib/core/printing/report_layout.dart` (`ReportLayout.tableReport`)
