@@ -254,7 +254,8 @@ class ProductSettingsService extends ChangeNotifier {
     }
   }
   
-  // Save columns (to both Firestore and local cache)
+  // Save columns (to both Firestore and local cache). Callers tell the pages
+  // first: without internet the Firestore write waits until it is back.
   Future<void> _saveColumns() async {
     await Future.wait([
       _saveToFirestore(),
@@ -265,8 +266,8 @@ class ProductSettingsService extends ChangeNotifier {
   // Add a new custom column
   Future<void> addColumn(CustomColumn column) async {
     _customColumns.add(column);
-    await _saveColumns();
     notifyListeners();
+    await _saveColumns();
   }
   
   // Update an existing column
@@ -274,16 +275,16 @@ class ProductSettingsService extends ChangeNotifier {
     final index = _customColumns.indexWhere((c) => c.id == id);
     if (index != -1) {
       _customColumns[index] = updatedColumn;
-      await _saveColumns();
       notifyListeners();
+      await _saveColumns();
     }
   }
   
   // Delete a column
   Future<void> deleteColumn(String id) async {
     _customColumns.removeWhere((c) => c.id == id);
-    await _saveColumns();
     notifyListeners();
+    await _saveColumns();
   }
   
   // Toggle column active status
@@ -293,8 +294,8 @@ class ProductSettingsService extends ChangeNotifier {
       _customColumns[index] = _customColumns[index].copyWith(
         isActive: !_customColumns[index].isActive,
       );
-      await _saveColumns();
       notifyListeners();
+      await _saveColumns();
     }
   }
   
@@ -302,8 +303,8 @@ class ProductSettingsService extends ChangeNotifier {
   Future<void> reorderColumns(int oldIndex, int newIndex) async {
     final column = _customColumns.removeAt(oldIndex);
     _customColumns.insert(newIndex, column);
-    await _saveColumns();
     notifyListeners();
+    await _saveColumns();
   }
   
   // Generate unique ID for new column

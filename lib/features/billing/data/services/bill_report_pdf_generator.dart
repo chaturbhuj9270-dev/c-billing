@@ -40,9 +40,11 @@ class BillReportPdfGenerator {
         debugPrint('[BillReport] Settings prepare failed, using in-memory: $e');
       }
       final visibleColumns = BillReportSettingsService.instance.visibleColumns;
-      final itemColumns = BillReportTableColumns.visibleItemColumns(
-        visibleColumns.map(
-          (c) => (id: c.id, name: c.name, isVisible: c.isVisible),
+      final itemColumns = BillReportTableColumns.withBatch(
+        BillReportTableColumns.visibleItemColumns(
+          visibleColumns.map(
+            (c) => (id: c.id, name: c.name, isVisible: c.isVisible),
+          ),
         ),
       );
       debugPrint(

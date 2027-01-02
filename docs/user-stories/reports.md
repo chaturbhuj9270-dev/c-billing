@@ -1,6 +1,6 @@
 # Reports (REPT)
 
-Coverage: partial. Only the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report, and the report preview on web and desktop are described here. The content of the other reports, choosing a period and export are not written yet.
+Coverage: partial. Only the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report, the report preview on web and desktop, and the batch number in the reports with goods are described here. The content of the other reports, choosing a period and export are not written yet.
 
 ### US-REPT-001: See the orders of a period in a report
 Status: Implemented
@@ -110,3 +110,30 @@ Business rules:
 Source: `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage.open`, `_showCenteredDialog`, `_FilePreviewPageState._wideReport`, `_buildWideReportPages`, `_buildPdfPreview`, `_buildSplitHeader`, `_buildPreviewToolbar`, `_buildPrintButton`, `_buildDownloadButton`, `_buildHeaderWhatsApp`), `lib/common_widgets/web_pdf_view_web.dart` (`buildWebPdfView`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
 
 Inventory IDs: INV-REPT-007, INV-REPT-008, INV-REPT-009, INV-REPT-010
+
+### US-REPT-005: See the batch number in the Business Reports with goods
+Status: Implemented
+
+As a shop owner, I want the batch number in every report that lists goods, so that I can trace which lot was bought, sold or returned.
+
+Acceptance criteria:
+- Success (sales): Given the Sales / Bills report, when I make it, then "Batch" has the batch numbers of all items of the bill. In the Sales Returns report it has the batch of the returned item.
+- Success (purchases): Given the Purchases report, then each purchase shows its own batch number. In the Purchase Returns report the batches of all returned goods are shown.
+- Success (products and stock): Given the Products or Stock report, then "Batch" has the batches of the product that still have stock.
+- Success (several): Given several batches, then each number is shown once, separated by commas, for example "B-101, B-102".
+- Success (files): Given one of these reports, then the column is in the PDF and in the Excel (CSV) file, and "Batch" is in the list of contents of the report on the page.
+- Validation: None in code.
+- Errors: Given the batches cannot be read, then the Products, Stock, Purchases and Purchase Returns reports are made with "-" in this column.
+- Empty states: Given goods without a batch number, then "-" is shown.
+- Permissions: Same as US-REPT-001.
+
+Business rules:
+- The column is always there. It cannot be switched off in the Business Reports.
+- The reports for orders, quotations, expenses, customers and suppliers, both GST reports in Business Reports, the reports of My GST and the pending statement have no batch.
+- A batch number can be entered on a purchase only when "Enable Batch / Lot Number" is on in Purchase Settings. It is off at first.
+- A purchase and its batch are saved without a link. They are matched by product, quantity and supplier, and then by the closest time of entry. A purchase without a match shows "-".
+- The batch numbers are only read. Totals, stock and the ledger do not depend on them.
+
+Source: `lib/features/inventory_management/domain/utils/report_batch_numbers.dart` (`ReportBatchNumbers.text`, `inStock`, `all`, `byPurchaseId`, `ofProduct`, `ofReturn`), `lib/features/inventory_management/domain/utils/purchase_batch_gst_link.dart` (`linkPurchasesToBatches`), `lib/features/reports/data/services/unified_report_data_service.dart` (`UnifiedReportDataService`), `lib/features/reports/domain/models/unified_report_kind.dart` (`UnifiedReportKindX.includeLabels`), `lib/core/services/purchase_settings_service.dart` (`PurchaseSettingsService.showBatchNumber`)
+
+Inventory IDs: INV-REPT-012, INV-REPT-013

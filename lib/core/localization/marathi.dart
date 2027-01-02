@@ -1337,6 +1337,9 @@ class MarathiLocalization {
   static const String settingsResetToDefaults = 'सेटिंग्ज डिफॉल्ट वर रीसेट';
   static const String productInformation = 'उत्पाद माहिती';
   static const String pricingAndAmount = 'किंमत आणि रक्कम';
+  static const String productCustomFields = 'उत्पादनाचे कस्टम फील्ड';
+  static const String productCustomFieldsHint =
+      'प्रत्येक उत्पादनासाठी तुमचे स्वतःचे रकाने, जसे Material किंवा Rack';
   static const String customColumns = 'कस्टम कॉलम';
   static const String noCustomColumnsInBillReport =
       'कोणतेही कस्टम कॉलम परिभाषित नाहीत. बिल अहवालात समाविष्ट करण्यासाठी उत्पादन सेटिंग्जमधून कस्टम कॉलम जोडा.';
@@ -2691,4 +2694,15 @@ class MarathiLocalization {
   static const String addExpense = 'खर्च जोडा';
   static const String addEmployee = 'कर्मचारी जोडा';
   static const String reportsForEveryModule = 'प्रत्येक मॉड्यूलसाठी PDF आणि Excel';
+
+  // Purchase table on desktop
+  static const String allSuppliers = 'सर्व पुरवठादार';
+  static const String compactRows = 'लहान ओळी';
+  static const String tableColumns = 'कॉलम';
+  static const String syncColumn = 'सिंक';
+  static const String searchProductOrCompany = 'उत्पादन किंवा कंपनी शोधा';
+  static String showingPurchases(int shown, int total) =>
+      '$total पैकी $shown खरेदी दिसत आहेत';
+  static String purchasesSelected(int count) => '$count निवडल्या';
+  static String pageOfPages(int page, int pages) => 'पान $page / $pages';
 }

@@ -11,6 +11,7 @@ import 'package:c_billing/core/printing/models/print_bill_data.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/inventory_integration_service.dart';
 import 'package:c_billing/core/services/local_database.dart';
+import 'package:c_billing/core/services/product_settings_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/services/purchase_unit_link.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
@@ -461,6 +462,45 @@ void main() {
       expect(find.text(label), findsNothing);
     }
     expect(find.text('Purchase price / Kg'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a product field added in Purchase Settings is in the open form', (
+    tester,
+  ) async {
+    await PurchaseSettingsService.instance.setDifferentSaleUnit(false);
+    final product = await addProduct(tester, salesPrice: 900);
+    final supplier = await addSupplier(tester);
+    await open(tester, product, supplier);
+    await tester.tap(find.byIcon(Icons.settings_rounded).first);
+    await settle(tester, 12);
+    final add = find.widgetWithText(FilledButton, 'Add Column');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await settle(tester);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Column Name *'),
+      'Material',
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+    await settle(tester);
+    await save(tester, 'settings_custom_field');
+    // Shown in the settings at once, also without a cloud answer.
+    expect(find.text('Material'), findsOneWidget);
+    final column = ProductSettingsService.instance.customColumns.single;
+    expect(column.name, 'Material');
+    addTearDown(() => ProductSettingsService.instance.deleteColumn(column.id));
+
+    Navigator.of(tester.element(find.text('Material'))).pop();
+    await settle(tester, 12);
+    expect(find.byType(PurchaseSettingsPage), findsNothing);
+    final more = find.text('More details');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await settle(tester);
+    final material = find.widgetWithText(TextField, 'Material');
+    // With its own editor, so a typed value can be saved.
+    expect(tester.widget<TextField>(material).controller, isNotNull);
     await close(tester);
   });
 

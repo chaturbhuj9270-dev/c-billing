@@ -64,6 +64,12 @@ class PurchaseReportSettingsService {
       'isVisible': true,
     },
     {
+      'id': 'batch_number',
+      'name': 'Batch',
+      'isDefault': true,
+      'isVisible': true,
+    },
+    {
       'id': 'hsn_code',
       'name': 'HSN Code',
       'isDefault': true,

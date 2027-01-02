@@ -44,6 +44,9 @@ class PurchaseFilterWidget extends StatefulWidget {
   final String customLabel;
   final String supplierLabel;
 
+  /// One joined row for the toolbar of the desktop table.
+  final bool toolbar;
+
   const PurchaseFilterWidget({
     super.key,
     required this.selectedDateFilter,
@@ -60,6 +63,7 @@ class PurchaseFilterWidget extends StatefulWidget {
     this.thisYearLabel = 'Year',
     this.customLabel = 'Custom',
     this.supplierLabel = 'Supplier',
+    this.toolbar = false,
   });
 
   @override
@@ -81,6 +85,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
     _localizations = AppLocalizations.of(
       LanguageService.instance.currentLanguage,
     );
+    if (widget.toolbar) return _buildToolbar(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -149,6 +154,77 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
     );
   }
 
+  Widget _buildToolbar(BuildContext context) {
+    final selected = widget.selectedDateFilter;
+    final options = [
+      (PurchaseDateFilter.all, widget.allLabel),
+      (PurchaseDateFilter.today, widget.todayLabel),
+      (PurchaseDateFilter.thisMonth, widget.thisMonthLabel),
+      (PurchaseDateFilter.thisYear, widget.thisYearLabel),
+      (
+        PurchaseDateFilter.custom,
+        selected == PurchaseDateFilter.custom
+            ? _formatCustomDateLabel()
+            : widget.customLabel,
+      ),
+    ];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 38,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppColors.chipFill(context),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (filter, label) in options)
+                Material(
+                  color: filter == selected
+                      ? AppColors.action(context)
+                      : AppTheme.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => filter == PurchaseDateFilter.custom
+                        ? _showCustomDatePicker(context)
+                        : widget.onDateFilterChanged(filter),
+                    child: Container(
+                      height: 32,
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      alignment: Alignment.center,
+                      child: Text(
+                        label,
+                        style: AppTextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: filter == selected
+                              ? AppTheme.white
+                              : AppColors.secondaryText(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _buildSupplierDropdown(),
+        if (widget.selectedSupplierId != null)
+          IconButton(
+            tooltip: _localizations.clearText,
+            onPressed: () => widget.onSupplierChanged(null),
+            icon: const Icon(Icons.close_rounded, size: 16),
+          ),
+      ],
+    );
+  }
+
   Widget _buildFilterChip({
     required String label,
     required bool isSelected,
@@ -206,7 +282,11 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
     return GestureDetector(
       onTap: () => _showSupplierPicker(context),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        height: widget.toolbar ? 38 : null,
+        padding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: widget.toolbar ? 0 : 10,
+        ),
         decoration: BoxDecoration(
           color: widget.selectedSupplierId != null
               ? AppColors.action(context).withValues(alpha: 0.1)
@@ -240,6 +320,8 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                   fontSize: 13,
                   color: widget.selectedSupplierId != null
                       ? AppColors.actionBright(context)
+                      : widget.toolbar
+                      ? AppColors.secondaryText(context)
                       : AppTheme.grey700,
                 ),
                 maxLines: 1,

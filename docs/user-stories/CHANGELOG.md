@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-02 (UPDATE, purchase table on web and desktop)
+
+- Reason: the user wanted a better purchase list on the computer, as a table. In wide windows on web, macOS and Windows the purchases are now a table with sorting, search, pages, a total row, tick boxes, and a choice of columns and row height. The report follows the search. Phones and narrower windows keep the cards. The filters, which had no story yet, are now described. The app tour has three new steps. Saved data, amounts and the ledger are unchanged.
+- Added: US-PURC-015, US-PURC-016, US-PURC-017, US-PURC-018, US-PURC-019, US-PURC-020, US-PURC-021
+- Updated: US-PURC-001, US-TOUR-002, US-TOUR-008
+- Removed: none
+- Questions: Q-134 added
+
+## 2027-01-01 (UPDATE, custom fields in Purchase Settings, batch number in reports)
+
+- Reason: the user wanted to add custom fields for products from Purchase Settings too, and to see the batch number in every report that lists goods. Both settings pages now show the same list, and a new field appears in the open purchase form. The purchase, stock and sales reports and the Business Reports with goods have a "Batch" column. The stock report with its first columns is now landscape. The app tour explains both. Totals, stock, the ledger and the printed bill are unchanged.
+- Added: US-PROD-003, US-PURC-014, US-REPT-005
+- Updated: US-PURC-001, US-STOCK-001, US-BILL-007, US-TOUR-002
+- Removed: none
+- Questions: Q-130, Q-131, Q-132, Q-133 added
+
 ## 2027-01-01 (UPDATE, black and white look of the report PDFs)
 
 - Reason: the user wanted every report to look like a design they sent. All report PDFs, also those of My GST, are now black and white with a large title, the most important figure in a black box, ₹ in the main figures, bold instead of coloured status words, and letters and columns that follow the content. Figures, totals, filters, Excel files, bills, quotations, order invoices and receipts are unchanged.

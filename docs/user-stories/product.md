@@ -1,6 +1,6 @@
 # Product (PROD)
 
-Coverage: partial. Only setting nested units on a product and the unit price on a barcode label are described here. The product list, search, other product fields, stock, the rest of barcodes, product settings and deleting are not written yet.
+Coverage: partial. Only setting nested units on a product, the unit price on a barcode label, and managing custom fields are described here. The product list, search, other product fields, stock, the rest of barcodes and deleting are not written yet.
 
 ### US-PROD-001: Set the units inside a master unit on a product
 Status: Implemented
@@ -55,3 +55,31 @@ Business rules:
 Source: `lib/features/inventory_management/presentation/pages/barcode_generator_page.dart` (`_currentUnitChoices`, `_resolvedLabelUnit`), `lib/features/inventory_management/domain/utils/barcode_label_unit_price.dart` (`barcodeLabelUnitChoices`, `barcodeLabelDefaultUnit`)
 
 Inventory IDs: INV-PROD-009
+
+### US-PROD-003: Manage my own fields for products
+Status: Implemented
+
+As a shop owner, I want to make my own fields for products, so that I can keep details such as Material or Rack.
+
+Acceptance criteria:
+- Success (two places): Given Product Settings, or the card "Product Custom Fields" in Purchase Settings, when I look at it, then both show the same list of fields.
+- Success (add): Given one of these places, when I tap "Add Column", enter a name, choose a data type and tap "Add", then the field is in the list at once and "Column added" is shown.
+- Success (change): Given a field, when I choose Edit, Disable or Enable in its menu, then the change is shown at once, also without internet.
+- Success (delete): Given a field, when I choose Delete, then the app asks "Delete Column?" first. After Delete the field is gone and "<name> deleted" is shown.
+- Success (order): Given Product Settings, when I drag a field by its handle, then the order changes. In Purchase Settings the order cannot be changed.
+- Validation: Given no name, then "Please enter a column name" is shown. Given a dropdown without options, then "Please enter dropdown options" is shown.
+- Errors: Given the field cannot be saved in the cloud, then it stays on this device and no message is shown.
+- Empty states: Given no fields, then Product Settings shows "No Custom Columns" with "Add First Column". The card in Purchase Settings has only "Add Column".
+- Permissions: Given an employee opens one of these pages, then the app does not stop a change, but the cloud accepts it only from the shop owner (see Q-131).
+
+Business rules:
+- Data types: Text, Number (Integer), Decimal Number, Date, Dropdown and Yes/No.
+- A field can have a hint text and a default value. Yes/No has no default value to fill in. The options of a dropdown are separated by commas.
+- "Required Field" puts a star behind the name in the forms. It is not checked when saving (see Q-130).
+- A disabled field is paler in the list and is not in the forms.
+- The fields are saved on the device and in the owner's account.
+- The title and hint of the card are in English, Hindi and Marathi. The window, the menu and the messages are always in English.
+
+Source: `lib/features/inventory_management/presentation/widgets/custom_column_editor.dart` (`CustomColumnCard`, `showCustomColumnEditor`, `confirmDeleteCustomColumn`), `lib/features/inventory_management/presentation/pages/product_settings_page.dart` (`ProductSettingsPage`), `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart` (`_PurchaseSettingsPageState._buildCustomFields`), `lib/core/services/product_settings_service.dart` (`ProductSettingsService.addColumn`, `updateColumn`, `deleteColumn`, `toggleColumnActive`, `reorderColumns`), `firestore.rules`
+
+Inventory IDs: INV-PROD-010, INV-PROD-011, INV-PROD-012, INV-PROD-013, INV-PROD-014

@@ -131,6 +131,7 @@ Bill _bill(int n, {String? customer, double paid = 400}) => Bill(
         sellingPrice: 61728.25,
         quantity: 10,
         subtotal: 617282.5,
+        batchNumber: 'BT-$n',
       ),
   ],
   totalQuantity: 20,
@@ -204,6 +205,7 @@ void main() {
     }
     for (final b in bills) {
       expect(text, contains(b.billNumber));
+      expect(text, contains('BT-${b.id}'));
     }
     expect(text, contains('Shree Ganesh Traders'));
     expect(text, contains('GSTIN: 27ABCDE1234F1Z5'));
@@ -244,6 +246,7 @@ void main() {
             quantityRemaining: 2.5,
             purchaseDate: _day,
             supplierName: 'Supplier And Sons',
+            batchNumber: n.isEven ? 'LOT-2026-$n' : null,
             createdAt: _day,
             updatedAt: _day,
           ),
@@ -252,6 +255,7 @@ void main() {
     final text = await _text('purchase', pdf);
     for (var n = 1; n <= 45; n++) {
       expect(text, contains('Product Number $n With'));
+      if (n.isEven) expect(text, contains('LOT-2026-$n'));
     }
     expect(text, contains('Total Purchase ₹45,225.00'));
     // The totals row, in one piece.

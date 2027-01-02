@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/services/product_settings_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart';
+import 'package:c_billing/features/inventory_management/presentation/widgets/custom_column_editor.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/services/unit_family.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
@@ -208,6 +210,17 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 },
                               ),
                             ],
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Same list as in Product Settings
+                          _buildSectionCard(
+                            icon: Icons.view_column_rounded,
+                            iconColor: AppTheme.purple,
+                            title: _localizations.productCustomFields,
+                            subtitle: _localizations.productCustomFieldsHint,
+                            children: [_buildCustomFields()],
                           ),
 
                           const SizedBox(height: 20),
@@ -641,6 +654,29 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
   }
 
   // Build a section card with header and children
+  Widget _buildCustomFields() => ListenableBuilder(
+    listenable: ProductSettingsService.instance,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final column in ProductSettingsService.instance.customColumns)
+          CustomColumnCard(key: ValueKey(column.id), column: column),
+        FilledButton.icon(
+          onPressed: () => showCustomColumnEditor(context),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.action(context),
+            foregroundColor: AppTheme.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(_localizations.addColumn),
+        ),
+      ],
+    ),
+  );
+
   Widget _buildSectionCard({
     required IconData icon,
     required Color iconColor,

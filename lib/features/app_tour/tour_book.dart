@@ -45,8 +45,36 @@ class TourIntro {
 class TourBook {
   static final List<TourWord> words = [
     TourWord(
+      (t) => [t.compactRows],
+      const TourText(
+        'Makes the rows smaller, so you see more at once. Press again to go back.',
+        'पंक्तियां छोटी होती हैं, एक साथ ज्यादा दिखता है। वापस जाने के लिए फिर दबाएं।',
+        'ओळी लहान होतात, एकाच वेळी जास्त दिसते. परत जाण्यासाठी पुन्हा दाबा.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
+      (t) => [t.tableColumns],
+      const TourText(
+        'Choose which columns the table shows. The app remembers it.',
+        'चुनें कि तालिका में कौन से कॉलम दिखें। ऐप इसे याद रखता है।',
+        'तक्त्यात कोणते कॉलम दिसावेत ते निवडा. ॲप ते लक्षात ठेवते.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
+      (t) => [t.allSuppliers],
+      const TourText(
+        'Choose one supplier to see only what you bought there.',
+        'एक आपूर्तिकर्ता चुनें, फिर सिर्फ उससे की गई खरीद दिखेगी।',
+        'एक पुरवठादार निवडा, मग फक्त त्याच्याकडून केलेली खरेदी दिसेल.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
       (t) => [
         t.searchProducts,
+        t.searchProductOrCompany,
         t.searchCompanies,
         t.searchCustomers,
         'Search employees',

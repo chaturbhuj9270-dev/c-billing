@@ -2024,8 +2024,29 @@ class _PurchasePageState extends State<PurchasePage>
     if (product == null) return;
     final existing =
         PurchaseProductCustomFields.parseJson(product.customFieldsJson);
-    final columns = ProductSettingsService.instance.activeCustomColumns;
-    for (final column in columns) {
+    _seedCustomFields(existing);
+  }
+
+  /// Settings can add a field, or switch one on, while this form is open. Only
+  /// the missing editors are filled; typed values stay.
+  Future<void> _openPurchaseSettings() async {
+    await showAppPage(context, const PurchaseSettingsPage());
+    if (!mounted) return;
+    setState(() {
+      final product = _selectedProduct;
+      if (product == null) return;
+      _seedCustomFields(
+        PurchaseProductCustomFields.parseJson(product.customFieldsJson),
+      );
+    });
+  }
+
+  void _seedCustomFields(Map<String, dynamic> existing) {
+    for (final column in ProductSettingsService.instance.activeCustomColumns) {
+      if (_customTextControllers.containsKey(column.id) ||
+          _customFieldValues.containsKey(column.id)) {
+        continue;
+      }
       if (column.type == CustomColumnType.text ||
           column.type == CustomColumnType.number ||
           column.type == CustomColumnType.decimal) {
@@ -3691,7 +3712,7 @@ class _PurchasePageState extends State<PurchasePage>
         if (!cartMode)
           AppTopBar.action(
             icon: Icons.settings_rounded,
-            onTap: () => showAppPage(context, const PurchaseSettingsPage()),
+            onTap: _openPurchaseSettings,
           ),
       ],
     );

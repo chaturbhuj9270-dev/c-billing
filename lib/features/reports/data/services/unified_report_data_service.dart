@@ -6,6 +6,7 @@ import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../expense/offline/controllers/expense_offline_controller.dart';
+import '../../../inventory_management/domain/utils/report_batch_numbers.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../purchase_return/data/services/purchase_return_service.dart';
@@ -84,6 +85,7 @@ class UnifiedReportDataService {
       'GSTIN',
       'Supply',
       'Items',
+      'Batch',
       'Qty',
       'Taxable',
       'CGST',
@@ -128,6 +130,7 @@ class UnifiedReportDataService {
             ? 'No GST'
             : (b.isInterstate ? 'Inter (IGST)' : 'Intra (CGST+SGST)'),
         '${b.items.length}',
+        ReportBatchNumbers.text(b.items.map((item) => item.batchNumber)),
         '${b.totalQuantity}',
         _rs(taxable.toDouble()),
         _rs(b.cgstAmount),
@@ -169,6 +172,7 @@ class UnifiedReportDataService {
       'Date',
       'Customer',
       'Product',
+      'Batch',
       'Sold Qty',
       'Returned Qty',
       'Rate',
@@ -191,6 +195,7 @@ class UnifiedReportDataService {
               ? b.customerName!.trim()
               : 'Walk-in',
           item.productName,
+          ReportBatchNumbers.text([item.batchNumber]),
           '${item.quantity}',
           '${item.returnedQuantity}',
           _rs(item.sellingPrice),
@@ -214,12 +219,14 @@ class UnifiedReportDataService {
     String rangeLabel,
   ) async {
     final all = await PurchaseOfflineController.instance.getAllPurchases();
+    final batches = await ReportBatchNumbers.byPurchaseId(all);
     final list = all.where((p) => _inRange(p.createdAt, start, end)).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final headers = [
       'Sr',
       'Date',
       'Product',
+      'Batch',
       'Supplier',
       'Company',
       'Qty',
@@ -237,6 +244,7 @@ class UnifiedReportDataService {
         '$i',
         _dateFmt.format(p.createdAt),
         p.productName,
+        batches[p.id] ?? '-',
         p.supplierName ?? '-',
         p.companyName ?? '-',
         '${p.quantity}',
@@ -265,6 +273,7 @@ class UnifiedReportDataService {
       'Date',
       'Supplier',
       'Items',
+      'Batch',
       'Qty',
       'Amount',
       'Reason',
@@ -281,6 +290,7 @@ class UnifiedReportDataService {
           .where((r) => _inRange(r.returnDate, start, end))
           .toList()
         ..sort((a, b) => b.returnDate.compareTo(a.returnDate));
+      final batches = await ReportBatchNumbers.all();
       for (final r in list) {
         i++;
         sum += r.totalAmount;
@@ -289,6 +299,7 @@ class UnifiedReportDataService {
           _dateFmt.format(r.returnDate),
           r.supplierName,
           '${r.totalItems}',
+          batches.ofReturn(r.items),
           '${r.totalQuantity}',
           _rs(r.totalAmount),
           r.reason.isEmpty ? '-' : r.reason,
@@ -472,6 +483,7 @@ class UnifiedReportDataService {
       'Sr',
       'Index',
       'Name',
+      'Batch',
       'Company',
       'Category',
       'HSN',
@@ -482,6 +494,7 @@ class UnifiedReportDataService {
       'Purchase Rs',
       'Sale Rs',
     ];
+    final batches = await ReportBatchNumbers.inStock();
     final rows = <List<String>>[];
     var i = 0;
     for (final p in list) {
@@ -490,6 +503,12 @@ class UnifiedReportDataService {
         '$i',
         '${p.indexNo}',
         p.name,
+        batches.ofProduct(
+          id: p.serverId ?? 'local_${p.id}',
+          localId: p.id,
+          name: p.name,
+          company: p.companyName,
+        ),
         p.companyName,
         p.category,
         (p.hsnCode?.trim().isNotEmpty ?? false) ? p.hsnCode! : '-',
@@ -572,12 +591,14 @@ class UnifiedReportDataService {
     final headers = [
       'Sr',
       'Product',
+      'Batch',
       'Company',
       'Stock',
       'Unit',
       'Status',
       'Sale Rs',
     ];
+    final batches = await ReportBatchNumbers.inStock();
     final rows = <List<String>>[];
     var i = 0;
     var low = 0;
@@ -595,6 +616,12 @@ class UnifiedReportDataService {
       rows.add([
         '$i',
         p.name,
+        batches.ofProduct(
+          id: p.serverId ?? 'local_${p.id}',
+          localId: p.id,
+          name: p.name,
+          company: p.companyName,
+        ),
         p.companyName,
         '${p.currentStock}',
         p.unit ?? '-',

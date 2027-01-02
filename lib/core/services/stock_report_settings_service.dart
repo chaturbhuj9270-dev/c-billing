@@ -64,6 +64,12 @@ class StockReportSettingsService {
       'isVisible': true,
     },
     {
+      'id': 'batch_number',
+      'name': 'Batch',
+      'isDefault': true,
+      'isVisible': true,
+    },
+    {
       'id': 'category',
       'name': 'Category',
       'isDefault': true,

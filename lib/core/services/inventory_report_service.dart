@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/core/printing/report_layout.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/report_batch_numbers.dart';
 import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import 'stock_report_settings_service.dart';
 
@@ -82,7 +83,7 @@ class InventoryReportService {
     required String title,
     String? subtitle,
     Shop? shop,
-  }) {
+  }) async {
     final settings = StockReportSettingsService.instance;
     
     // Build headers and data based on visible columns
@@ -93,6 +94,7 @@ class InventoryReportService {
     final columnConfig = {
       'sr_no': '#',
       'product_name': 'Product Name',
+      'batch_number': 'Batch',
       'category': 'Category',
       'company': 'Company',
       'hsn_code': 'HSN Code',
@@ -121,6 +123,10 @@ class InventoryReportService {
       columnIds.addAll(['sr_no', 'product_name', 'stock', 'status']);
     }
     
+    final batches = columnIds.contains('batch_number')
+        ? await ReportBatchNumbers.inStock()
+        : ReportBatchNumbers(const []);
+
     // Build data rows
     final data = products.asMap().entries.map((entry) {
       final i = entry.key;
@@ -135,6 +141,8 @@ class InventoryReportService {
             return '${i + 1}';
           case 'product_name':
             return p.name.isEmpty ? '-' : p.name;
+          case 'batch_number':
+            return batches.ofProduct(id: p.id, name: p.name, company: p.companyName);
           case 'category':
             return p.category.isEmpty ? '-' : p.category;
           case 'company':
@@ -259,6 +267,7 @@ class InventoryReportService {
     final columnConfig = {
       'sr_no': 'S.No',
       'product_name': 'Product Name',
+      'batch_number': 'Batch',
       'category': 'Category',
       'company': 'Company',
       'hsn_code': 'HSN Code',
@@ -290,6 +299,10 @@ class InventoryReportService {
       columnIds.addAll(['sr_no', 'product_name', 'stock', 'status']);
     }
 
+    final batches = columnIds.contains('batch_number')
+        ? await ReportBatchNumbers.inStock()
+        : ReportBatchNumbers(const []);
+
     // CSV headers
     buffer.writeln(headers.join(','));
 
@@ -307,6 +320,9 @@ class InventoryReportService {
           case 'product_name':
             final name = p.name.isEmpty ? '-' : p.name.replaceAll('"', '""');
             return '"$name"';
+          case 'batch_number':
+            final lots = batches.ofProduct(id: p.id, name: p.name, company: p.companyName);
+            return '"${lots.replaceAll('"', '""')}"';
           case 'category':
             final cat = p.category.isEmpty ? '-' : p.category.replaceAll('"', '""');
             return '"$cat"';

@@ -182,6 +182,7 @@ extension UnifiedReportKindX on UnifiedReportKind {
           'Date',
           'Customer',
           'Items',
+          'Batch',
           'Taxable value',
           'CGST',
           'SGST',
@@ -189,11 +190,12 @@ extension UnifiedReportKindX on UnifiedReportKind {
           'Total',
         ];
       case UnifiedReportKind.salesReturns:
-        return const ['Bill no.', 'Date', 'Customer', 'Items', 'Qty', 'Amount'];
+        return const ['Bill no.', 'Date', 'Customer', 'Items', 'Batch', 'Qty', 'Amount'];
       case UnifiedReportKind.purchases:
         return const [
           'Date',
           'Product',
+          'Batch',
           'Supplier',
           'Qty',
           'Taxable',
@@ -203,7 +205,7 @@ extension UnifiedReportKindX on UnifiedReportKind {
           'Total',
         ];
       case UnifiedReportKind.purchaseReturns:
-        return const ['Date', 'Product', 'Supplier', 'Qty', 'Amount'];
+        return const ['Date', 'Product', 'Batch', 'Supplier', 'Qty', 'Amount'];
       case UnifiedReportKind.events:
         return const ['Date', 'Customer', 'Order', 'Status', 'Amount'];
       case UnifiedReportKind.quotations:
@@ -211,13 +213,13 @@ extension UnifiedReportKindX on UnifiedReportKind {
       case UnifiedReportKind.expenses:
         return const ['Date', 'Title', 'Category', 'Amount', 'Payment'];
       case UnifiedReportKind.products:
-        return const ['Name', 'Category', 'Stock', 'Purchase', 'Sales', 'HSN'];
+        return const ['Name', 'Batch', 'Category', 'Stock', 'Purchase', 'Sales', 'HSN'];
       case UnifiedReportKind.customers:
         return const ['Name', 'Phone', 'GSTIN', 'Address', 'Pending'];
       case UnifiedReportKind.suppliers:
         return const ['Name', 'Code', 'Phone', 'Address'];
       case UnifiedReportKind.stock:
-        return const ['Product', 'Company', 'Stock', 'Unit', 'Value'];
+        return const ['Product', 'Batch', 'Company', 'Stock', 'Unit', 'Value'];
       case UnifiedReportKind.gstr1:
         return const [
           'Type',

@@ -41,6 +41,7 @@ import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../product/data/services/product_sync_service.dart';
 import '../widgets/purchase_filter_widget.dart';
+import '../widgets/purchase_desktop_table.dart';
 import '../widgets/purchase_list_widget.dart';
 import 'purchase_cart_session_page.dart';
 import 'purchase_settings_page.dart';
@@ -110,6 +111,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   String? _supplierFilter;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
+  String _search = '';
 
   // Streams
   StreamSubscription<void>? _purchaseStreamSubscription;
@@ -1991,7 +1993,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       children: [
                         const SizedBox(height: 12),
                         PurchaseSummaryWidget(
-                          purchases: _purchases,
+                          purchases: _searchedPurchases,
                           dateFilter: _dateFilter,
                           supplierFilter: _supplierFilter,
                           customStartDate: _customStartDate,
@@ -1999,50 +2001,15 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                           invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
                         ),
                         const SizedBox(height: 12),
-                        PurchaseFilterWidget(
-                          selectedDateFilter: _dateFilter,
-                          selectedSupplierId: _supplierFilter,
-                          suppliers: _suppliers,
-                          customStartDate: _customStartDate,
-                          customEndDate: _customEndDate,
-                          onDateFilterChanged: (filter) {
-                            setState(() => _dateFilter = filter);
-                          },
-                          onSupplierChanged: (supplierId) {
-                            setState(() => _supplierFilter = supplierId);
-                          },
-                          onCustomDateRangeSelected: (start, end) {
-                            setState(() {
-                              _customStartDate = start;
-                              _customEndDate = end;
-                            });
-                          },
-                          allLabel: _localizations.all,
-                          todayLabel: _localizations.today,
-                          supplierLabel: _localizations.supplier,
-                        ),
-                        const SizedBox(height: 12),
-                        Expanded(
-                          child: PurchaseListWidget(
-                            purchases: _purchases,
-                            isLoading: _isLoading,
-                            dateFilter: _dateFilter,
-                            supplierFilter: _supplierFilter,
-                            customStartDate: _customStartDate,
-                            customEndDate: _customEndDate,
-                            invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
-                            onRefresh: () async {
-                              await PullToRefresh.syncAndReload(
-                                entities: liveRefreshEntities,
-                                reload: _loadPurchasesFromLocal,
-                              );
-                            },
-                            onPurchaseTap: _showPurchaseDetails,
-                            onPurchaseLongPress: _showPurchaseContextMenu,
-                            emptyTitle: _localizations.noPurchasesFound,
-                            emptySubtitle: _localizations.trackPurchases,
-                          ),
-                        ),
+                        if (DesktopCanvas.wide(context)) ...[
+                          Expanded(child: _buildDesktopTable()),
+                          // Room for the add button of the expanded view.
+                          SizedBox(height: widget.isEmbedded ? 16 : 88),
+                        ] else ...[
+                          _buildFilters(),
+                          const SizedBox(height: 12),
+                          Expanded(child: _buildList(_purchases)),
+                        ],
                       ],
                     ),
                   ),
@@ -2055,10 +2022,93 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     );
   }
 
+  Widget _buildFilters({bool toolbar = false}) {
+    return PurchaseFilterWidget(
+      toolbar: toolbar,
+      selectedDateFilter: _dateFilter,
+      selectedSupplierId: _supplierFilter,
+      suppliers: _suppliers,
+      customStartDate: _customStartDate,
+      customEndDate: _customEndDate,
+      onDateFilterChanged: (filter) {
+        setState(() => _dateFilter = filter);
+      },
+      onSupplierChanged: (supplierId) {
+        setState(() => _supplierFilter = supplierId);
+      },
+      onCustomDateRangeSelected: (start, end) {
+        setState(() {
+          _customStartDate = start;
+          _customEndDate = end;
+        });
+      },
+      allLabel: _localizations.all,
+      todayLabel: _localizations.today,
+      supplierLabel: toolbar
+          ? _localizations.allSuppliers
+          : _localizations.supplier,
+    );
+  }
+
+  Future<void> _refresh() => PullToRefresh.syncAndReload(
+    entities: liveRefreshEntities,
+    reload: _loadPurchasesFromLocal,
+  );
+
+  Widget _buildList(List<PurchaseBatchEntity> purchases) {
+    return PurchaseListWidget(
+      purchases: purchases,
+      isLoading: _isLoading,
+      dateFilter: _dateFilter,
+      supplierFilter: _supplierFilter,
+      customStartDate: _customStartDate,
+      customEndDate: _customEndDate,
+      invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
+      onRefresh: _refresh,
+      onPurchaseTap: _showPurchaseDetails,
+      onPurchaseLongPress: _showPurchaseContextMenu,
+      emptyTitle: _localizations.noPurchasesFound,
+      emptySubtitle: _localizations.trackPurchases,
+      isSearching: _activeSearch.isNotEmpty,
+    );
+  }
+
+  Widget _buildDesktopTable() {
+    return PurchaseDesktopTable(
+      purchases: _filteredPurchases,
+      invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
+      localizations: _localizations,
+      isLoading: _isLoading,
+      filters: _buildFilters(toolbar: true),
+      // Without purchases the list shows its usual empty state.
+      emptyState: _buildList(const []),
+      filterKey: (
+        _dateFilter,
+        _supplierFilter,
+        _customStartDate,
+        _customEndDate,
+        _search,
+      ),
+      searchQuery: _search,
+      onSearchChanged: (query) => setState(() => _search = query),
+      onRefresh: _refresh,
+      onPurchaseTap: _showPurchaseDetails,
+      onPurchaseMenu: _showPurchaseContextMenu,
+    );
+  }
+
+  /// Only the desktop table has a search field. In a window made narrow the
+  /// text must not go on hiding purchases.
+  String get _activeSearch =>
+      DesktopCanvas.wide(context) ? _search.trim() : '';
+
+  List<PurchaseBatchEntity> get _searchedPurchases =>
+      searchPurchases(_purchases, _activeSearch);
+
   // ── Filtered purchases (same PurchaseTotalsMath as list / TOTAL VALUE) ──
   List<PurchaseBatchEntity> get _filteredPurchases {
     return PurchaseTotalsMath.filterByPeriod(
-      _purchases,
+      _searchedPurchases,
       purchaseDateOf: (p) => p.purchaseDate,
       period: purchaseDateFilterToPeriod(_dateFilter),
       customStart: _customStartDate,
@@ -2100,6 +2150,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         parts.add('Supplier: $supplierName');
       }
     }
+    if (_activeSearch.isNotEmpty) parts.add('Search: $_activeSearch');
     return parts.join(' | ');
   }
 

@@ -185,15 +185,16 @@ Business rules:
 - The report contains the bills that match the period, returned-only filter and search of the bill list.
 - There is one row per item. Bill Total, Paid and Pending are filled in on the first row of each bill only; a bill without items has one row.
 - These three columns are always shown and cannot be turned off in the report settings.
+- "Batch" is always shown too, after the product name, with the batch number of the item or "-". The settings are shared with the printed bill. There the batch is still printed only when its column is on.
 - Page 1 also shows the number of bills and items, the quantity and the amount, and the discount and tax when they are above 0.
 - Bill numbers are printed in full. The page layout and long names follow US-REPT-002.
 - The preview page and the messages still call it the Bill Report.
 - On web and desktop the preview fills the whole window (US-REPT-004).
 - Amounts have 2 decimals and come from the saved bill. After a return, Paid and Pending are lower but Bill Total is not (see Q-010).
 
-Source: `lib/features/billing/data/services/bill_report_pdf_generator.dart` (`BillReportPdfGenerator.generate`, `_billMoneyCells`), `lib/core/printing/report_layout.dart` (`ReportLayout.tableReport`), `lib/features/billing/domain/utils/bill_report_table_columns.dart` (`BillReportTableColumns.buildHeaders`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_generateBillReport`)
+Source: `lib/features/billing/data/services/bill_report_pdf_generator.dart` (`BillReportPdfGenerator.generate`, `_billMoneyCells`), `lib/core/printing/report_layout.dart` (`ReportLayout.tableReport`), `lib/features/billing/domain/utils/bill_report_table_columns.dart` (`BillReportTableColumns.buildHeaders`, `withBatch`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_generateBillReport`)
 
-Inventory IDs: INV-BILL-028, INV-BILL-029, INV-BILL-030, INV-BILL-031, INV-BILL-032
+Inventory IDs: INV-BILL-028, INV-BILL-029, INV-BILL-030, INV-BILL-031, INV-BILL-032, INV-BILL-145
 
 ### US-BILL-008: Save a bill without a customer name as paid in full
 Status: Implemented

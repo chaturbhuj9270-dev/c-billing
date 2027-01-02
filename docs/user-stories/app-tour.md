@@ -53,6 +53,9 @@ Business rules:
 - Some steps have a row of pictures that light up one after the other to show how things work.
 - When the device asks for less motion, there are no moving effects and no paper bits.
 - The tour "Suppliers" says to write the agency name, the supplier person and the phone number, and to search by agency or person (US-SUPP-003, US-SUPP-004).
+- The tour "Purchase" has the step "Settings: Your Own Fields" about the custom fields in Purchase Settings (US-PROD-003).
+- On web, Windows and macOS the tour "Purchase" also has the steps "Find A Purchase" (the search, US-PURC-017), "The Purchase Table" (sorting, opening and ticking rows, US-PURC-016, US-PURC-019, US-PURC-021) and "Your Own Table" (Columns and Compact, US-PURC-020). In a window narrower than 980 there is no table, so they are explained in the middle. Without purchases this is so for "The Purchase Table".
+- The steps about the report columns of Purchase, Stock and the bill, and about choosing a Business Report, mention the batch number (US-REPT-005).
 - The texts are in English, Hindi and Marathi and follow the app language.
 
 Source: `lib/features/app_tour/app_tour.dart` (`AppTour.start`, `_openModule`, `_finish`), `lib/features/app_tour/tour_player.dart` (`TourPlayer`, `_TourPlayerState._show`, `_goTo`, `_leavePage`, `_onKey`, `_TourCard`), `lib/features/app_tour/tour_finder.dart` (`TourFinder.locate`), `lib/features/app_tour/tour_scene.dart` (`TourFlow`, `TourConfetti`), `lib/features/app_tour/tour_models.dart` (`TourModule.stepsFor`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_tourPage`)
@@ -204,8 +207,9 @@ Business rules:
 - Inside a drawer the card has the name of the step and its own count.
 - "Skip This Part" is above the row with "Skip" and "Next". The very last card of the tour does not have it.
 - Drawers and "Also On This Page" leave out what every page has: the account logo and page title in the top bar, the modules button, the three-dot button, the bottom menu bar, Back, Close, and the arrows of a row of choices. The tour "Start Here" explains the menus in its own steps.
+- The buttons "Compact", "Columns" and "All Suppliers" and the search field of the purchase table have their own explanation.
 - "Also On This Page" is left out in the tours "Start Here" and "Account & Settings", in the part about the account menu, and when nothing of the module is left.
 
-Source: `lib/features/app_tour/tour_player.dart` (`_TourPlayerState._openDrawer`, `_closeDrawer`, `_readRest`, `_restAfter`, `_forward`, `_backward`), `lib/features/app_tour/tour_guide.dart` (`TourGuide._isGeneral`), `lib/features/app_tour/tour_press.dart` (`TourPress`), `lib/features/app_tour/tour_models.dart` (`TourStep.opensWhen`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog`)
+Source: `lib/features/app_tour/tour_player.dart` (`_TourPlayerState._openDrawer`, `_closeDrawer`, `_readRest`, `_restAfter`, `_forward`, `_backward`), `lib/features/app_tour/tour_guide.dart` (`TourGuide._isGeneral`), `lib/features/app_tour/tour_press.dart` (`TourPress`), `lib/features/app_tour/tour_models.dart` (`TourStep.opensWhen`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog`), `lib/features/app_tour/tour_book.dart` (`TourBook.words`)
 
 Inventory IDs: INV-TOUR-022, INV-TOUR-023, INV-TOUR-024, INV-TOUR-025, INV-TOUR-027

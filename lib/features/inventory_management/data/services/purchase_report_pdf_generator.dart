@@ -8,6 +8,7 @@ import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../shop/domain/entities/shop.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import '../../domain/utils/purchase_totals_math.dart';
+import '../../domain/utils/report_batch_numbers.dart';
 
 // Fast PDF generator for Purchase Reports. Generates reports with columns based on user's Report Settings.
 class PurchaseReportPdfGenerator {
@@ -151,6 +152,7 @@ class PurchaseReportPdfGenerator {
     switch (columnId) {
       case 'sr_no': return 'Sr';
       case 'product_name': return 'Product';
+      case 'batch_number': return 'Batch';
       case 'hsn_code': return 'HSN';
       case 'company': return 'Company';
       case 'supplier': return 'Supplier';
@@ -188,6 +190,8 @@ class PurchaseReportPdfGenerator {
         return '$index';
       case 'product_name':
         return ReportLayout.clip(p.productName, indic: 20);
+      case 'batch_number':
+        return ReportBatchNumbers.text([p.batchNumber]);
       case 'hsn_code':
         return '-'; // HSN lookup can be added later
       case 'company':

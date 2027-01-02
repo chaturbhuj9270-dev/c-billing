@@ -1,6 +1,6 @@
 # Purchase (PURC)
 
-Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, keeping the exact price when a purchase is edited, the drug schedule in Add Purchase, and adding a supplier while buying are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
+Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, keeping the exact price when a purchase is edited, the drug schedule in Add Purchase, adding a supplier while buying, using a new custom field in the open purchase form, the purchase table on web and desktop, and the filters are described here. The purchase cards, the summary, the purchase details, deleting a purchase, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
 
 ### US-PURC-001: Download the purchase report
 Status: Implemented
@@ -17,19 +17,20 @@ Acceptance criteria:
 - Permissions: Given I am an employee without access to Purchase, when I try to open the Purchase tab, then "Access not allowed for this module" appears and the tab does not open.
 
 Business rules:
-- The report contains exactly the purchases that match the selected period and supplier.
+- The report contains exactly the purchases that match the selected period and supplier (US-PURC-018) and, in the table of a wide window on a computer, the search (US-PURC-017). The search is then named in the report as "Search: <text>".
 - Periods use the purchase date: All, Today, this month, this year, or a custom range. A custom range includes the whole first and last day; with only a start date it covers that one day.
 - The expanded view has its own filters. They start at All and are not copied from the tab.
 - The preview shows the number of entries and today's date. Outside the web app the file is saved in the temporary folder as `purchase_report_<yyyyMMdd_HHmmss>.pdf`.
 - Page 1 shows the number of entries, the quantity, what is in stock now and, in a black box, the total purchase. The last row has the totals of the columns Qty, Stock and Total that are shown.
 - Columns follow the Report Settings. The page layout follows US-REPT-002.
+- The column "Batch" has the batch number of the purchase, or "-" without one. It is on at first, also for shops that saved their columns earlier, and can be switched off in the Report Settings.
 - The width of a column follows its content, so that words such as "Tablet", "Bottle" or "Warranty" are not split over two lines.
 - On web and desktop the preview fills the whole window (US-REPT-004).
 - The report states the filters used, but the supplier name is missing from it (see Q-003).
 
-Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._generatePurchaseReport`, `_filteredPurchases`, `_buildFilterDescription`, `_buildHeader`, `PurchaseScreenActions.download`), `lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart` (`PurchaseReportPdfGenerator.generate`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.matchesPeriod`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildHeaderMenu`, `_webPageTools`), `lib/common_widgets/action_menu.dart` (`ActionMenu`)
+Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._generatePurchaseReport`, `_filteredPurchases`, `_buildFilterDescription`, `_buildHeader`, `PurchaseScreenActions.download`), `lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart` (`PurchaseReportPdfGenerator.generate`), `lib/core/services/purchase_report_settings_service.dart` (`PurchaseReportSettingsService`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.matchesPeriod`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildHeaderMenu`, `_webPageTools`), `lib/common_widgets/action_menu.dart` (`ActionMenu`)
 
-Inventory IDs: INV-PURC-001, INV-PURC-002, INV-PURC-003, INV-PURC-004, INV-PURC-005
+Inventory IDs: INV-PURC-001, INV-PURC-002, INV-PURC-003, INV-PURC-004, INV-PURC-005, INV-PURC-043
 
 ### US-PURC-002: Download the purchase report from the filter bar
 Status: Removed (2026-12-23)
@@ -342,3 +343,202 @@ Business rules:
 Source: `lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart` (`QuickAddPartySheet.supplier`, `_QuickAddPartyBodyState._canSave`, `_save`, `_saveSupplier`), `lib/features/inventory_management/domain/utils/quick_add_party_logic.dart` (`findPartyByName`, `partyNameKey`, `isValidOptionalMobile`), `lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart` (`_PurchaseSupplierPickBodyState._quickAdd`), `lib/features/inventory_management/presentation/pages/purchase_page.dart`, `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart`
 
 Inventory IDs: INV-PURC-040, INV-PURC-041
+
+### US-PURC-014: Use a new custom field in the open purchase form
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want a field that I add in the settings to appear in the purchase I am entering, so that I need not start again.
+
+Acceptance criteria:
+- Success: Given the Add Purchase form with a product chosen, when I open the settings from it, add a custom field (US-PROD-003) and go back, then the field is under "More details".
+- Success (enabled again): Given a field that was disabled, when I enable it there and go back, then it is in the form with the value saved on the product.
+- Success (typed values): Given I had typed values in other fields, when I go back, then they are still there.
+- Validation: None in code. A field marked as required may stay empty (see Q-130).
+- Errors: None in code.
+- Empty states: Given no product is chosen, then the form shows no custom fields. They come when a product is chosen.
+- Permissions: Same as the purchase form.
+
+Business rules:
+- A new field starts with its default value. A dropdown without a default value starts with its first option.
+- The values are saved on the product, not on the purchase.
+- When the form was opened for a purchase cart, it has no settings button.
+- When the kind of a field is changed from a choice, date or yes/no to a text or number while the form is open, its typed text is not saved (see Q-132).
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._openPurchaseSettings`, `_seedCustomFields`, `_buildCustomFieldWidgetForPurchase`), `lib/features/inventory_management/domain/utils/purchase_product_custom_fields.dart` (`PurchaseProductCustomFields`)
+
+Inventory IDs: INV-PURC-042
+
+### US-PURC-015: See my purchases in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to see my purchases in a table on a computer, so that I can compare many of them at once.
+
+Acceptance criteria:
+- Success: Given the Purchase page on web, macOS or Windows in a window at least 980 wide, when it opens, then the purchases are rows of a table with the columns tick box, Date, Product, Company, Supplier, Quantity, Rate, Amount and Sync.
+- Success (total): Given the table has purchases, then its last row "Total" shows the quantity and the amount of all purchases that match the filters and the search, not only of the open page.
+- Success (pages): Given more than 50 purchases match, when I press the arrows at the bottom right, then the next or previous 50 are shown. "Showing X of Y purchases" and "Page X of Y" say where I am.
+- Success (narrower window): Given a window narrower than 980, or a phone, then the purchases are cards under day headings with the number and total of each day. The table has no day headings.
+- Validation: None in code.
+- Errors: Given the purchases cannot be loaded, then no message appears. The list stays as it was, or empty when nothing was loaded before.
+- Empty states: Given the purchases are loading, then grey lines are shown. Given there is no purchase, then "No Purchases Found" is shown. Given none matches the filters or the search, then "No Matching Purchases" and "Try adjusting your filters to see more results" are shown. The search and the filters stay above.
+- Permissions: Same as the Purchase page (US-PURC-001).
+
+Business rules:
+- The amount is the total of the linked purchase invoice with GST. Without one it is quantity × purchase price. The rate is this amount divided by the quantity. The cards, the summary above and the report use the same amounts.
+- Amounts have ₹, two decimals and a comma after every three digits, for example ₹100,000.00. Quantities have up to three decimals.
+- The quantity is the one that was bought. Returned goods do not lower it, nor the amount.
+- The total quantity is "—" when there is more than one unit and at least one is a weight or volume, such as kg, gram, litre or ml. Other units are added together, also tablets and boxes. The tooltip shows the quantity for each unit.
+- A product with returned goods has "Partial Return" or "Fully Returned" by its name. The tooltip shows how much was returned and, for a partial return, how much is available.
+- Sync shows "Synced" or "Unsynced".
+- A missing company or supplier is "—". A long name is cut, and the tooltip shows it in full.
+- The date has the form 30 Dec 2026, with the time below it.
+- X in "Showing X of Y purchases" is the number of rows on the open page.
+- When the table does not fit, Sync has only its icon, with the word in the tooltip. When it still does not fit, the table scrolls sideways.
+- The table only shows. It changes no purchase, stock or ledger entry.
+- The expanded purchase view has the same table in a wide window.
+
+Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState.build`, `_buildDesktopTable`, `_buildList`, `_loadPurchasesFromLocal`), `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseDesktopTable`, `_PurchaseDesktopTableState._table`, `_rowCell`, `_total`, `_totalQuantity`, `_returnChip`, `_footer`, `_skeleton`), `lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart` (`PurchaseListWidget`, `_PurchaseListWidgetState._buildEmptyState`, `_dateHeader`, `PurchaseSummaryWidget.isWeightUnit`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.displayLineTotal`, `displayUnitPrice`, `sumDisplayLineTotals`), `lib/features/inventory_management/domain/utils/purchase_batch_return_math.dart` (`PurchaseBatchReturnMath.badge`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+
+Inventory IDs: INV-PURC-044, INV-PURC-045, INV-PURC-046, INV-PURC-047, INV-PURC-048, INV-PURC-049
+
+### US-PURC-016: Sort the purchase table
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to sort the purchase table by a column, so that I quickly find the largest, newest or a certain purchase.
+
+Acceptance criteria:
+- Success: Given the purchase table (US-PURC-015), when I press a heading, then all matching purchases are sorted by it and page 1 is shown. An arrow in the heading shows the direction.
+- Success (reverse): Given the table is sorted by a column, when I press its heading again, then the order turns around.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no purchase matches, then there are no headings.
+- Permissions: Same as the Purchase page.
+
+Business rules:
+- The table starts with the newest purchase first.
+- Product, Company, Supplier and Sync start from A, and Sync with the unsynced purchases. Date, Quantity, Rate and Amount start with the newest or largest.
+- Capital and small letters count as the same.
+- Purchases with an equal value keep the newest first. When the order by date is turned around, the oldest is first.
+- The order is not saved. It does not change the report.
+
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`_PurchaseDesktopTableState._sortBy`, `_sorted`, `_sortKey`, `_headCell`)
+
+Inventory IDs: INV-PURC-050
+
+### US-PURC-017: Search the purchase table
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to search my purchases by product or company, so that I see only the ones I need.
+
+Acceptance criteria:
+- Success: Given the purchase table (US-PURC-015), when I type in "Search product or company", then only purchases with this text in the product or company name stay, and page 1 is shown.
+- Success (figures): Given a search, then the summary above, the total row and the purchase report cover only the purchases found.
+- Success (clear): Given a search, when I press the cross in the field, then all purchases that match the filters are shown again.
+- Validation: None in code. Spaces before and after the text, and capital or small letters, make no difference.
+- Errors: None in code.
+- Empty states: Given nothing is found, then "No Matching Purchases" is shown.
+- Permissions: Same as the Purchase page.
+
+Business rules:
+- The search works together with the period and the supplier (US-PURC-018).
+- It does not look in the supplier name, the batch number or the amount.
+- The report adds "Search: <text>" to its filters.
+- Only the table has this field. When the window becomes narrower than 980, the search is not applied to the cards, the summary or the report. It is applied again when the window becomes wide.
+
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`searchPurchases`, `_PurchaseDesktopTableState._searchField`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._activeSearch`, `_searchedPurchases`, `_filteredPurchases`, `_buildFilterDescription`)
+
+Inventory IDs: INV-PURC-051, INV-PURC-052
+
+### US-PURC-018: Filter the purchases
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to see only the purchases of a period or a supplier, so that I can check what I bought then or there.
+
+Acceptance criteria:
+- Success (period): Given the Purchase page, when I choose All, Today, Month or Year, then only purchases of that period are shown.
+- Success (own dates): Given the Purchase page, when I choose Custom and pick dates in the calendar, then only purchases of these days are shown, and the button shows the dates, for example "01 Dec - 15 Dec".
+- Success (supplier): Given the Purchase page, when I press the supplier button and choose a supplier, then only purchases from this supplier are shown, and the button shows the name. The window "Select Supplier" can be searched by name.
+- Success (all suppliers): Given a chosen supplier, when I press its cross on the page, or "Clear" in the window, then all suppliers are shown again.
+- Validation: Given the calendar, then dates before 1 January 2020 and after today cannot be chosen. Given I close it without choosing, then the filter stays as it was.
+- Errors: None in code.
+- Empty states: Given nothing matches, then "No Matching Purchases" is shown. Given no supplier matches the search in the window, then "No suppliers found" is shown.
+- Permissions: Same as the Purchase page.
+
+Business rules:
+- The page starts with All and every supplier.
+- The summary and the report follow the filters. The rules of the periods are in US-PURC-001.
+- In a wide window on a computer the periods and the supplier are in one row above the table. The supplier button says "All Suppliers" until one is chosen. Every change shows page 1.
+- On phones and in narrower windows they are chips above the cards, and the supplier button says "Supplier". The chosen filters are in a row "Active" below, each with a cross.
+- The words Month, Year and Custom stay English in Hindi and Marathi (see Q-134).
+
+Source: `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` (`PurchaseFilterWidget`, `_PurchaseFilterWidgetState._buildToolbar`, `_buildSupplierDropdown`, `_buildActiveFiltersRow`, `_showCustomDatePicker`, `_showSupplierPicker`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._buildFilters`, `_filteredPurchases`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.filterByPeriod`)
+
+Inventory IDs: INV-PURC-053, INV-PURC-054
+
+### US-PURC-019: Add up chosen purchases
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to tick some purchases in the table, so that I see what they cost together.
+
+Acceptance criteria:
+- Success: Given the purchase table (US-PURC-015), when I tick rows, then "N selected" and the sum of their amounts are shown at the bottom left, in place of "Showing X of Y purchases".
+- Success (whole page): Given the table, when I tick the box in the heading, then all rows of the open page are ticked. When all of them are ticked, it unticks them.
+- Success (clear): Given ticked rows, when I press "Clear", then no row is ticked.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no purchase matches, then there are no tick boxes.
+- Permissions: Same as the Purchase page.
+
+Business rules:
+- Ticking only adds up. Nothing else can be done with the ticked rows, and the report does not follow them.
+- Rows stay ticked on the other pages and count in the sum.
+- Ticked rows that the filters or the search hide are not counted. They are ticked again when they come back.
+- Ticks are not saved.
+
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`_PurchaseDesktopTableState._head`, `_row`, `_checkbox`, `_footer`)
+
+Inventory IDs: INV-PURC-055, INV-PURC-056
+
+### US-PURC-020: Choose how the purchase table looks
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to choose the height of the rows and the columns of the purchase table, so that I see what matters to me.
+
+Acceptance criteria:
+- Success (rows): Given the purchase table (US-PURC-015), when I press "Compact", then the rows become smaller. Pressing it again makes them normal.
+- Success (columns): Given the table, when I press "Columns" and remove the tick of a column, then it is hidden. Ticking it shows it again. The menu stays open.
+- Success (remembered): Given I changed the look, when I open the page again on this device, then it is the same.
+- Validation: Given the menu "Columns", then Product and Amount cannot be hidden.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as the Purchase page.
+
+Business rules:
+- At first the rows are normal and all columns are shown.
+- In small rows the time is only in the tooltip of the date, and the word for returned goods is beside the product name instead of below it.
+- The choice is saved on the device only, for everyone who uses it.
+- It does not change the columns of the report. These are in the Report Settings (US-PURC-001).
+
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseColumn.canHide`, `_PurchaseDesktopTableState._toolbar`, `_columnsMenu`, `_loadLayout`, `_saveLayout`, `_rowCell`)
+
+Inventory IDs: INV-PURC-057, INV-PURC-058
+
+### US-PURC-021: Open a purchase from the table
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to open a purchase from its row, so that I can see its details or correct it.
+
+Acceptance criteria:
+- Success: Given the purchase table (US-PURC-015), when I press a row, then the details of the purchase open, with Edit and Delete at the bottom.
+- Success (menu): Given the table, when I right-click a row or press it long, then a menu with View Details, Edit and Delete opens.
+- Validation: Given I press the tick box of a row, then the row is ticked and the details do not open.
+- Errors: None in code for opening.
+- Empty states: None in code.
+- Permissions: Same as the Purchase page.
+
+Business rules:
+- The details, Edit and Delete are the same as from the cards. They are not described yet, except in US-PURC-007 and US-PURC-010.
+
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`_PurchaseDesktopTableState._row`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._showPurchaseDetails`, `_showPurchaseContextMenu`)
+
+Inventory IDs: INV-PURC-059

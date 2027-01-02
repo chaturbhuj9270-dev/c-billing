@@ -1328,6 +1328,9 @@ class EnglishLocalization {
   static const String settingsResetToDefaults = 'Settings reset to defaults';
   static const String productInformation = 'Product Information';
   static const String pricingAndAmount = 'Pricing & Amount';
+  static const String productCustomFields = 'Product Custom Fields';
+  static const String productCustomFieldsHint =
+      'Your own fields for every product, such as Material or Rack';
   static const String customColumns = 'Custom Columns';
   static const String noCustomColumnsInBillReport =
       'No custom columns defined. Add custom columns from Product Settings to include them in bill reports.';
@@ -2682,4 +2685,15 @@ class EnglishLocalization {
   static const String addExpense = 'Add Expense';
   static const String addEmployee = 'Add Employee';
   static const String reportsForEveryModule = 'PDF And Excel For Every Module';
+
+  // Purchase table on desktop
+  static const String allSuppliers = 'All Suppliers';
+  static const String compactRows = 'Compact';
+  static const String tableColumns = 'Columns';
+  static const String syncColumn = 'Sync';
+  static const String searchProductOrCompany = 'Search product or company';
+  static String showingPurchases(int shown, int total) =>
+      'Showing $shown of $total purchases';
+  static String purchasesSelected(int count) => '$count selected';
+  static String pageOfPages(int page, int pages) => 'Page $page of $pages';
 }

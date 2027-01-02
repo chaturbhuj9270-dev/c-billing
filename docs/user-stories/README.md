@@ -108,8 +108,17 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PURC-011 | Set the drug schedule of a new medicine in Add Purchase | Implemented | [purchase.md](purchase.md) |
 | US-PURC-012 | Change the drug schedule of a medicine while buying it | Implemented | [purchase.md](purchase.md) |
 | US-PURC-013 | Add a supplier while buying | Implemented | [purchase.md](purchase.md) |
+| US-PURC-014 | Use a new custom field in the open purchase form | Implemented | [purchase.md](purchase.md) |
+| US-PURC-015 | See my purchases in a table on a computer | Implemented | [purchase.md](purchase.md) |
+| US-PURC-016 | Sort the purchase table | Implemented | [purchase.md](purchase.md) |
+| US-PURC-017 | Search the purchase table | Implemented | [purchase.md](purchase.md) |
+| US-PURC-018 | Filter the purchases | Implemented | [purchase.md](purchase.md) |
+| US-PURC-019 | Add up chosen purchases | Implemented | [purchase.md](purchase.md) |
+| US-PURC-020 | Choose how the purchase table looks | Implemented | [purchase.md](purchase.md) |
+| US-PURC-021 | Open a purchase from the table | Implemented | [purchase.md](purchase.md) |
 | US-PROD-001 | Set the units inside a master unit on a product | Implemented | [product.md](product.md) |
 | US-PROD-002 | Print the price of the chosen unit on a barcode label | Implemented | [product.md](product.md) |
+| US-PROD-003 | Manage my own fields for products | Implemented | [product.md](product.md) |
 | US-QUOT-001 | Quote a product in any of its units | Implemented | [quotation.md](quotation.md) |
 | US-QUOT-002 | Quote products with extra service charges | Implemented | [quotation.md](quotation.md) |
 | US-QUOT-003 | Change an older quotation with scheduled services | Implemented | [quotation.md](quotation.md) |
@@ -157,6 +166,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-REPT-002 | Read every report in the same page layout | Implemented | [reports.md](reports.md) |
 | US-REPT-003 | See what all customers owe together in the Customers report | Implemented | [reports.md](reports.md) |
 | US-REPT-004 | Read a report in the whole window on web and desktop | Implemented | [reports.md](reports.md) |
+| US-REPT-005 | See the batch number in the Business Reports with goods | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
 | US-GST-002 | Find the sale bills saved without GST | Implemented | [gst.md](gst.md) |
 | US-GST-003 | See all sales and purchases of a period | Implemented | [gst.md](gst.md) |
@@ -407,6 +417,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-142 | US-BILL-046 |
 | INV-BILL-143 | US-BILL-046 |
 | INV-BILL-144 | US-BILL-047 |
+| INV-BILL-145 | US-BILL-007 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -526,6 +537,24 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PURC-039 | US-PURC-012 |
 | INV-PURC-040 | US-PURC-013 |
 | INV-PURC-041 | US-PURC-013 |
+| INV-PURC-042 | US-PURC-014 |
+| INV-PURC-043 | US-PURC-001 |
+| INV-PURC-044 | US-PURC-015 |
+| INV-PURC-045 | US-PURC-015 |
+| INV-PURC-046 | US-PURC-015 |
+| INV-PURC-047 | US-PURC-015 |
+| INV-PURC-048 | US-PURC-015 |
+| INV-PURC-049 | US-PURC-015 |
+| INV-PURC-050 | US-PURC-016 |
+| INV-PURC-051 | US-PURC-017 |
+| INV-PURC-052 | US-PURC-017 |
+| INV-PURC-053 | US-PURC-018 |
+| INV-PURC-054 | US-PURC-018 |
+| INV-PURC-055 | US-PURC-019 |
+| INV-PURC-056 | US-PURC-019 |
+| INV-PURC-057 | US-PURC-020 |
+| INV-PURC-058 | US-PURC-020 |
+| INV-PURC-059 | US-PURC-021 |
 | INV-PROD-001 | US-PROD-001 |
 | INV-PROD-002 | US-PROD-001 |
 | INV-PROD-003 | US-PROD-001 |
@@ -535,6 +564,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PROD-007 | US-PROD-001 |
 | INV-PROD-008 | US-PROD-001 |
 | INV-PROD-009 | US-PROD-002 |
+| INV-PROD-010 | US-PROD-003 |
+| INV-PROD-011 | US-PROD-003 |
+| INV-PROD-012 | US-PROD-003 |
+| INV-PROD-013 | US-PROD-003 |
+| INV-PROD-014 | US-PROD-003 |
 | INV-QUOT-001 | US-QUOT-001 |
 | INV-QUOT-002 | US-QUOT-001 |
 | INV-QUOT-003 | US-QUOT-002 |
@@ -548,6 +582,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-STOCK-001 | US-STOCK-001 |
 | INV-STOCK-002 | US-STOCK-001 |
 | INV-STOCK-003 | US-STOCK-001 |
+| INV-STOCK-004 | US-STOCK-001 |
 | INV-EVNT-001 | US-EVNT-001 |
 | INV-EVNT-002 | US-EVNT-001 |
 | INV-EVNT-003 | US-EVNT-001 |
@@ -654,6 +689,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-REPT-009 | US-REPT-004 |
 | INV-REPT-010 | US-REPT-004 |
 | INV-REPT-011 | US-REPT-002 |
+| INV-REPT-012 | US-REPT-005 |
+| INV-REPT-013 | US-REPT-005 |
 | INV-GST-001 | US-GST-001 |
 | INV-GST-002 | US-GST-001 |
 | INV-GST-003 | US-GST-001 |
@@ -771,16 +808,16 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders are covered. Needs GENERATE. |
 | SUPP | Partly written: only adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, and searching the list are covered. Needs GENERATE. |
 | COMP | Not generated yet. |
-| PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |
-| PURC | Partly written: only the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, the drug schedule in Add Purchase, and adding a supplier while buying are covered. Needs GENERATE. |
+| PROD | Partly written: only setting nested units on a product, the unit price on a barcode label, and managing custom fields are covered. Needs GENERATE. |
+| PURC | Partly written: only the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, the drug schedule in Add Purchase, adding a supplier while buying, a new custom field in the open form, the purchase table on web and desktop, and the filters are covered. Needs GENERATE. |
 | PRET | Partly written: only starting a return is covered. Needs GENERATE. |
-| STOCK | Partly written: only the figures and layout of the stock report PDF are covered. Needs GENERATE. |
+| STOCK | Partly written: only the figures, layout and batch column of the stock report are covered. Needs GENERATE. |
 | EVNT | Partly written: the GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order and sync are missing. Needs GENERATE. |
 | QUOT | Partly written: only choosing the unit of a product with nested units and the kind of content of a quotation are covered. Needs GENERATE. |
 | EXPN | Not generated yet. |
 | EMPL | Not generated yet. |
 | GST | Partly written: only the My GST home page, its wide page on web and desktop, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
-| REPT | Partly written: only the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report and the report preview on web and desktop are covered. Needs GENERATE. |
+| REPT | Partly written: only the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report, the report preview on web and desktop, and the batch number are covered. Needs GENERATE. |
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download, are covered. Needs GENERATE. |
 | PRNT | Partly written: only connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |

@@ -34,6 +34,9 @@ class PurchaseListWidget extends StatefulWidget {
   final String emptyTitle;
   final String emptySubtitle;
 
+  /// A search is active, so an empty list does not mean there is no purchase.
+  final bool isSearching;
+
   /// Invoice grand totals (incl. GST) keyed by batch local id.
   final Map<int, double> invoiceTotalsByBatchId;
 
@@ -50,6 +53,7 @@ class PurchaseListWidget extends StatefulWidget {
     this.onPurchaseLongPress,
     this.emptyTitle = 'No Purchases Found',
     this.emptySubtitle = 'Your purchase history will appear here',
+    this.isSearching = false,
     this.invoiceTotalsByBatchId = const {},
   });
 
@@ -249,6 +253,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
 
   Widget _buildEmptyState() {
     final isFiltered =
+        widget.isSearching ||
         widget.dateFilter != PurchaseDateFilter.all ||
         widget.supplierFilter != null;
 
@@ -422,7 +427,8 @@ class PurchaseSummaryWidget extends StatelessWidget {
     );
   }
 
-  bool _isWeightUnit(String unit) {
+  /// Weight or volume, which cannot be added to a number of pieces.
+  static bool isWeightUnit(String unit) {
     final u = unit.toLowerCase().trim();
     return u == 'kg' ||
         u == 'g' ||
@@ -455,7 +461,7 @@ class PurchaseSummaryWidget extends StatelessWidget {
     double weightQty = 0;
     double itemQty = 0;
     for (final p in filtered) {
-      if (_isWeightUnit(p.unit)) {
+      if (isWeightUnit(p.unit)) {
         weightQty += p.quantityPurchased;
       } else {
         itemQty += p.quantityPurchased;

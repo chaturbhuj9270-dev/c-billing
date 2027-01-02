@@ -563,6 +563,39 @@ class TourCatalog {
           TourSpot.text((t) => [t.supplier, 'Supplier']),
         ],
       ),
+      const TourStep(
+        Icons.search_rounded,
+        TourText('Find A Purchase', 'खरीद खोजें', 'खरेदी शोधा'),
+        TourText(
+          'Type a product or company. The list, the totals and the report then show only those purchases.',
+          'उत्पाद या कंपनी लिखें। फिर सूची, कुल और रिपोर्ट में सिर्फ वही खरीद दिखेंगी।',
+          'उत्पादन किंवा कंपनी लिहा. मग यादी, एकूण आणि अहवालात फक्त तीच खरेदी दिसेल.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('purchase-table-search'))],
+      ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        TourText('The Purchase Table', 'खरीद की तालिका', 'खरेदीचा तक्ता'),
+        TourText(
+          'Press a heading to sort. Press a row to see it, or right-click to edit or delete. Tick rows to add up their amount.',
+          'क्रम बदलने के लिए शीर्षक दबाएं। देखने के लिए पंक्ति दबाएं, बदलने या हटाने के लिए राइट-क्लिक करें। जोड़ देखने के लिए टिक करें।',
+          'क्रम बदलण्यासाठी शीर्षक दाबा. पाहण्यासाठी ओळ दाबा, बदलण्यासाठी किंवा हटवण्यासाठी राइट-क्लिक करा. बेरीज पाहण्यासाठी टिक करा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('purchase-sort-date'))],
+      ),
+      const TourStep(
+        Icons.view_column_rounded,
+        TourText('Your Own Table', 'अपनी पसंद की तालिका', 'तुमच्या आवडीचा तक्ता'),
+        TourText(
+          'Columns hides what you do not need. Compact makes the rows smaller, so you see more at once.',
+          'कॉलम से गैर-जरूरी चीजें छिपाएं। छोटी पंक्तियां चुनें तो एक साथ ज्यादा खरीद दिखेंगी।',
+          'कॉलम मधून नको ते लपवा. लहान ओळी निवडल्या की एकाच वेळी जास्त खरेदी दिसते.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('purchase-table-columns'))],
+      ),
       TourStep(
         Icons.download_rounded,
         const TourText('Purchase Report', 'खरीद रिपोर्ट', 'खरेदी अहवाल'),
@@ -593,6 +626,23 @@ class TourCatalog {
         place: _purchaseSettings,
         spots: [
           TourSpot.text((t) => ['Date Fields'], card: true),
+        ],
+      ),
+      TourStep(
+        Icons.view_column_rounded,
+        const TourText(
+          'Settings: Your Own Fields',
+          'सेटिंग्स: अपने खाने',
+          'सेटिंग्ज: तुमचे स्वतःचे रकाने',
+        ),
+        const TourText(
+          'Make your own field for products here, for example Material or Rack. It is the same list as in Product Settings.',
+          'यहां उत्पाद के लिए अपना खाना बनाएं, जैसे Material या Rack। यह वही सूची है जो Product Settings में है।',
+          'इथे उत्पादनासाठी स्वतःचा रकाना बनवा, उदा. Material किंवा Rack. ही Product Settings मधलीच यादी आहे.',
+        ),
+        place: _purchaseSettings,
+        spots: [
+          TourSpot.text((t) => [t.productCustomFields], card: true),
         ],
       ),
       TourStep(
@@ -668,9 +718,9 @@ class TourCatalog {
           'सेटिंग्ज: अहवालाचे कॉलम',
         ),
         const TourText(
-          'Choose which columns the purchase report shows. Turn off what you do not need.',
-          'चुनें कि खरीद रिपोर्ट में कौन से कॉलम दिखें। जो नहीं चाहिए उसे बंद करें।',
-          'खरेदी अहवालात कोणते कॉलम दिसावेत ते निवडा. नको ते बंद करा.',
+          'Choose which columns the purchase report shows, such as Batch. Turn off what you do not need.',
+          'चुनें कि खरीद रिपोर्ट में कौन से कॉलम दिखें, जैसे Batch। जो नहीं चाहिए उसे बंद करें।',
+          'खरेदी अहवालात कोणते कॉलम दिसावेत ते निवडा, जसे Batch. नको ते बंद करा.',
         ),
         place: _purchaseColumns,
       ),
@@ -787,9 +837,9 @@ class TourCatalog {
           'सेटिंग्ज: अहवालाचे कॉलम',
         ),
         const TourText(
-          'Choose which columns the stock report shows.',
-          'चुनें कि स्टॉक रिपोर्ट में कौन से कॉलम दिखें।',
-          'स्टॉक अहवालात कोणते कॉलम दिसावेत ते निवडा.',
+          'Choose which columns the stock report shows, such as Batch.',
+          'चुनें कि स्टॉक रिपोर्ट में कौन से कॉलम दिखें, जैसे Batch।',
+          'स्टॉक अहवालात कोणते कॉलम दिसावेत ते निवडा, जसे Batch.',
         ),
         place: _stockColumns,
       ),
@@ -1192,9 +1242,9 @@ class TourCatalog {
         Icons.view_column_rounded,
         const TourText('Settings: Columns', 'सेटिंग्स: कॉलम', 'सेटिंग्ज: कॉलम'),
         const TourText(
-          'Choose the columns of the printed bill and of the report.',
-          'छपे बिल और रिपोर्ट के कॉलम चुनें।',
-          'छापील बिलाचे आणि अहवालाचे कॉलम निवडा.',
+          'Choose the columns of the printed bill and of the report. The report always shows the batch number.',
+          'छपे बिल और रिपोर्ट के कॉलम चुनें। रिपोर्ट में बैच नंबर हमेशा दिखता है।',
+          'छापील बिलाचे आणि अहवालाचे कॉलम निवडा. अहवालात बॅच नंबर नेहमी दिसतो.',
         ),
         place: _billColumns,
         spots: [
@@ -2115,9 +2165,9 @@ class TourCatalog {
         Icons.list_alt_rounded,
         const TourText('Choose A Report', 'रिपोर्ट चुनें', 'अहवाल निवडा'),
         const TourText(
-          'Sales, purchases, stock, customers, expenses and GST. Press the one you need.',
-          'बिक्री, खरीद, स्टॉक, ग्राहक, खर्च और GST। जो चाहिए उसे दबाएं।',
-          'विक्री, खरेदी, स्टॉक, ग्राहक, खर्च आणि GST. हवा तो दाबा.',
+          'Sales, purchases, stock, customers, expenses and GST. Press the one you need. Reports with products also show the batch number.',
+          'बिक्री, खरीद, स्टॉक, ग्राहक, खर्च और GST। जो चाहिए उसे दबाएं। उत्पाद वाली रिपोर्ट में बैच नंबर भी दिखता है।',
+          'विक्री, खरेदी, स्टॉक, ग्राहक, खर्च आणि GST. हवा तो दाबा. उत्पादनांच्या अहवालात बॅच नंबरही दिसतो.',
         ),
         spots: [
           TourSpot.text((t) => ['Sales / Bills'], card: true),

@@ -1,3 +1,5 @@
+import 'package:c_billing/core/printing/pharmacy_print_columns.dart';
+
 /// Pure helpers: Bill Report Settings visibility → PDF table headers/cells.
 /// No Firestore / ledger I/O.
 class BillReportTableColumns {
@@ -23,6 +25,17 @@ class BillReportTableColumns {
         .where((c) => c.isVisible && c.id != 'sr_no')
         .map((c) => (id: c.id, name: c.name))
         .toList(growable: false);
+  }
+
+  /// The sales report always shows the batch. The settings are shared with the
+  /// printed bill, so the column is added here and the bill stays the same.
+  static List<({String id, String name})> withBatch(
+    List<({String id, String name})> itemColumns,
+  ) {
+    const batch = (id: PharmacyPrintColumns.batchNo, name: 'Batch');
+    if (itemColumns.any((c) => c.id == batch.id)) return itemColumns;
+    final product = itemColumns.indexWhere((c) => c.id == 'product_name');
+    return [...itemColumns]..insert(product + 1, batch);
   }
 
   /// Full PDF header row for the bill report table.

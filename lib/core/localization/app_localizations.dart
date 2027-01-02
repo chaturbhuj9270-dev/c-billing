@@ -12470,6 +12470,28 @@ class AppLocalizations {
     }
   }
 
+  String get productCustomFields {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.productCustomFields;
+      case 'Marathi':
+        return MarathiLocalization.productCustomFields;
+      default:
+        return EnglishLocalization.productCustomFields;
+    }
+  }
+
+  String get productCustomFieldsHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.productCustomFieldsHint;
+      case 'Marathi':
+        return MarathiLocalization.productCustomFieldsHint;
+      default:
+        return EnglishLocalization.productCustomFieldsHint;
+    }
+  }
+
   String get customColumns {
     switch (languageCode) {
       case 'Hindi':
@@ -20647,5 +20669,53 @@ class AppLocalizations {
     EnglishLocalization.reportsForEveryModule,
     HindiLocalization.reportsForEveryModule,
     MarathiLocalization.reportsForEveryModule,
+  );
+
+  String get allSuppliers => _tokenText(
+    EnglishLocalization.allSuppliers,
+    HindiLocalization.allSuppliers,
+    MarathiLocalization.allSuppliers,
+  );
+
+  String get compactRows => _tokenText(
+    EnglishLocalization.compactRows,
+    HindiLocalization.compactRows,
+    MarathiLocalization.compactRows,
+  );
+
+  String get tableColumns => _tokenText(
+    EnglishLocalization.tableColumns,
+    HindiLocalization.tableColumns,
+    MarathiLocalization.tableColumns,
+  );
+
+  String get syncColumn => _tokenText(
+    EnglishLocalization.syncColumn,
+    HindiLocalization.syncColumn,
+    MarathiLocalization.syncColumn,
+  );
+
+  String get searchProductOrCompany => _tokenText(
+    EnglishLocalization.searchProductOrCompany,
+    HindiLocalization.searchProductOrCompany,
+    MarathiLocalization.searchProductOrCompany,
+  );
+
+  String showingPurchases(int shown, int total) => _tokenText(
+    EnglishLocalization.showingPurchases(shown, total),
+    HindiLocalization.showingPurchases(shown, total),
+    MarathiLocalization.showingPurchases(shown, total),
+  );
+
+  String purchasesSelected(int count) => _tokenText(
+    EnglishLocalization.purchasesSelected(count),
+    HindiLocalization.purchasesSelected(count),
+    MarathiLocalization.purchasesSelected(count),
+  );
+
+  String pageOfPages(int page, int pages) => _tokenText(
+    EnglishLocalization.pageOfPages(page, pages),
+    HindiLocalization.pageOfPages(page, pages),
+    MarathiLocalization.pageOfPages(page, pages),
   );
 }
