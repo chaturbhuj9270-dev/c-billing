@@ -7,7 +7,10 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/utils/date_time_parser.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/offline/entities/bill_entity.dart';
+import '../../../billing/domain/utils/bill_replacement.dart';
 import '../../../billing/domain/utils/return_settlement.dart';
+import '../../domain/entities/customer_transaction.dart'
+    show PaymentMode, PaymentModeExtension;
 import '../../domain/utils/adjusted_amount_sync.dart';
 import '../../domain/utils/bill_ledger_reference.dart';
 import '../../domain/utils/dual_write_ghost_payment.dart';
@@ -487,6 +490,10 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
         paymentStatus: pending <= 0.009
             ? BillPaymentStatus.paid
             : BillPaymentStatus.partiallyPaid,
+        // As in Billing: a bill has the type of its latest payment.
+        paymentMode: (paymentMethod?.trim().isNotEmpty ?? false)
+            ? PaymentModeExtension.fromString(paymentMethod!.trim()).value
+            : null,
       );
       remaining -= applied;
     }
@@ -858,6 +865,43 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     await _db.saveTransaction(transaction);
 
     notifyListeners();
+  }
+
+  /// Gives the payments of [bill] another type. Amounts, balances and bills are
+  /// not touched. With several payments only those of type [from] change; the
+  /// credit of replaced goods is no money and keeps its type.
+  Future<void> relabelPaymentsOfBill(
+    BillEntity bill, {
+    required String from,
+    required PaymentMode to,
+    bool upload = true,
+  }) async {
+    final payments = [
+      for (final tx in await _ledgerRowsOfBill(bill))
+        if (tx.transactionType == TransactionType.payment &&
+            tx.syncStatus != TransactionSyncStatus.deleted &&
+            !BillReplacement.isCreditRow(tx.description))
+          tx,
+    ];
+    final old = PaymentModeExtension.fromString(from);
+    var changed = false;
+    await _db.transaction(() async {
+      for (final tx in payments) {
+        final method = tx.paymentMethod?.trim() ?? '';
+        final isOld =
+            method.isNotEmpty && PaymentModeExtension.fromString(method) == old;
+        if (payments.length > 1 && !isOld) continue;
+        if (method == to.displayName) continue;
+        tx.paymentMethod = to.displayName;
+        tx.updatedAt = DateTime.now();
+        if (upload && tx.syncStatus == TransactionSyncStatus.synced) {
+          tx.syncStatus = TransactionSyncStatus.updated;
+        }
+        await _db.saveTransaction(tx);
+        changed = true;
+      }
+    });
+    if (changed) notifyListeners();
   }
 
   // ==================== DELETE ====================

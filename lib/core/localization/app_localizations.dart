@@ -20761,6 +20761,78 @@ class AppLocalizations {
     MarathiLocalization.tableAddedOn,
   );
 
+  String get paymentType => _tokenText(
+    EnglishLocalization.paymentType,
+    HindiLocalization.paymentType,
+    MarathiLocalization.paymentType,
+  );
+
+  String get changePaymentType => _tokenText(
+    EnglishLocalization.changePaymentType,
+    HindiLocalization.changePaymentType,
+    MarathiLocalization.changePaymentType,
+  );
+
+  String get paymentTypeNote => _tokenText(
+    EnglishLocalization.paymentTypeNote,
+    HindiLocalization.paymentTypeNote,
+    MarathiLocalization.paymentTypeNote,
+  );
+
+  String get paymentTypeChanged => _tokenText(
+    EnglishLocalization.paymentTypeChanged,
+    HindiLocalization.paymentTypeChanged,
+    MarathiLocalization.paymentTypeChanged,
+  );
+
+  String get paymentTypeFailed => _tokenText(
+    EnglishLocalization.paymentTypeFailed,
+    HindiLocalization.paymentTypeFailed,
+    MarathiLocalization.paymentTypeFailed,
+  );
+
+  String get allPayments => _tokenText(
+    EnglishLocalization.allPayments,
+    HindiLocalization.allPayments,
+    MarathiLocalization.allPayments,
+  );
+
+  String get payTypeCash => _tokenText(
+    EnglishLocalization.payTypeCash,
+    HindiLocalization.payTypeCash,
+    MarathiLocalization.payTypeCash,
+  );
+
+  String get payTypeCard => _tokenText(
+    EnglishLocalization.payTypeCard,
+    HindiLocalization.payTypeCard,
+    MarathiLocalization.payTypeCard,
+  );
+
+  String get payTypeOnline => _tokenText(
+    EnglishLocalization.payTypeOnline,
+    HindiLocalization.payTypeOnline,
+    MarathiLocalization.payTypeOnline,
+  );
+
+  String get payTypeCheque => _tokenText(
+    EnglishLocalization.payTypeCheque,
+    HindiLocalization.payTypeCheque,
+    MarathiLocalization.payTypeCheque,
+  );
+
+  String get payTypeOther => _tokenText(
+    EnglishLocalization.payTypeOther,
+    HindiLocalization.payTypeOther,
+    MarathiLocalization.payTypeOther,
+  );
+
+  String get payTypeNotPaid => _tokenText(
+    EnglishLocalization.payTypeNotPaid,
+    HindiLocalization.payTypeNotPaid,
+    MarathiLocalization.payTypeNotPaid,
+  );
+
   String get changeThisBill => _tokenText(
     EnglishLocalization.changeThisBill,
     HindiLocalization.changeThisBill,

@@ -1,5 +1,37 @@
 # Changelog
 
+## 2027-01-02 (UPDATE, preview of bills in the whole window on web and desktop)
+
+- Reason: the user wanted a real print preview on the computer with the buttons at the top right. Bills, quotations and order invoices now fill the window like reports. Print, Download, Scan QR and WhatsApp are at the top right only, and the details stay at the right until they are hidden. The app tour says where the buttons are. Phones, and what is printed, saved or sent, are unchanged.
+- Added: US-PRNT-015
+- Updated: US-REPT-004, US-CUST-011, US-CORE-014, US-TOUR-007
+- Removed: none
+- Questions: Q-124 extended
+
+## 2027-01-02 (UPDATE, title of the normal A4 bill between two lines)
+
+- Reason: the user wanted the title of the full-page bill between two lines. It is now black text on white between two thin black lines, no longer white text on a black bar. The POS receipt keeps its black bar. The titles, the amounts and the order of the parts are unchanged.
+- Added: none
+- Updated: US-PRNT-013
+- Removed: none
+- Questions: none
+
+## 2027-01-02 (UPDATE, payment type of a bill)
+
+- Reason: the user wanted to correct the payment type of received money and to filter the invoices by it, without changing the ledger calculations. The bill details have a pencil beside the payment type. It changes only the type, on the bill and on its payments in the ledger, and is synced. The invoices show the type and can be filtered by it. A payment taken on the customer page now gives the bills its type, and online payments no longer look like cash in the customer details. The app tour explains it. Amounts, balances and stock are unchanged.
+- Added: US-BILL-053, US-BILL-054, US-BILL-055, US-CUST-015, US-CUST-016, US-SYNC-013
+- Updated: US-BILL-007, US-BILL-046, US-BILL-048, US-BILL-051, US-CORE-017, US-TOUR-002, US-TOUR-008
+- Removed: none
+- Questions: Q-144 added; Q-014 and Q-016 extended
+
+## 2027-01-02 (UPDATE, new layout of the normal A4 bill)
+
+- Reason: the shop owner wanted the totals of the full-page bill like those of the receipt, and a better design. The normal A4 bill now has a white header, the same titles and order of totals as the POS receipt, the customer's GSTIN, a table with the GST of each rate, and readable terms that can continue on the next page. The tax of an item is the one really charged; with GST inside the price it was printed too high before. The phone number follows the setting to show customer details. Marathi and Hindi letters are no longer cut at the top, also on the receipt. Only the print changed: no saved amount, stock or ledger. The normal A4 order invoice is unchanged.
+- Added: US-PRNT-013, US-PRNT-014
+- Updated: US-PRNT-001, US-PRNT-002, US-PRNT-003, US-PRNT-005, US-PRNT-008, US-PRNT-009
+- Removed: none
+- Questions: none
+
 ## 2027-01-02 (UPDATE, barcode of a bill, bill details on web and desktop)
 
 - Reason: the user wanted a barcode at the end of each bill, to open the bill when the customer comes back, and new bill details on the computer. Every saved bill now ends with a barcode. It opens the bill from Invoices, Billing and the return page. The bill details on web, macOS and Windows have a new layout and keys. The app tour explains the scan. Scanning changes no data. Stock, payments and the ledger are calculated as before.

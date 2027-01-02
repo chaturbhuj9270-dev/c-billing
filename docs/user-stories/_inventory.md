@@ -7,8 +7,8 @@
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off | 2026-12-30 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again | 2027-01-01 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, where the customer list comes from, the invoice table on web and desktop, opening a bill by its barcode, and the bill details on web and desktop | 2027-01-02 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders, and the customer table with its filters on web and desktop | 2027-01-02 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, where the customer list comes from, the invoice table on web and desktop, opening a bill by its barcode, the bill details on web and desktop, and the payment type of a bill with its filter | 2027-01-02 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders, the customer table with its filters on web and desktop, and the payment type of a customer payment | 2027-01-02 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, searching the list, and the supplier table on web and desktop | 2027-01-02 |
 | COMP | `company.md` | Partial | Everything except the company table on web and desktop | 2027-01-02 |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product, the unit price on a barcode label, managing custom fields, and the product table on web and desktop | 2027-01-02 |
@@ -22,8 +22,8 @@
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the content of the HSN tab, `lib/core/gst` | 2026-12-29 |
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report, the report preview on web and desktop, and the batch number | 2027-01-01 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
-| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download | 2027-01-01 |
-| PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR, drug licence number and barcode on bills, and the pages, language, shop details and speed of bill PDFs | 2027-01-02 |
+| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, working during a download, and a corrected payment type | 2027-01-02 |
+| PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR, drug licence number and barcode on bills, the pages, language, shop details and speed of bill PDFs, the content of the normal A4 bill with its GST, and the preview on web and desktop | 2027-01-02 |
 | CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, removing old copies of lists, and the table of the lists on web and desktop | 2027-01-02 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 | TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2027-01-02 |
@@ -270,6 +270,14 @@
 | INV-BILL-159 | Calculation | From the subtotal to the bill total, and final payable after a return | `lib/features/billing/presentation/widgets/bill_details_desktop.dart` | US-BILL-051 |
 | INV-BILL-160 | Button | Sales Return and Replace Products below Change this bill | `lib/features/billing/presentation/widgets/bill_details_desktop.dart` | US-BILL-051 |
 | INV-BILL-161 | Gesture | Keys Q, P, R and E on the bill details | `lib/features/billing/presentation/widgets/bill_details_desktop.dart` | US-BILL-052 |
+| INV-BILL-162 | Button | Payment type with a pencil on the bill details | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-053 |
+| INV-BILL-163 | Dialog | Sheet to choose the payment type | `lib/features/billing/presentation/widgets/bill_payment_type_sheet.dart` | US-BILL-053 |
+| INV-BILL-164 | Business rule | Only the type of the bill and its ledger payments changes, no amount | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-053 |
+| INV-BILL-165 | Error state | Payment type could not be changed, the old one stays | `lib/features/billing/presentation/widgets/bill_payment_type_sheet.dart` | US-BILL-053 |
+| INV-BILL-166 | Filter | Payment type of the invoices | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-054 |
+| INV-BILL-167 | Business rule | Which bills have a type and which are not paid | `lib/features/billing/domain/utils/bill_payment_type.dart` | US-BILL-054 |
+| INV-BILL-168 | Sort | Column Payment type in the invoice table | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-055 |
+| INV-BILL-169 | Business rule | Payment type below the amount on cards and in a narrow table | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-055 |
 
 ## PRNT
 
@@ -313,6 +321,14 @@
 | INV-PRNT-036 | Loading state | Printer sign on the Print buttons | `lib/core/ui/app_motion.dart` | US-PRNT-011 |
 | INV-PRNT-037 | Business rule | Code of a bill from the second it was created | `lib/features/billing/domain/utils/bill_barcode.dart` | US-PRNT-012 |
 | INV-PRNT-038 | Export | Barcode at the end of POS, A4 and Bluetooth bills | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-012 |
+| INV-PRNT-039 | Export | Normal A4 bill PDF: parts and order | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-013 |
+| INV-PRNT-040 | Business rule | Customer name, phone and GSTIN on the normal A4 bill by the setting | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-013 |
+| INV-PRNT-041 | Calculation | Totals of the normal A4 bill in the order of the receipt | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-013 |
+| INV-PRNT-042 | Calculation | GST of a bill for each rate | `lib/core/printing/gst_rate_summary.dart` | US-PRNT-014 |
+| INV-PRNT-043 | Calculation | Tax charged on one item, after discount and out of an inclusive price | `lib/core/printing/gst_rate_summary.dart` | US-PRNT-014 |
+| INV-PRNT-044 | Screen | Preview of bills, quotations and orders in the whole window (web and desktop) | `lib/common_widgets/file_preview_page.dart` | US-PRNT-015 |
+| INV-PRNT-045 | Button | Print, Download, Scan QR and WhatsApp at the top right of that preview | `lib/common_widgets/file_preview_page.dart` | US-PRNT-015 |
+| INV-PRNT-046 | Business rule | Page width by the size of the paper | `lib/common_widgets/file_preview_page.dart` | US-PRNT-015 |
 
 ## CORE
 
@@ -369,6 +385,7 @@
 | INV-CORE-049 | Form field | Tick boxes that add up rows | `lib/common_widgets/app_data_table.dart` | US-CORE-019 |
 | INV-CORE-050 | Setting | Compact, saved for each list on the device | `lib/common_widgets/app_data_table.dart` | US-CORE-020 |
 | INV-CORE-051 | Setting | Columns, saved for each list on the device | `lib/common_widgets/app_data_table.dart` | US-CORE-020 |
+| INV-CORE-052 | Business rule | A column can be left out when the table is too narrow | `lib/common_widgets/app_data_table.dart` | US-CORE-017 |
 
 ## PURC
 
@@ -590,6 +607,8 @@
 | INV-CUST-038 | Menu | Right-click or long press on a row | `lib/features/customer/presentation/pages/enhanced_customer_page.dart` | US-CUST-013 |
 | INV-CUST-039 | Filter | Pending Amount in the bar of the table | `lib/features/customer/presentation/widgets/customer_filter_widget.dart` | US-CUST-014 |
 | INV-CUST-040 | Filter | Period in which the customer was added | `lib/features/customer/presentation/widgets/customer_filter_widget.dart` | US-CUST-014 |
+| INV-CUST-041 | Business rule | A customer payment gives the bills it pays its type | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-CUST-015 |
+| INV-CUST-042 | Business rule | Online Transfer and Bank Transfer are read as online | `lib/features/customer/domain/entities/customer_transaction.dart` | US-CUST-016 |
 
 ## SUPP
 
@@ -758,6 +777,8 @@
 | INV-SYNC-028 | Business rule | Full download for missing records, once a day for the same difference | `lib/core/services/sync_cursor_store.dart` | US-SYNC-011 |
 | INV-SYNC-029 | Sync behaviour | Purchases and companies are downloaded once at sign-in | `lib/features/inventory_management/data/services/purchase_sync_service.dart` | US-SYNC-012 |
 | INV-SYNC-030 | Error state | A refused download is not tried again in the same round | `lib/core/services/sync_bootstrap.dart` | US-SYNC-012 |
+| INV-SYNC-031 | Sync behaviour | Payment type of a sent ledger entry is sent again, nothing else of it | `lib/features/customer/data/services/customer_transaction_sync_service.dart` | US-SYNC-013 |
+| INV-SYNC-032 | Sync behaviour | A downloaded bill with another type changes the type in the ledger here | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-SYNC-013 |
 
 ## TOUR
 
@@ -792,3 +813,4 @@
 | INV-TOUR-027 | Business rule | Module tours leave out the menus, Back and Close | `lib/features/app_tour/tour_guide.dart` | US-TOUR-008 |
 | INV-TOUR-028 | Business rule | Step "The Table" in ten tours on web, Windows and macOS | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-002 |
 | INV-TOUR-029 | Business rule | Step "Customer Is Back?" in the tour of Invoices | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-002 |
+| INV-TOUR-030 | Business rule | Steps "Cash Or UPI?" and "Wrong Payment Type?" in the tour of Invoices | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-002 |

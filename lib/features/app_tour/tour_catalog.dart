@@ -1244,6 +1244,16 @@ class TourCatalog {
         ],
       ),
       const TourStep(
+        Icons.payments_outlined,
+        TourText('Cash Or UPI?', 'नकद या UPI?', 'रोख की UPI?'),
+        TourText(
+          'Press Payment type to see only the cash bills, only the UPI bills, or the bills that are not paid.',
+          'सिर्फ नकद के बिल, सिर्फ UPI के बिल या जिनका भुगतान नहीं हुआ वे बिल देखने के लिए भुगतान का प्रकार दबाएं।',
+          'फक्त रोखीची बिले, फक्त UPI ची बिले किंवा पैसे बाकी असलेली बिले पाहण्यासाठी पेमेंटचा प्रकार दाबा.',
+        ),
+        spots: [TourSpot.key(ValueKey('invoice-payment-filter'))],
+      ),
+      const TourStep(
         Icons.table_rows_rounded,
         _tableTitle,
         TourText(
@@ -1264,6 +1274,19 @@ class TourCatalog {
         ),
         spots: [TourSpot.line()],
         opens: true,
+      ),
+      const TourStep(
+        Icons.edit_outlined,
+        TourText(
+          'Wrong Payment Type?',
+          'भुगतान का प्रकार गलत है?',
+          'पेमेंटचा प्रकार चुकला?',
+        ),
+        TourText(
+          'Saved as Cash but paid by UPI? Open the bill and press the pencil beside Payment type. The amount and the customer balance stay the same.',
+          'नकद लिखा है पर UPI से मिला? बिल खोलें और भुगतान का प्रकार के पास की पेंसिल दबाएं। राशि और ग्राहक का बकाया वही रहता है।',
+          'रोख लिहिले पण UPI ने मिळाले? बिल उघडा आणि पेमेंटचा प्रकार शेजारील पेन्सिल दाबा. रक्कम आणि ग्राहकाची बाकी तीच राहते.',
+        ),
       ),
       const TourStep(
         Icons.assignment_return_rounded,

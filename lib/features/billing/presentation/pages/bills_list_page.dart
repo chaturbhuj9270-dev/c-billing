@@ -27,8 +27,11 @@ import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/core/printing/bill_pdf_source.dart';
 import 'package:c_billing/features/billing/presentation/bill_pdf_preview.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_barcode.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_payment_type.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_details_desktop.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_payment_type_sheet.dart';
+import 'package:c_billing/features/customer/domain/entities/customer_transaction.dart' show PaymentModeExtension;
 import 'package:c_billing/features/billing/presentation/widgets/bill_scan_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
@@ -100,6 +103,7 @@ class _BillsListPageState extends State<BillsListPage>
   DateTime? _endDate;
   String _sortOrder = 'newest';
   bool _showReturnedOnly = false;
+  BillPaymentFilter _paymentFilter = BillPaymentFilter.all;
   _BillDateFilter _dateFilter = _BillDateFilter.today;
 
   // Filtered stats (based on applied filters)
@@ -375,6 +379,12 @@ class _BillsListPageState extends State<BillsListPage>
       parts.add(_localizations.returnedBillsOnly);
     }
 
+    if (_paymentFilter != BillPaymentFilter.all) {
+      parts.add(
+        '${_localizations.paymentType}: ${_paymentFilter.label(_localizations)}',
+      );
+    }
+
     if (_searchController.text.isNotEmpty) {
       parts.add('Search: "${_searchController.text}"');
     }
@@ -502,6 +512,18 @@ class _BillsListPageState extends State<BillsListPage>
         entities = entities.where((bill) => bill.returnStatus).toList();
       }
 
+      if (_paymentFilter != BillPaymentFilter.all) {
+        entities = entities
+            .where(
+              (bill) => _paymentFilter.matches(
+                paidAmount: bill.paidAmount,
+                pendingAmount: bill.pendingAmount,
+                mode: bill.paymentMode,
+              ),
+            )
+            .toList();
+      }
+
       final bills = [
         for (final entity in entities)
           _converted[entity] ??= Bill.fromBillEntity(entity),
@@ -584,6 +606,20 @@ class _BillsListPageState extends State<BillsListPage>
       }
     });
     _filterBills(_searchController.text);
+  }
+
+  void _setPaymentFilter(BillPaymentFilter filter) {
+    _paymentFilter = filter;
+    _filterBills(_searchController.text);
+  }
+
+  String _paymentTypeOf(Bill bill) {
+    final mode = BillPaymentType.of(
+      paidAmount: bill.paidAmount,
+      mode: bill.paymentMode,
+    );
+    if (mode != null) return BillPaymentType.label(_localizations, mode);
+    return bill.pendingAmount > 0.009 ? _localizations.payTypeNotPaid : '';
   }
 
   void _applySorting() {
@@ -887,6 +923,10 @@ class _BillsListPageState extends State<BillsListPage>
       filters.add(_localizations.returnsOnly);
     }
 
+    if (_paymentFilter != BillPaymentFilter.all) {
+      filters.add(_paymentFilter.label(_localizations));
+    }
+
     if (_searchController.text.isNotEmpty) {
       filters.add('${_localizations.searchBill}: "${_searchController.text}"');
     }
@@ -906,6 +946,7 @@ class _BillsListPageState extends State<BillsListPage>
   bool get _hasActiveFilters =>
       _startDate != null ||
       _showReturnedOnly ||
+      _paymentFilter != BillPaymentFilter.all ||
       _dateFilter != _BillDateFilter.none;
 
   String _historySummary() {
@@ -1040,6 +1081,8 @@ class _BillsListPageState extends State<BillsListPage>
                   onClear: _showReturnedOnly ? _toggleReturnFilter : null,
                 ),
                 const SizedBox(width: 8),
+                _buildPaymentChip(),
+                const SizedBox(width: 8),
                 _buildSortChip(
                   'newest',
                   _localizations.newest,
@@ -1089,6 +1132,7 @@ class _BillsListPageState extends State<BillsListPage>
                     setState(() {
                       _dateFilter = _BillDateFilter.none;
                       _showReturnedOnly = false;
+                      _paymentFilter = BillPaymentFilter.all;
                       _startDate = null;
                       _endDate = null;
                     });
@@ -1109,6 +1153,35 @@ class _BillsListPageState extends State<BillsListPage>
           ),
           const SizedBox(height: 12),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentChip() {
+    final l = _localizations;
+    final isActive = _paymentFilter != BillPaymentFilter.all;
+    return MenuAnchor(
+      menuChildren: [
+        for (final filter in BillPaymentFilter.values)
+          MenuItemButton(
+            onPressed: () => _setPaymentFilter(filter),
+            trailingIcon: filter == _paymentFilter
+                ? const Icon(Icons.check_rounded, size: 16)
+                : null,
+            child: Text(filter.label(l), style: TableCells.style(context)),
+          ),
+      ],
+      builder: (context, menu, _) => KeyedSubtree(
+        key: const ValueKey('invoice-payment-filter'),
+        child: _buildFilterChip(
+          icon: Icons.payments_outlined,
+          label: isActive ? _paymentFilter.label(l) : l.paymentType,
+          isActive: isActive,
+          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+          onClear: isActive
+              ? () => _setPaymentFilter(BillPaymentFilter.all)
+              : null,
+        ),
       ),
     );
   }
@@ -1252,10 +1325,13 @@ class _BillsListPageState extends State<BillsListPage>
                     color: AppColors.secondaryText(context),
                   ),
                 ),
-                if (_searchController.text.isNotEmpty || _startDate != null)
+                if (_searchController.text.isNotEmpty ||
+                    _startDate != null ||
+                    _paymentFilter != BillPaymentFilter.all)
                   TextButton(
                     onPressed: () {
                       _searchController.clear();
+                      _paymentFilter = BillPaymentFilter.all;
                       _clearDateFilter();
                     },
                     child: Text(
@@ -1322,6 +1398,17 @@ class _BillsListPageState extends State<BillsListPage>
           selected: _showReturnedOnly,
           onPressed: _toggleReturnFilter,
         ),
+        const SizedBox(width: 8),
+        AppTablePicker<BillPaymentFilter>(
+          key: const ValueKey('invoice-payment-filter'),
+          icon: Icons.payments_outlined,
+          options: [
+            for (final filter in BillPaymentFilter.values)
+              (filter, filter.label(l)),
+          ],
+          selected: _paymentFilter,
+          onSelected: _setPaymentFilter,
+        ),
       ],
     );
   }
@@ -1372,6 +1459,7 @@ class _BillsListPageState extends State<BillsListPage>
           _startDate,
           _endDate,
           _showReturnedOnly,
+          _paymentFilter,
         ),
         searchQuery: _searchController.text,
         searchHint: l.searchBills,
@@ -1380,6 +1468,7 @@ class _BillsListPageState extends State<BillsListPage>
           _onSearchChanged(query);
         },
         filters: _buildTableFilters(),
+        filtersBelow: true,
         toolbarActions: [
           AppTableButton(
             key: const ValueKey('bill-scan'),
@@ -1456,6 +1545,21 @@ class _BillsListPageState extends State<BillsListPage>
             ),
           ),
           AppTableColumn(
+            id: 'payment',
+            label: l.paymentType,
+            width: 128,
+            tightWidth: 112,
+            dropsWhenNarrow: true,
+            sortKey: _paymentTypeOf,
+            cell: (context, b, _) => TableCells.text(
+              context,
+              _paymentTypeOf(b),
+              color: BillPaymentType.hasPayment(b.paidAmount)
+                  ? null
+                  : AppTheme.orange,
+            ),
+          ),
+          AppTableColumn(
             id: 'discount',
             label: l.discount,
             width: 100,
@@ -1477,7 +1581,31 @@ class _BillsListPageState extends State<BillsListPage>
             tightWidth: 96,
             isNumber: true,
             sortKey: (b) => b.finalAmount,
-            cell: (context, b, _) => TableCells.money(context, b.finalAmount),
+            cell: (context, b, look) {
+              final amount = TableCells.money(context, b.finalAmount);
+              if (!look.narrow) return amount;
+              // No room for the payment column.
+              final type = _paymentTypeOf(b);
+              if (type.isEmpty) return amount;
+              if (look.compact) return TableCells.hint(type, amount);
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  amount,
+                  Text(
+                    type,
+                    style: TableCells.style(
+                      context,
+                      size: 11,
+                      color: BillPaymentType.hasPayment(b.paidAmount)
+                          ? AppColors.secondaryText(context)
+                          : AppTheme.orange,
+                    ),
+                  ),
+                ],
+              );
+            },
             total: (context) =>
                 TableCells.money(context, sum((b) => b.finalAmount)),
           ),
@@ -1783,14 +1911,34 @@ class _BillsListPageState extends State<BillsListPage>
                           ),
                         ],
                         const Spacer(),
-                        Text(
-                          '₹${bill.finalAmount.toStringAsFixed(2)}',
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: accent,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${bill.finalAmount.toStringAsFixed(2)}',
+                              style: AppTextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                            if (_paymentTypeOf(bill) case final type
+                                when type.isNotEmpty)
+                              Text(
+                                type,
+                                style: AppTextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: BillPaymentType.hasPayment(
+                                        bill.paidAmount,
+                                      )
+                                      ? AppColors.secondaryText(context)
+                                      : AppTheme.orange,
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
@@ -1852,7 +2000,7 @@ Future<bool> showBillDetailsView(BuildContext context, Bill bill) async {
     final returned = await showAppPage<bool>(
       navigator.context,
       ReturnBillPage(
-        initialBill: bill,
+        initialBill: result.bill ?? bill,
         replaceProducts: result.action == _BillDialogAction.openReplace,
       ),
     );
@@ -1901,7 +2049,10 @@ enum _BillDialogAction { billReturned, openReturn, openReplace }
 class _BillDialogResult {
   final _BillDialogAction action;
 
-  const _BillDialogResult({required this.action});
+  /// The bill as it is now: its payment type may have been changed.
+  final Bill? bill;
+
+  const _BillDialogResult({required this.action, this.bill});
 }
 
 class _BillDetailsDialog extends StatefulWidget {
@@ -1983,8 +2134,22 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         action: replace
             ? _BillDialogAction.openReplace
             : _BillDialogAction.openReturn,
+        bill: _bill,
       ),
     );
+  }
+
+  /// Null: no money was received, so there is no type to correct.
+  VoidCallback? get _onPaymentType =>
+      BillPaymentType.hasPayment(_bill.paidAmount) ? _changePaymentType : null;
+
+  Future<void> _changePaymentType() async {
+    final changed = await showBillPaymentTypeSheet(
+      context,
+      _bill,
+      _localizations,
+    );
+    if (changed != null && mounted) setState(() => _bill = changed);
   }
 
   bool get _isDesktopLayout =>
@@ -2043,6 +2208,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         shopRepository: _shopRepository,
       ),
       onPreview: _showPdfPreview,
+      onPaymentType: _onPaymentType,
       onReturn: canReturn ? _navigateToReturnBill : null,
       onReplace: canReturn ? () => _navigateToReturnBill(replace: true) : null,
       localizations: _localizations,
@@ -2527,6 +2693,39 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   SizedBox(height: 12),
                   Container(height: 1, color: AppColors.border(context)),
                   const SizedBox(height: 12),
+                  if (_onPaymentType case final change?) ...[
+                    InkWell(
+                      key: const ValueKey('bill-payment-type'),
+                      onTap: change,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _buildSummaryRow(
+                                _localizations.paymentType,
+                                BillPaymentType.label(
+                                  _localizations,
+                                  PaymentModeExtension.fromString(
+                                    _bill.paymentMode,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 18,
+                              semanticLabel: _localizations.changePaymentType,
+                              color: AppColors.actionBright(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   // After a return the stored paid amount excludes the money
                   // handed back, so show what the customer paid and the refund.
                   _buildSummaryRow(

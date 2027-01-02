@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, when the bill list changes by itself, the invoice table with its filters on web and desktop, opening a bill by its barcode, and the bill details on web and desktop are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the filters and cards of the bill list on phones, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, when the bill list changes by itself, the invoice table with its filters on web and desktop, opening a bill by its barcode, the bill details on web and desktop, and the payment type of a bill with its filter are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the other filters and the cards of the bill list on phones, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -182,7 +182,7 @@ Acceptance criteria:
 - Permissions: Given I am an employee without access to Invoices, when I try to open the bill list from the menu, then it is not available to me.
 
 Business rules:
-- The report contains the bills that match the period, returned-only filter and search of the bill list. Their order is the one chosen by date or amount in the list (US-BILL-048). By amount means the final amount of the bill, after discount, tax and charges, on phones too.
+- The report contains the bills that match the period, returned-only filter, payment filter (US-BILL-054) and search of the bill list. Their order is the one chosen by date or amount in the list (US-BILL-048). By amount means the final amount of the bill, after discount, tax and charges, on phones too.
 - There is one row per item. Bill Total, Paid and Pending are filled in on the first row of each bill only; a bill without items has one row.
 - These three columns are always shown and cannot be turned off in the report settings.
 - "Batch" is always shown too, after the product name, with the batch number of the item or "-". The settings are shared with the printed bill. There the batch is still printed only when its column is on.
@@ -1229,7 +1229,7 @@ Acceptance criteria:
 - Success (keep filters): Given I chose filters or typed a search, when the list changes by itself, then they stay.
 - Validation: None in code.
 - Errors: Given the bills cannot be read after pulling down or after a change, then a message starting with "Error loading bills" is shown.
-- Empty states: Given no bill matches, then "No bills found" is shown. On the cards "Clear filters" is below it when a search or a date range is set. The table on a computer does not have it (US-BILL-048).
+- Empty states: Given no bill matches, then "No bills found" is shown. On the cards "Clear filters" is below it when a search, a date range or a payment type is set. The table on a computer does not have it (US-BILL-048).
 - Permissions: Same as the Invoices page.
 
 Business rules:
@@ -1269,10 +1269,11 @@ As a shop owner or employee with access to invoices, I want my invoices in a tab
 The rules of every table (sorting, pages, ticking, Compact, Columns) are in US-CORE-017 to US-CORE-020.
 
 Acceptance criteria:
-- Success: Given the Invoices page in a wide window, when it opens, then the invoices of today are rows with Date and time, Bill No, Customer with the phone number below, Items, Amount, Returned, Net Sales, Sync and Actions. The newest is first.
+- Success: Given the Invoices page in a wide window, when it opens, then the invoices of today are rows with Date and time, Bill No, Customer with the phone number below, Items, Payment type (US-BILL-055), Amount, Returned, Net Sales, Sync and Actions. The newest is first. The filters are in their own row below the search.
 - Success (totals): Given the table, then Amount, Returned and Net Sales have totals. The total of Net Sales is the "Total Sales" in the bar above (US-BILL-043).
 - Success (period): Given All, Today, This Week, This Month, This Year and Custom, when I choose one, then only invoices of that period are shown. Pressing the chosen one again shows all. Custom opens the calendar (US-CORE-013) and then shows the dates.
 - Success (returns): Given the button "Returns", when I press it, then the period becomes All and only fully returned invoices are shown.
+- Success (payment): See US-BILL-054.
 - Success (search): Given a text in the search, then invoices stay with it in the customer name, phone number or bill number. A whole bill code opens its bill, and "Scan bill" in the bar asks for one (US-BILL-049).
 - Success (buttons): Given a row, when I press print, then the bill opens in the preview. The QR button opens the payment QR.
 - Success (open): Given a row, when I press it, then the details of the invoice open.
@@ -1355,12 +1356,12 @@ Acceptance criteria:
 - Success (top): Given web, macOS or Windows, when I open a bill, then a window shows the bill number, the date with time, its status, "Scan QR" and "Preview bill".
 - Success (items): Given the window, then "Sold items" has each product with Quantity, Rate and Amount, and the number of products and units.
 - Success (sum): Given the window, then below the items are the subtotal, the extra charges, the discount with its percentage, the tax, the round off and the bill total. Only lines the bill has are shown.
-- Success (right side): Given the window, then the right side has the final amount, payment method, paid and pending amount, customer, phone and notes.
+- Success (right side): Given the window, then the right side has the final amount, payment type, paid and pending amount, customer, phone and notes. The pencil beside the payment type corrects it (US-BILL-053).
 - Success (change): Given something can still be returned, then "Change this bill" has Sales Return and Replace Products (US-BILL-036).
 - Success (after a return): Given goods came back, then the large amount is "Final payable", with the bill total, the return deduction and the refund below it. A returned product has the returned quantity, and is crossed out when all of it came back. A switch decides whether returns are printed (US-BILL-045).
 - Validation: Given nothing is left to return, then "Change this bill" is not shown. For a returned bill "Bill Returned" with the date is shown instead.
 - Errors: None in code.
-- Empty states: Given no customer name, then "Walk-in" is shown. Given no phone or notes, then they are left out.
+- Empty states: Given no customer name, then "Walk-in" is shown. Given no phone or notes, then they are left out. Given nothing was received, then there is no payment type.
 - Permissions: Same as the page from which the bill is opened.
 
 Business rules:
@@ -1369,7 +1370,7 @@ Business rules:
 - The paid amount is what the customer paid, before money was handed back. The refund has its own line.
 - With tax inside the prices, the tax line says "Prices include GST".
 - The bill total below the items is shown only when there is another line than the subtotal.
-- The window only shows what is saved. Phones have their own, unchanged details.
+- The window shows what is saved. Only the payment type can be changed in it. Phones have their own details, also with the payment type.
 
 Source: `lib/features/billing/presentation/widgets/bill_details_desktop.dart` (`BillDetailsDesktop`, `_BillDetailsDesktopState._header`, `_chips`, `_items`, `_totalLines`, `_side`, `_payment`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`showBillDetailsView`, `_BillDetailsDialogState._buildDesktopDetails`, `_loadCashRefund`)
 
@@ -1394,3 +1395,79 @@ Business rules:
 Source: `lib/features/billing/presentation/widgets/bill_details_desktop.dart` (`_BillDetailsDesktopState._onKey`, `_keyHint`)
 
 Inventory IDs: INV-BILL-161
+
+### US-BILL-053: Correct the payment type of a bill
+Status: Implemented
+
+As a shop owner or employee, I want to correct how the money of a saved bill was received, so that a UPI payment saved as Cash does not stay wrong.
+
+Acceptance criteria:
+- Success (open): Given the details of a bill with received money, then there is a row "Payment type" with a pencil. On phones I can press the whole row, on web and desktop the pencil ("Change payment type").
+- Success (choose): Given I pressed it, then a sheet shows the bill number, the paid amount and the choices Cash, UPI, Card, Online transfer and Cheque. The present type is ticked. "Other" is a choice only when it is the present type.
+- Success (save): Given I chose another type, when I press "Save Changes", then "Payment type changed" is shown, the sheet closes and the details show the new type.
+- Success (ledger): Given the bill has a customer, when the type is saved, then the payment of this bill in the customer's ledger has the new type too.
+- Success (amounts): Given the type was changed, then paid, pending and status of the bill, the amounts in the ledger and the balance of the customer are as before.
+- Validation: Given I did not choose another type, then "Save Changes" cannot be pressed.
+- Errors: Given it cannot be saved, then "Payment type could not be changed. Please try again." is shown, the sheet stays open and the bill keeps its old type.
+- Empty states: Given nothing was received, then the row is not shown.
+- Permissions: Same as the page from which the bill is opened. There is no permission of its own.
+
+Business rules:
+- Received means a paid amount above 0.009. After a return it is the paid amount that is left on the bill.
+- A bill has one type. With one payment in the ledger, that payment always gets the new type. With several payments, only those that have the old type of the bill change; the others keep theirs.
+- The credit of returned goods (US-BILL-036) is never changed.
+- A bill without a customer can be changed too.
+- It works without internet. How the change reaches other devices is in US-SYNC-013.
+- The Bluetooth print has the new type in its "Payment" line.
+
+Source: `lib/features/billing/presentation/widgets/bill_payment_type_sheet.dart` (`showBillPaymentTypeSheet`, `_BillPaymentTypeSheetState._save`), `lib/features/billing/domain/utils/bill_payment_type.dart` (`BillPaymentType`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.changePaymentMode`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.relabelPaymentsOfBill`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillDetailsDialogState._changePaymentType`), `lib/features/billing/presentation/widgets/bill_details_desktop.dart` (`_BillDetailsDesktopState._payment`)
+
+Inventory IDs: INV-BILL-162, INV-BILL-163, INV-BILL-164, INV-BILL-165
+
+### US-BILL-054: Filter the invoices by payment type
+Status: Implemented
+
+As a shop owner or employee with access to Invoices, I want to see only the bills paid in one way, so that I can compare them with my cash or my bank account.
+
+Acceptance criteria:
+- Success: Given the Invoices page, when I open the payment filter, then I can choose All payments, Cash, UPI, Card, Online transfer, Cheque, Other or Not paid. Only matching bills are shown, and the figures above the list follow.
+- Success (phone): Given the cards, then the filter is the chip "Payment type" in the row of filters. It shows the chosen type and a cross that removes it.
+- Success (computer): Given the table, then the filter is a button with a list, in the row of filters below the search. It starts at "All payments".
+- Success (together): Given a period, "Returns" or a search is set too, then only bills that match all of them are shown.
+- Success (report): Given a type is chosen, when I make the Bill Report, then it has only these bills, and its filter text names the payment type.
+- Success (clear): Given the cards, when I press "Clear filters", then the payment filter is at "All payments" again.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no bill matches, then "No bills found" is shown. On the cards "Clear filters" is below it.
+- Permissions: Same as the Invoices page.
+
+Business rules:
+- A bill has a type only when more than 0.009 was received. A partly paid bill is found under its type, not under Not paid.
+- Not paid = nothing received and more than 0.009 pending. A fully returned bill that owes nothing is in neither group.
+- A bill paid in several ways is found only under the one type saved on it, and with its whole amount.
+- The choice is not saved. The page opens with "All payments".
+
+Source: `lib/features/billing/domain/utils/bill_payment_type.dart` (`BillPaymentFilter.matches`, `label`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._buildPaymentChip`, `_buildTableFilters`, `_setPaymentFilter`, `_filterBills`)
+
+Inventory IDs: INV-BILL-166, INV-BILL-167
+
+### US-BILL-055: See the payment type in the list of invoices
+Status: Implemented
+
+As a shop owner or employee with access to Invoices, I want to see in the list how each bill was paid, so that I do not have to open it.
+
+Acceptance criteria:
+- Success (phone): Given the cards, then the payment type is below the amount of each bill.
+- Success (computer): Given the table, then there is a column "Payment type". I can sort by it and hide it with "Columns".
+- Success (narrow table): Given the table has no room for the column, then the type is below the amount instead. With "Compact" it is in the tooltip of the amount.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given nothing was received and money is pending, then "Not paid" is shown in orange. Given nothing was received and nothing is pending, then no type is shown.
+- Permissions: Same as the Invoices page.
+
+Business rules:
+- For a partly paid bill it is the type of the money received.
+
+Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._paymentTypeOf`, `_buildBillsTable`, `_buildBillCard`), `lib/common_widgets/app_data_table.dart` (`AppTableColumn.dropsWhenNarrow`, `AppTableLook.narrow`)
+
+Inventory IDs: INV-BILL-168, INV-BILL-169

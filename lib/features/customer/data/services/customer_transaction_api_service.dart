@@ -173,6 +173,17 @@ class CustomerTransactionApiService {
     }
   }
 
+  /// The only field of a stored entry that can change. An entry that another
+  /// device deleted stays deleted.
+  Future<void> updatePaymentMode(String id, String paymentMode) async {
+    _ensureAuthenticated();
+    try {
+      await _transactionsRef!.doc(id).update({'paymentMode': paymentMode});
+    } on FirebaseException catch (e) {
+      if (e.code != 'not-found') rethrow;
+    }
+  }
+
   // Delete a transaction from the server
   Future<void> deleteTransaction(String id) async {
     _ensureAuthenticated();

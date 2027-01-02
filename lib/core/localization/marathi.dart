@@ -2365,6 +2365,32 @@ class MarathiLocalization {
   static const String openBill =
       'बिल उघडा';
 
+  // Payment type of an invoice
+  static const String paymentType =
+      'पेमेंटचा प्रकार';
+  static const String changePaymentType =
+      'पेमेंटचा प्रकार बदला';
+  static const String paymentTypeNote =
+      'फक्त प्रकार बदलेल. रक्कम आणि ग्राहकाची बाकी तीच राहील.';
+  static const String paymentTypeChanged =
+      'पेमेंटचा प्रकार बदलला';
+  static const String paymentTypeFailed =
+      'पेमेंटचा प्रकार बदलला नाही. पुन्हा प्रयत्न करा.';
+  static const String allPayments =
+      'सर्व पेमेंट';
+  static const String payTypeCash =
+      'रोख';
+  static const String payTypeCard =
+      'कार्ड';
+  static const String payTypeOnline =
+      'ऑनलाइन ट्रान्सफर';
+  static const String payTypeCheque =
+      'चेक';
+  static const String payTypeOther =
+      'इतर';
+  static const String payTypeNotPaid =
+      'पैसे बाकी';
+
   // Supplier ledger
   static const String supplierLedger = 'पुरवठादार लेजर';
   static const String pendingPayable = 'थकबाकी देय';

@@ -2363,6 +2363,32 @@ class HindiLocalization {
   static const String openBill =
       'बिल खोलें';
 
+  // Payment type of an invoice
+  static const String paymentType =
+      'भुगतान का प्रकार';
+  static const String changePaymentType =
+      'भुगतान का प्रकार बदलें';
+  static const String paymentTypeNote =
+      'सिर्फ प्रकार बदलेगा। राशि और ग्राहक का बकाया वही रहेगा।';
+  static const String paymentTypeChanged =
+      'भुगतान का प्रकार बदल गया';
+  static const String paymentTypeFailed =
+      'भुगतान का प्रकार नहीं बदला। फिर कोशिश करें।';
+  static const String allPayments =
+      'सभी भुगतान';
+  static const String payTypeCash =
+      'नकद';
+  static const String payTypeCard =
+      'कार्ड';
+  static const String payTypeOnline =
+      'ऑनलाइन ट्रांसफर';
+  static const String payTypeCheque =
+      'चेक';
+  static const String payTypeOther =
+      'अन्य';
+  static const String payTypeNotPaid =
+      'भुगतान नहीं हुआ';
+
   // Supplier ledger
   static const String supplierLedger = 'सप्लायर लेजर';
   static const String pendingPayable = 'बकाया देय';

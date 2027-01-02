@@ -90,8 +90,8 @@ Acceptance criteria:
 - Success: Given a report on a computer, when its preview opens, then it fills the whole window.
 - Success (Windows and macOS): Given a PDF report, when it is shown, then its pages are as wide as the window, one below the other, and the mouse wheel scrolls through them.
 - Success (web): Given a PDF report in a browser, when it is shown, then the browser shows it in the window with its own PDF viewer.
-- Success (buttons): Given the preview, when I look at the top, then "Print", "Download PDF" or "Download CSV", and the close button are there. Given a phone number, then a WhatsApp button is there too.
-- Success (narrow window): Given a window narrower than 720, then Print and Download are icons. Their names appear when I point at them.
+- Success (buttons): Given the preview, when I look at the top right, then "Print", "Download PDF" or "Download CSV", and the close button are there. Given a phone number, then "WhatsApp" is before the close button.
+- Success (narrow window): Given a window narrower than 720, or than 850 when WhatsApp is there, then these buttons are icons. Their names appear when I point at them.
 - Success (details): Given the preview, when I press the information icon, then the details appear at the right. When I press it again, they are hidden. They are hidden at first.
 - Success (zoom): Given a PDF report on Windows or macOS, when I use the plus and minus buttons or pinch on the touchpad, then the pages become wider or narrower. When a page is wider than the window, I can also scroll sideways.
 - Validation: Given the smallest or largest size is reached, then the minus or plus button cannot be used.
@@ -104,10 +104,10 @@ Business rules:
 - The size goes from 50% to 300%, in steps of 25% with the buttons. The reset button goes back to 100%.
 - In a browser the plus and minus buttons change only the percentage shown, not the PDF (see Q-124).
 - The names of these buttons are always in English.
-- Bills, quotations and order invoices still open as a popup on a computer, with Print and Download at the right.
+- Bills, quotations and order invoices fill the window in the same way, with their own page width and with the details shown (US-PRNT-015).
 - On phones, tablets and Linux the preview is a full page as before.
 
-Source: `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage.open`, `_showCenteredDialog`, `_FilePreviewPageState._wideReport`, `_buildWideReportPages`, `_buildPdfPreview`, `_buildSplitHeader`, `_buildPreviewToolbar`, `_buildPrintButton`, `_buildDownloadButton`, `_buildHeaderWhatsApp`), `lib/common_widgets/web_pdf_view_web.dart` (`buildWebPdfView`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
+Source: `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage.open`, `_showInWindow`, `_FilePreviewPageState._inWindow`, `_buildWindowPages`, `_buildPdfPreview`, `_buildSplitHeader`, `_buildPreviewToolbar`, `_buildHeaderButton`, `_headerHasLabels`), `lib/common_widgets/web_pdf_view_web.dart` (`buildWebPdfView`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
 
 Inventory IDs: INV-REPT-007, INV-REPT-008, INV-REPT-009, INV-REPT-010
 

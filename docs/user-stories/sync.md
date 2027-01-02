@@ -1,6 +1,6 @@
 # Sync (SYNC)
 
-Coverage: partial. Only when the app sends and gets changes while it is open, when a download is skipped, how missing records are found, which records are not downloaded twice at sign-in, and working while records are being downloaded, are described here. The other parts of the full download after sign-in, how each kind of record is sent and merged, removing records deleted on another device, the database on the device and the server access rules are not written yet.
+Coverage: partial. Only when the app sends and gets changes while it is open, when a download is skipped, how missing records are found, which records are not downloaded twice at sign-in, working while records are being downloaded, and how a corrected payment type reaches other devices, are described here. The other parts of the full download after sign-in, how each kind of record is sent and merged, removing records deleted on another device, the database on the device and the server access rules are not written yet.
 
 These records are kept in step: customers, customer transactions, suppliers, supplier transactions, companies, products, purchases, purchase batches, bills, orders, expenses and salary slips. Each kind syncs on its own.
 
@@ -301,3 +301,25 @@ Business rules:
 Source: `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap._runJobs`, `_safe`, `_runFullRefreshJobs`), `lib/features/inventory_management/data/services/purchase_sync_service.dart` (`PurchaseSyncService.forceFullSync`), `lib/features/company/data/services/company_sync_service.dart` (`CompanySyncService.forceFullSync`)
 
 Inventory IDs: INV-SYNC-029, INV-SYNC-030
+
+### US-SYNC-013: Bring a corrected payment type to other devices
+Status: Implemented
+
+As a shop owner or employee, I want a corrected payment type on all devices, so that the bill and the ledger say the same everywhere.
+
+Acceptance criteria:
+- Success (send): Given I corrected the payment type of a bill that was sent before (US-BILL-053), when there is a connection, then the bill and its payment in the ledger are sent again.
+- Success (other device): Given another device downloads the bill with the new type and the same paid amount, then it gives the payment in its own ledger the new type too. It sends nothing back for this.
+- Validation: Given the bill on the other device has a change that was not sent yet, then the download does not replace it.
+- Errors: Given the ledger payment was deleted on the server meanwhile, then it stays deleted there and no error is shown. Given sending fails for another reason, then it is tried again (US-SYNC-002).
+- Empty states: Given the payment was never sent, then it is created on the server with the new type.
+- Permissions: The server needs the same rights as for other ledger entries.
+
+Business rules:
+- Of a ledger entry that is on the server, only the payment type is sent again, never the amount.
+- On the server the types are CASH, UPI, CARD, ONLINE, CHEQUE and OTHER.
+- The other device learns the new type from the bill, because it downloads only new ledger entries. If the paid amount of the bill changed as well, its ledger keeps the old type (see Q-144).
+
+Source: `lib/features/customer/data/services/customer_transaction_sync_service.dart` (`CustomerTransactionSyncService._pushLocalChanges`, `_serverPaymentMode`), `lib/features/customer/data/services/customer_transaction_api_service.dart` (`CustomerTransactionApiService.updatePaymentMode`, `getTransactions`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.importFromServer`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.relabelPaymentsOfBill`)
+
+Inventory IDs: INV-SYNC-031, INV-SYNC-032

@@ -44,6 +44,7 @@ abstract final class A4InvoicePages {
     required List<pw.Widget> Function() sections,
     required pw.BorderSide frame,
     required pw.EdgeInsets margin,
+    pw.ThemeData? theme,
   }) {
     const format = PdfPageFormat.a4;
 
@@ -68,11 +69,12 @@ abstract final class A4InvoicePages {
       ],
     );
 
-    if (fits(onePage(), format: format, margin: margin)) {
+    if (fits(onePage(), format: format, margin: margin, theme: theme)) {
       pdf.addPage(
         pw.Page(
           pageFormat: format,
           margin: margin,
+          theme: theme,
           build: (context) =>
               pw.Align(alignment: pw.Alignment.topCenter, child: onePage()),
         ),
@@ -84,6 +86,7 @@ abstract final class A4InvoicePages {
       pw.MultiPage(
         pageFormat: format,
         margin: margin,
+        theme: theme,
         maxPages: _maxPages,
         footer: (context) => ReportBrandingFooter.build(),
         build: (context) {

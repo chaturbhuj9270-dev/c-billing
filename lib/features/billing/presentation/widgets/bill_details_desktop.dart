@@ -7,6 +7,7 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_payment_type.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +29,9 @@ class BillDetailsDesktop extends StatefulWidget {
   final VoidCallback onQr;
   final VoidCallback onPreview;
 
+  /// Null: no money was received.
+  final VoidCallback? onPaymentType;
+
   /// Null: nothing is left to return.
   final VoidCallback? onReturn;
   final VoidCallback? onReplace;
@@ -43,6 +47,7 @@ class BillDetailsDesktop extends StatefulWidget {
     required this.onClose,
     required this.onQr,
     required this.onPreview,
+    this.onPaymentType,
     required this.onReturn,
     required this.onReplace,
     required this.localizations,
@@ -667,10 +672,35 @@ class _BillDetailsDesktopState extends State<BillDetailsDesktop> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
             child: _rows([
-              _row(
-                _l.payment,
-                widget.printData.paymentMethod ?? _bill.paymentMode,
-              ),
+              if (BillPaymentType.of(
+                    paidAmount: _bill.paidAmount,
+                    mode: _bill.paymentMode,
+                  )
+                  case final mode?)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _row(
+                        _l.paymentType,
+                        BillPaymentType.label(_l, mode),
+                      ),
+                    ),
+                    if (widget.onPaymentType case final change?) ...[
+                      const SizedBox(width: 4),
+                      IconButton(
+                        key: const ValueKey('bill-payment-type'),
+                        tooltip: _l.changePaymentType,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: change,
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: AppColors.actionBright(context),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               if (_bill.hasAnyReturns) ...[
                 _row(
                   _sentence(_l.billTotalLabel),

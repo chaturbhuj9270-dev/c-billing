@@ -87,6 +87,18 @@ class IndicPdfText {
     return lines;
   }
 
+  /// Moves a receipt line that holds only Devanagari down to the baseline of
+  /// the Latin letters. It sits higher, so the signs above the letters were cut
+  /// off and the words stood above the numbers next to them.
+  static double _baselineShift(TextPainter painter, double fontSize) {
+    const latinBaseline = 0.985; // IBM Plex Sans Condensed, line height 1.25
+    final lines = painter.computeLineMetrics();
+    if (lines.length != 1) return 0;
+    return (latinBaseline * fontSize - lines.first.baseline)
+        .clamp(0.0, fontSize * 0.15)
+        .toDouble();
+  }
+
   /// Rasterize [text] with Flutter shaping. Returns null on failure.
   static Future<Uint8List?> renderPng(
     String text, {
@@ -120,7 +132,10 @@ class IndicPdfText {
       final h = (painter.height * pixelRatio).ceil().clamp(1, 4000);
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..scale(pixelRatio);
-      painter.paint(canvas, Offset.zero);
+      painter.paint(
+        canvas,
+        Offset(0, fontFamily == null ? 0 : _baselineShift(painter, fontSize)),
+      );
       final image = await recorder.endRecording().toImage(w, h);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       return data?.buffer.asUint8List();

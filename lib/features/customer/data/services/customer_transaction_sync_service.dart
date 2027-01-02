@@ -308,8 +308,15 @@ class CustomerTransactionSyncService extends ChangeNotifier {
             transaction.id,
             response,
           );
+        } else if (transaction.syncStatus == TransactionSyncStatus.updated) {
+          // Amounts are immutable financial records: only the payment type of
+          // an entry can be corrected.
+          final mode = _serverPaymentMode(transaction.paymentMethod);
+          if (mode != null) {
+            await _apiService.updatePaymentMode(transaction.serverId!, mode);
+          }
+          await _offlineController.markAsSynced(transaction.id);
         }
-        // Note: We don't update transactions on server after creation Transactions are immutable financial records
         uploaded++;
       } catch (e) {
         debugPrint(
@@ -461,31 +468,7 @@ class CustomerTransactionSyncService extends ChangeNotifier {
         break;
     }
 
-    // Map payment method to server format
-    String? serverPaymentMode;
-    if (transaction.paymentMethod != null) {
-      switch (transaction.paymentMethod!.toUpperCase()) {
-        case 'CASH':
-          serverPaymentMode = 'CASH';
-          break;
-        case 'UPI':
-          serverPaymentMode = 'UPI';
-          break;
-        case 'CARD':
-          serverPaymentMode = 'CARD';
-          break;
-        case 'BANK TRANSFER':
-        case 'ONLINE':
-        case 'ONLINE TRANSFER':
-          serverPaymentMode = 'ONLINE';
-          break;
-        case 'CHEQUE':
-          serverPaymentMode = 'CHEQUE';
-          break;
-        default:
-          serverPaymentMode = 'OTHER';
-      }
-    }
+    final serverPaymentMode = _serverPaymentMode(transaction.paymentMethod);
 
     // ADJUSTED is signed locally (positive = debit / orphanPaid reverse,
     // negative = credit). Push the signed amount and mark amountIsSigned so
@@ -508,4 +491,16 @@ class CustomerTransactionSyncService extends ChangeNotifier {
       if (isAdjustment) AdjustedAmountSync.amountIsSignedField: true,
     };
   }
+
+  // Map payment method to server format
+  static String? _serverPaymentMode(String? method) =>
+      switch (method?.toUpperCase()) {
+        null => null,
+        'CASH' => 'CASH',
+        'UPI' => 'UPI',
+        'CARD' => 'CARD',
+        'BANK TRANSFER' || 'ONLINE' || 'ONLINE TRANSFER' => 'ONLINE',
+        'CHEQUE' => 'CHEQUE',
+        _ => 'OTHER',
+      };
 }

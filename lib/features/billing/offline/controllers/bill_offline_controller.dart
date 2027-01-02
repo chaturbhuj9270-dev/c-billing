@@ -11,7 +11,10 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/services/sync_sent_check.dart';
 import '../../../customer/offline/controllers/customer_transaction_offline_controller.dart';
+import '../../../customer/domain/entities/customer_transaction.dart'
+    show PaymentMode, PaymentModeExtension;
 import '../../domain/entities/bill_extra_charge.dart';
+import '../../domain/utils/bill_payment_type.dart';
 import '../entities/bill_entity.dart';
 
 // Offline-first controller for Bill CRUD operations. All operations go to the local database first, then sync in the background.
@@ -381,6 +384,29 @@ class BillOfflineController extends ChangeNotifier {
     );
   }
 
+  /// Corrects how the received money of a bill was paid. Only the label of the
+  /// bill and of its payments in the ledger changes: amounts, pending money and
+  /// balances are never written. Null when the bill has no received payment.
+  Future<BillEntity?> changePaymentMode(int id, PaymentMode mode) async {
+    final bill = await getBillById(id);
+    if (bill == null || !BillPaymentType.hasPayment(bill.paidAmount)) {
+      return null;
+    }
+    final before = bill.paymentMode;
+    if (PaymentModeExtension.fromString(before) == mode) return bill;
+    final changed = await updateBill(id: id, paymentMode: mode.value);
+    if (changed == null) return null;
+    try {
+      await CustomerTransactionOfflineController.instance
+          .relabelPaymentsOfBill(changed, from: before, to: mode);
+    } catch (e) {
+      // Bill and ledger must name the same type.
+      await updateBill(id: id, paymentMode: before);
+      rethrow;
+    }
+    return changed;
+  }
+
   // Mark bill as returned
   Future<BillEntity?> markAsReturned(int id) async {
     return updateBill(id: id, returnStatus: true, returnDate: DateTime.now());
@@ -485,6 +511,7 @@ class BillOfflineController extends ChangeNotifier {
   // Import bills from server (for initial sync or refresh)
   Future<void> importFromServer(List<Map<String, dynamic>> serverBills) async {
     var wrote = 0;
+    final relabeled = <(BillEntity, String)>[];
     await LocalImport.rows(
       serverBills,
       (billData, _) async {
@@ -519,6 +546,12 @@ class BillOfflineController extends ChangeNotifier {
               }
               await _db.saveBill(updated);
               wrote++;
+              // Same money, other type: corrected on another device. With more
+              // money it is the type of a new payment.
+              if (updated.paymentMode != existing.paymentMode &&
+                  (updated.paidAmount - existing.paidAmount).abs() <= 0.009) {
+                relabeled.add((updated, existing.paymentMode));
+              }
             }
           }
         } else {
@@ -530,6 +563,19 @@ class BillOfflineController extends ChangeNotifier {
       },
       db: _db,
     );
+    for (final (bill, before) in relabeled) {
+      try {
+        await CustomerTransactionOfflineController.instance
+            .relabelPaymentsOfBill(
+              bill,
+              from: before,
+              to: PaymentModeExtension.fromString(bill.paymentMode),
+              upload: false,
+            );
+      } catch (e) {
+        debugPrint('[BillOffline] Payment type of ledger not updated: $e');
+      }
+    }
 
     notifyListeners();
     // Remote imports must refresh Net Sales / sales cards without app restart.

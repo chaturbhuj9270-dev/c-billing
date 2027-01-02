@@ -347,7 +347,7 @@ Acceptance criteria:
 - Success (page, iPhone and iPad): Given iOS, then pages keep the movement of the system and the swipe from the left edge that goes back.
 - Success (tabs): Given the main screen on a phone, when I choose another tab, then it glides in from the side it is on. On web, Windows and macOS a section of the menu rises a little.
 - Success (drawers): Given a bottom drawer on a phone or a side drawer on web, Windows and macOS, when it opens or closes, then it slides from the bottom or from the right.
-- Success (popups): Given a question or message, the preview, the bill details or the stock report as a popup, when it opens or closes, then it grows or shrinks a little and fades.
+- Success (popups): Given a question or message, the preview on a computer, or the bill details or the stock report as a popup, when it opens or closes, then it grows or shrinks a little and fades.
 - Validation: None in code.
 - Errors: None in code.
 - Empty states: Given the first section after sign-in, then it is there without movement.
@@ -436,13 +436,13 @@ Business rules:
 - Amounts have ₹, two decimals and a comma after every three digits, for example ₹100,000.00.
 - An empty value is "—". A long text is cut, and the tooltip shows it in full.
 - Dates have the form 30 Dec 2026. The column Sync shows "Synced" or "Unsynced".
-- When the table does not fit, some columns become narrower and Sync has only its icon. When it still does not fit, the table scrolls sideways.
-- The filters stand beside the search, or below it when the bar is narrower than 920. In Orders they are always below it.
+- When the table does not fit, some columns become narrower and Sync has only its icon. When it still does not fit, Invoices leaves out its column Payment type (US-BILL-055). After that the table scrolls sideways.
+- The filters stand beside the search, or below it when the bar is narrower than 920. In Orders and Invoices they are always below it.
 - The table itself only shows. It changes no record, stock or ledger entry.
 
 Source: `lib/common_widgets/app_data_table.dart` (`AppDataTable`, `_AppDataTableState._table`, `_total`, `_footer`, `_toolbar`, `_searchField`, `_skeleton`, `AppTableEmpty`, `TableCells`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
 
-Inventory IDs: INV-CORE-043, INV-CORE-044, INV-CORE-045, INV-CORE-046, INV-CORE-047
+Inventory IDs: INV-CORE-043, INV-CORE-044, INV-CORE-045, INV-CORE-046, INV-CORE-047, INV-CORE-052
 
 ### US-CORE-018: Sort a table
 Status: Implemented

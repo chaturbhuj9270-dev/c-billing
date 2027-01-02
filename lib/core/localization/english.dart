@@ -2358,6 +2358,32 @@ class EnglishLocalization {
   static const String openBill =
       'Open bill';
 
+  // Payment type of an invoice
+  static const String paymentType =
+      'Payment type';
+  static const String changePaymentType =
+      'Change payment type';
+  static const String paymentTypeNote =
+      'Only the type changes. The amount and the customer balance stay the same.';
+  static const String paymentTypeChanged =
+      'Payment type changed';
+  static const String paymentTypeFailed =
+      'Payment type could not be changed. Please try again.';
+  static const String allPayments =
+      'All payments';
+  static const String payTypeCash =
+      'Cash';
+  static const String payTypeCard =
+      'Card';
+  static const String payTypeOnline =
+      'Online transfer';
+  static const String payTypeCheque =
+      'Cheque';
+  static const String payTypeOther =
+      'Other';
+  static const String payTypeNotPaid =
+      'Not paid';
+
   // Supplier ledger
   static const String supplierLedger = 'Supplier Ledger';
   static const String pendingPayable = 'Pending payable';

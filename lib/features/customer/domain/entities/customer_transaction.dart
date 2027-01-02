@@ -96,7 +96,10 @@ extension PaymentModeExtension on PaymentMode {
     switch (value.toUpperCase()) {
       case 'CASH':
         return PaymentMode.cash;
+      // The ledger of this phone keeps the name that was shown.
       case 'ONLINE':
+      case 'ONLINE TRANSFER':
+      case 'BANK TRANSFER':
         return PaymentMode.online;
       case 'CARD':
         return PaymentMode.card;

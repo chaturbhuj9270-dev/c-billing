@@ -1373,6 +1373,23 @@ class TourBook {
       on: TourWordOn.press,
     ),
     TourWord(
+      (t) => [t.paymentType, t.allPayments],
+      const TourText(
+        'How the money was received: cash, UPI, card, online or cheque. Choose one to see only those bills.',
+        'पैसे कैसे मिले: नकद, UPI, कार्ड, ऑनलाइन या चेक। एक चुनें, सिर्फ वही बिल दिखेंगे।',
+        'पैसे कसे मिळाले: रोख, UPI, कार्ड, ऑनलाइन किंवा चेक. एक निवडा, फक्त तीच बिले दिसतील.',
+      ),
+    ),
+    TourWord(
+      (t) => [t.changePaymentType],
+      const TourText(
+        'Corrects how the money of this bill was received. The amount stays the same.',
+        'इस बिल के पैसे कैसे मिले, यह सुधारता है। राशि वही रहती है।',
+        'या बिलाचे पैसे कसे मिळाले ते दुरुस्त करते. रक्कम तीच राहते.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
       (t) => [t.billCode],
       const TourText(
         'The code printed below the barcode of the bill. Type it when you cannot scan.',
@@ -2770,9 +2787,9 @@ class TourBook {
       ],
       Icons.visibility_rounded,
       const TourText(
-        'See the page as it will be printed. Then print, save or send it. On a computer the report buttons are at the top.',
-        'छपने वाला पेज देखें। फिर प्रिंट, सेव या भेजें। कंप्यूटर पर रिपोर्ट के बटन ऊपर हैं।',
-        'छापले जाणारे पेज पाहा. मग प्रिंट, सेव्ह करा किंवा पाठवा. संगणकावर रिपोर्टची बटणे वर आहेत.',
+        'See the page as it will be printed. Then print, save or send it. On a computer the buttons are at the top right.',
+        'छपने वाला पेज देखें। फिर प्रिंट, सेव या भेजें। कंप्यूटर पर बटन ऊपर दाईं ओर हैं।',
+        'छापले जाणारे पेज पाहा. मग प्रिंट, सेव्ह करा किंवा पाठवा. संगणकावर बटणे वर उजवीकडे आहेत.',
       ),
     ),
     TourIntro(

@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders for pending amounts, and the customer table with its filters on web and desktop are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders for pending amounts, the customer table with its filters on web and desktop, and the payment type of a customer payment are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -269,7 +269,7 @@ Acceptance criteria:
 Business rules:
 - The total is the pending amount shown on the customer card. The report changes nothing in the ledger.
 - The PDF is titled "Pending Amount Statement". It shows the number of pending bills and orders, the total pending in a black box, the message, the open bills and orders with their amounts, and other amounts. At the end the payment QR stands next to TOTAL PENDING; without a UPI ID or with nothing to pay there is no QR.
-- The page layout follows US-REPT-002. On web and desktop the preview fills the whole window, with WhatsApp, Print and Download at the top (US-REPT-004).
+- The page layout follows US-REPT-002. On web and desktop the preview fills the whole window, with Print, Download and WhatsApp at the top right (US-REPT-004).
 - Reading the open bills and orders may take 8 seconds each. If it takes longer or fails, they are left out without a message, and their amount is in the row "Opening balance / adjustments" (see Q-101).
 - The file is named "Pending_Report_<customer name>.pdf".
 
@@ -350,3 +350,44 @@ Business rules:
 Source: `lib/features/customer/presentation/widgets/customer_filter_widget.dart` (`_CustomerFilterWidgetState._buildToolbar`, `customerDateFilterRange`, `customerCreatedInRange`), `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`_EnhancedCustomerPageState._buildFilters`), `lib/features/customer/presentation/widgets/customer_list_widget.dart` (`CustomerListWidget._filteredAndSortedCustomers`), `lib/features/customer/presentation/widgets/customer_summary_widget.dart` (`CustomerSummaryWidget._filteredCustomers`)
 
 Inventory IDs: INV-CUST-039, INV-CUST-040
+
+### US-CUST-015: Give bills the payment type of a customer payment
+Status: Implemented
+
+As a shop owner or employee with the Customers module, I want the bills paid by a customer payment to get its payment type, so that the invoices show how the money came in.
+
+Acceptance criteria:
+- Success: Given a customer with open bills, when I receive a payment by UPI on the customer page, then the bills it pays have the payment type UPI.
+- Success (partly paid before): Given a bill partly paid in cash, when the rest is received by UPI, then the bill has the type UPI. Its first payment stays Cash in the ledger.
+- Validation: None in code.
+- Errors: None in code for this step.
+- Empty states: Given the payment is saved without a type, then the bills keep theirs.
+- Permissions: Same as receiving a payment.
+
+Business rules:
+- The oldest open bills are paid first. Each paid bill gets its own payment in the ledger.
+- "Bank Transfer" is saved on the bill as Online transfer.
+- Bills that were paid on the customer page before this change keep their old type. It can be corrected (US-BILL-053).
+
+Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.addPaymentTransaction`, `_allocatePaymentToBillsAsTransactions`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/customer/presentation/pages/customer_details_page.dart` (`CustomerDetailsPage`)
+
+Inventory IDs: INV-CUST-041
+
+### US-CUST-016: See how a payment was made in the customer details
+Status: Implemented
+
+As a shop owner or employee with the Customers module, I want each payment to show its real type, so that an online payment does not look like cash.
+
+Acceptance criteria:
+- Success: Given a payment saved as "Online Transfer", "Bank Transfer" or "Online", when I open the customer details, then it shows "Online Transfer".
+- Validation: None in code.
+- Errors: Given a type the app does not know, then "Cash" is shown.
+- Empty states: Given an entry without a type, then no type is shown.
+- Permissions: Same as the customer page.
+
+Business rules:
+- Only the text is read in another way. The saved entry is not changed.
+
+Source: `lib/features/customer/domain/entities/customer_transaction.dart` (`PaymentModeExtension.fromString`, `displayName`), `lib/features/customer/presentation/pages/customer_details_page.dart` (`_mapTransaction`)
+
+Inventory IDs: INV-CUST-042

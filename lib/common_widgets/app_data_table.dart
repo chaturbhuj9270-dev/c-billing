@@ -20,7 +20,14 @@ class AppTableLook {
   /// The table is narrower than its columns, so cells save room.
   final bool tight;
 
-  const AppTableLook({required this.compact, required this.tight});
+  /// Even the small widths do not fit: [AppTableColumn.dropsWhenNarrow].
+  final bool narrow;
+
+  const AppTableLook({
+    required this.compact,
+    required this.tight,
+    this.narrow = false,
+  });
 }
 
 class AppTableColumn<T> {
@@ -40,6 +47,10 @@ class AppTableColumn<T> {
   final bool isNumber;
   final bool canHide;
   final bool hiddenAtFirst;
+
+  /// Left out when the small widths do not fit either. Another cell then has to
+  /// show it, see [AppTableLook.narrow].
+  final bool dropsWhenNarrow;
 
   /// First press on the heading: newest or largest first.
   final bool descendingFirst;
@@ -62,6 +73,7 @@ class AppTableColumn<T> {
     this.isNumber = false,
     this.canHide = true,
     this.hiddenAtFirst = false,
+    this.dropsWhenNarrow = false,
     bool? descendingFirst,
     this.sortKey,
     this.total,
@@ -166,6 +178,9 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
   late bool _ascending = widget.sortedAscending;
   int _page = 0;
   bool _compact = false;
+
+  /// Set by the table's layout, before its heading and rows are built.
+  bool _narrow = false;
   late Set<String> _hidden = {
     for (final c in widget.columns)
       if (c.canHide && c.hiddenAtFirst) c.id,
@@ -301,7 +316,9 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
         children: [
           SizedBox(width: _leading, child: check),
           for (final column in _columns)
-            if (column.flex case final flex?)
+            if (_narrow && column.dropsWhenNarrow)
+              const SizedBox.shrink()
+            else if (column.flex case final flex?)
               Expanded(flex: flex, child: _cell(column, cell(column)))
             else
               SizedBox(
@@ -366,7 +383,11 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                 _columns.fold(_leading, (total, c) => total + width(c));
             final full = sumOf((c) => c.width);
             final tight = size.maxWidth < full;
-            final needed = tight ? sumOf((c) => c.tightWidth ?? c.width) : full;
+            double small(AppTableColumn<T> c) => c.tightWidth ?? c.width;
+            _narrow = tight && size.maxWidth < sumOf(small);
+            final needed = !tight
+                ? full
+                : sumOf((c) => _narrow && c.dropsWhenNarrow ? 0 : small(c));
             final table = SizedBox(
               width: math.max(size.maxWidth, needed),
               child: Column(
@@ -488,7 +509,11 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
   Widget _row(BuildContext context, T row, bool tight) {
     final id = widget.rowId(row);
     final selected = _selected.contains(id);
-    final look = AppTableLook(compact: _compact, tight: tight);
+    final look = AppTableLook(
+      compact: _compact,
+      tight: tight,
+      narrow: _narrow,
+    );
     final menu = widget.onRowMenu == null ? null : () => widget.onRowMenu!(row);
     final line = InkWell(
       onTap: widget.onRowTap == null ? null : () => widget.onRowTap!(row),
