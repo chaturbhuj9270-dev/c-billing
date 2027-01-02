@@ -56,12 +56,13 @@ Business rules:
 - The tour "Purchase" has the step "Settings: Your Own Fields" about the custom fields in Purchase Settings (US-PROD-003).
 - On web, Windows and macOS the tour "Purchase" also has the steps "Find A Purchase" (the search, US-PURC-017), "The Purchase Table" (the batch number with its expiry, sorting, opening and ticking rows, US-PURC-016, US-PURC-019, US-PURC-021) and "Your Own Table" (Columns and Compact, US-PURC-020). In a window narrower than 980 there is no table, so they are explained in the middle. Without purchases this is so for "The Purchase Table".
 - On web, Windows and macOS the tours "Products", "Stock", "Invoices", "Customers", "Orders", "Quotations", "Purchase Return", "Suppliers", "Companies" and "Expenses" have a step "The Table". It explains what is special in that table, such as Net Sales, Pay, the three dots, or the oldest batch and "+1" in Stock, and in most of them sorting (US-CORE-017 to US-CORE-020 and the story of each list). When the table or its heading is not on the page, the step is explained in the middle.
+- The tour "Invoices" has the step "Customer Is Back?". It points to the button that scans the barcode of a printed bill (US-BILL-049).
 - The steps about the report columns of Purchase, Stock and the bill, and about choosing a Business Report, mention the batch number (US-REPT-005).
 - The texts are in English, Hindi and Marathi and follow the app language.
 
 Source: `lib/features/app_tour/app_tour.dart` (`AppTour.start`, `_openModule`, `_finish`), `lib/features/app_tour/tour_player.dart` (`TourPlayer`, `_TourPlayerState._show`, `_goTo`, `_leavePage`, `_onKey`, `_TourCard`), `lib/features/app_tour/tour_finder.dart` (`TourFinder.locate`), `lib/features/app_tour/tour_scene.dart` (`TourFlow`, `TourConfetti`), `lib/features/app_tour/tour_models.dart` (`TourModule.stepsFor`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_tourPage`)
 
-Inventory IDs: INV-TOUR-004, INV-TOUR-005, INV-TOUR-006, INV-TOUR-007, INV-TOUR-008, INV-TOUR-009, INV-TOUR-028
+Inventory IDs: INV-TOUR-004, INV-TOUR-005, INV-TOUR-006, INV-TOUR-007, INV-TOUR-008, INV-TOUR-009, INV-TOUR-028, INV-TOUR-029
 
 ### US-TOUR-003: Start the tour of the open page
 Status: Implemented
@@ -208,7 +209,7 @@ Business rules:
 - Inside a drawer the card has the name of the step and its own count.
 - "Skip This Part" is above the row with "Skip" and "Next". The very last card of the tour does not have it.
 - Drawers and "Also On This Page" leave out what every page has: the account logo and page title in the top bar, the modules button, the three-dot button, the bottom menu bar, Back, Close, and the arrows of a row of choices. The tour "Start Here" explains the menus in its own steps.
-- The buttons "Compact" and "Columns" of every table, and "All Suppliers" and the search field of the purchase table, have their own explanation. So have "Pay" and "Collect" on a row, in all three languages. The explanation of "Batch" says that a batch can have its own number and expiry date.
+- The buttons "Compact" and "Columns" of every table, and "All Suppliers" and the search field of the purchase table, have their own explanation. So have "Pay" and "Collect" on a row, in all three languages. The explanation of "Batch" says that a batch can have its own number and expiry date. "Scan bill", "Bill code" and "Open bill" are explained too.
 - "Also On This Page" is left out in the tours "Start Here" and "Account & Settings", in the part about the account menu, and when nothing of the module is left.
 
 Source: `lib/features/app_tour/tour_player.dart` (`_TourPlayerState._openDrawer`, `_closeDrawer`, `_readRest`, `_restAfter`, `_forward`, `_backward`), `lib/features/app_tour/tour_guide.dart` (`TourGuide._isGeneral`), `lib/features/app_tour/tour_press.dart` (`TourPress`), `lib/features/app_tour/tour_models.dart` (`TourStep.opensWhen`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog`), `lib/features/app_tour/tour_book.dart` (`TourBook.words`)

@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, when the bill list changes by itself, and the invoice table with its filters on web and desktop are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the filters and cards of the bill list on phones, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, when the bill list changes by itself, the invoice table with its filters on web and desktop, opening a bill by its barcode, and the bill details on web and desktop are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the filters and cards of the bill list on phones, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -1094,6 +1094,7 @@ Business rules:
 - Without Enter, the text is looked up after 0.8 seconds, or after 0.2 seconds from 8 characters on. This pause never adds a product by name and never opens Add Items.
 - A text looks like a name when it has no digit, has a space, or is part of a product name, also if it is digits only, such as "650". Any other text is taken as a code.
 - Barcodes and product codes come first. If "650" is also a product code, that product is added.
+- The code of a printed bill opens that bill (US-BILL-050).
 - Capital letters make no difference in a name.
 
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState.didChangeDependencies`, `_desktopSearchRow`, `_addProductByIndexNoOnPage`, `_onPageIndexNoChanged`, `_productNamed`, `_matchesProductName`, `_showAddItemsPopup`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`AddItemsBottomSheet`)
@@ -1272,7 +1273,7 @@ Acceptance criteria:
 - Success (totals): Given the table, then Amount, Returned and Net Sales have totals. The total of Net Sales is the "Total Sales" in the bar above (US-BILL-043).
 - Success (period): Given All, Today, This Week, This Month, This Year and Custom, when I choose one, then only invoices of that period are shown. Pressing the chosen one again shows all. Custom opens the calendar (US-CORE-013) and then shows the dates.
 - Success (returns): Given the button "Returns", when I press it, then the period becomes All and only fully returned invoices are shown.
-- Success (search): Given a text in the search, then invoices stay with it in the customer name, phone number or bill number.
+- Success (search): Given a text in the search, then invoices stay with it in the customer name, phone number or bill number. A whole bill code opens its bill, and "Scan bill" in the bar asks for one (US-BILL-049).
 - Success (buttons): Given a row, when I press print, then the bill opens in the preview. The QR button opens the payment QR.
 - Success (open): Given a row, when I press it, then the details of the invoice open.
 - Success (report): Given I sort by Date or Amount, when I make the Bill Report (US-BILL-007), then its bills are in that order.
@@ -1293,3 +1294,103 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._buildBillsTable`, `_buildTableFilters`, `_filterBills`, `_applySorting`, `_toggleReturnFilter`, `_setDateFilter`, `_calculateFilteredStats`, `_printBill`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`showBillPaymentQrSheet`)
 
 Inventory IDs: INV-BILL-146, INV-BILL-147, INV-BILL-148, INV-BILL-149, INV-BILL-150
+
+### US-BILL-049: Open a bill by the barcode printed on it
+Status: Implemented
+
+As a shop owner or employee with access to Invoices, I want to scan the barcode at the end of a printed bill, so that I find the bill at once when the customer comes back.
+
+Acceptance criteria:
+- Success (button): Given the Invoices page, when I press "Scan bill", then a window asks for the bill code. In the table on a computer it is a button in the bar. On phones and in narrower windows it is an icon in the empty search field.
+- Success (phone): Given the window in the app on a phone, when I hold the barcode in front of the camera, then the bill details open. I can also type the code and press "Open bill".
+- Success (computer): Given the window on web, macOS or Windows, then the cursor is in the field. When I scan with a USB reader, or type the code and press Enter or "Open bill", then the bill details open. There is no camera picture.
+- Success (bill number): Given the window, when I type the whole bill number as this device shows it, then that bill opens.
+- Success (search field): Given the search field of Invoices, when I scan or type a whole bill code, then the bill opens whatever period is chosen, and the field is emptied.
+- Success (return page): Given the page to return a bill, when I search a bill code, then that bill is shown.
+- Validation: Given the field is empty, when I press "Open bill", then nothing happens. Capital and small letters, and spaces before and after, make no difference.
+- Errors: Given no bill has the code, when I use the window, then "No bill found with this code. If it was made on another device, wait for sync and try again." is shown and a sync starts. Given the camera cannot be used, then "The camera cannot be used. Type the code instead." is shown.
+- Empty states: Given the search field and a code without a bill, then the list only says "No bills found". No sync starts.
+- Permissions: Same as the Invoices page.
+
+Business rules:
+- The bill opens as it is saved now, also when it is old. Deleted bills are not found.
+- When more than one bill has the code, "Two bills have this code. Choose one." is shown with the customer, number and amount of each. This is only possible when two devices made a bill in the same second. The page to return a bill takes the first one.
+- The bill number can differ between devices, so a number printed by another device may not be found. The code is the same everywhere (US-PRNT-012).
+- The camera reads only the kind of barcode printed on the bill, not the payment QR.
+- While a code that was not found is in front of the camera, it is tried again every 3 seconds. A bill that arrives by sync in the meantime then opens without closing the window. Another code is tried at once.
+- Scanning only finds and shows. Changes are made with Sales Return or Replace Products in the details (US-BILL-036).
+
+Source: `lib/features/billing/presentation/widgets/bill_scan_sheet.dart` (`showBillScanSheet`, `findBillForCode`, `_BillScanState._onScan`, `_open`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._scanBill`, `_onSearchChanged`, `showBillDetailsView`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.findBillsByCode`, `searchBills`), `lib/features/billing/domain/utils/bill_barcode.dart` (`BillBarcode.decode`), `lib/core/database/local_store.dart` (`loadBillsCreatedAt`), `lib/features/billing/presentation/pages/return_bill_page.dart`
+
+Inventory IDs: INV-BILL-151, INV-BILL-152, INV-BILL-153, INV-BILL-154, INV-BILL-155
+
+### US-BILL-050: Open an old bill while making a new one
+Status: Implemented
+
+As a shop owner or employee with access to Billing and Invoices, I want to scan an old bill on the billing page, so that I can look at it without losing the new bill.
+
+Acceptance criteria:
+- Success: Given the billing page, when I scan or type a bill code in the field for product codes, then the details of that bill open on top. The field is emptied.
+- Success (back): Given the details opened this way, when I close them, then the new bill is as before.
+- Validation: Given a product has the same code, then the product is added instead.
+- Errors: Given no bill has the code, then "Product not found" with the code is shown, as for any unknown code.
+- Empty states: None in code.
+- Permissions: Given I have no access to Invoices, when I scan a bill code, then "Product not found" is shown.
+
+Business rules:
+- It does not work while products of a bill are being replaced (US-BILL-036).
+- Only the bill code works here, not the bill number.
+- The camera window for products does not know bill codes.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._addProductByIndexNoOnPage`), `lib/features/billing/presentation/widgets/bill_scan_sheet.dart` (`findBillForCode`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccess`)
+
+Inventory IDs: INV-BILL-156
+
+### US-BILL-051: See the details of a bill on web and desktop
+Status: Implemented
+
+As a shop owner or employee, I want all details of a bill in one window on a computer, so that I can answer the questions of a customer.
+
+Acceptance criteria:
+- Success (top): Given web, macOS or Windows, when I open a bill, then a window shows the bill number, the date with time, its status, "Scan QR" and "Preview bill".
+- Success (items): Given the window, then "Sold items" has each product with Quantity, Rate and Amount, and the number of products and units.
+- Success (sum): Given the window, then below the items are the subtotal, the extra charges, the discount with its percentage, the tax, the round off and the bill total. Only lines the bill has are shown.
+- Success (right side): Given the window, then the right side has the final amount, payment method, paid and pending amount, customer, phone and notes.
+- Success (change): Given something can still be returned, then "Change this bill" has Sales Return and Replace Products (US-BILL-036).
+- Success (after a return): Given goods came back, then the large amount is "Final payable", with the bill total, the return deduction and the refund below it. A returned product has the returned quantity, and is crossed out when all of it came back. A switch decides whether returns are printed (US-BILL-045).
+- Validation: Given nothing is left to return, then "Change this bill" is not shown. For a returned bill "Bill Returned" with the date is shown instead.
+- Errors: None in code.
+- Empty states: Given no customer name, then "Walk-in" is shown. Given no phone or notes, then they are left out.
+- Permissions: Same as the page from which the bill is opened.
+
+Business rules:
+- Status is "Pending" when nothing was paid, "Partial payment" when something is still pending, otherwise "Paid". A fully returned bill with nothing pending has no "Paid". "Partial return" or "Fully returned" is added when goods came back.
+- Final payable = final amount - returned value, at least 0.
+- The paid amount is what the customer paid, before money was handed back. The refund has its own line.
+- With tax inside the prices, the tax line says "Prices include GST".
+- The bill total below the items is shown only when there is another line than the subtotal.
+- The window only shows what is saved. Phones have their own, unchanged details.
+
+Source: `lib/features/billing/presentation/widgets/bill_details_desktop.dart` (`BillDetailsDesktop`, `_BillDetailsDesktopState._header`, `_chips`, `_items`, `_totalLines`, `_side`, `_payment`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`showBillDetailsView`, `_BillDetailsDialogState._buildDesktopDetails`, `_loadCashRefund`)
+
+Inventory IDs: INV-BILL-157, INV-BILL-158, INV-BILL-159, INV-BILL-160
+
+### US-BILL-052: Use the bill details with the keyboard
+Status: Implemented
+
+As a shop owner or employee, I want to press a key instead of a button in the bill details on a computer, so that I work faster.
+
+Acceptance criteria:
+- Success: Given the bill details on web, macOS or Windows (US-BILL-051), when I press Q, P, R or E, then Scan QR, Preview bill, Sales Return or Replace Products opens.
+- Validation: Given the bill has no "Change this bill", when I press R or E, then nothing happens. The same is so with Ctrl, Alt or Cmd held.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as US-BILL-051.
+
+Business rules:
+- The letters of a barcode reader come quicker than 0.12 seconds after each other. They press nothing.
+- The letter is shown on its button. At the top it is shown only in windows at least 1100 wide.
+
+Source: `lib/features/billing/presentation/widgets/bill_details_desktop.dart` (`_BillDetailsDesktopState._onKey`, `_keyHint`)
+
+Inventory IDs: INV-BILL-161

@@ -1221,6 +1221,16 @@ class TourCatalog {
           TourSpot.text((t) => [t.searchBills]),
         ],
       ),
+      const TourStep(
+        Icons.qr_code_scanner_rounded,
+        TourText('Customer Is Back?', 'ग्राहक वापस आया?', 'ग्राहक परत आला?'),
+        TourText(
+          'Every printed bill ends with a barcode. Scan it here and that bill opens at once. No need to search.',
+          'हर छपे बिल के अंत में बारकोड होता है। उसे यहां स्कैन करें, वही बिल तुरंत खुलेगा। ढूंढना नहीं पड़ता।',
+          'प्रत्येक छापील बिलाच्या शेवटी बारकोड असतो. तो इथे स्कॅन करा, तेच बिल लगेच उघडेल. शोधावे लागत नाही.',
+        ),
+        spots: [TourSpot.key(ValueKey('bill-scan'))],
+      ),
       TourStep(
         Icons.filter_alt_rounded,
         const TourText('Choose The Days', 'दिन चुनें', 'दिवस निवडा'),

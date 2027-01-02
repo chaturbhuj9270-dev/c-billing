@@ -2342,6 +2342,29 @@ class MarathiLocalization {
   static String showingRows(int shown, int total) =>
       '$total पैकी $shown दिसत आहेत';
 
+  // Bill details on computers
+  static const String changeThisBill = 'हे बिल बदला';
+  static const String salesReturnHint = 'विकलेला माल परत घ्या';
+  static const String swapItemHint = 'एका वस्तूऐवजी दुसरी द्या';
+  static String billItemCount(int products, String units) =>
+      '$products उत्पादने, $units नग';
+
+  // Barcode of a bill
+  static const String scanBill =
+      'बिल स्कॅन करा';
+  static const String scanBillHint =
+      'बिलाच्या शेवटचा बारकोड स्कॅन करा किंवा त्याखालील कोड लिहा.';
+  static const String billCode =
+      'बिल कोड';
+  static const String billCodeNotFound =
+      'या कोडचे बिल सापडले नाही. दुसऱ्या डिव्हाइसवर बनवले असेल तर सिंक झाल्यावर पुन्हा प्रयत्न करा.';
+  static const String billCodeSeveral =
+      'या कोडची दोन बिले आहेत. एक निवडा.';
+  static const String billScanNoCamera =
+      'कॅमेरा वापरता येत नाही. कोड लिहा.';
+  static const String openBill =
+      'बिल उघडा';
+
   // Supplier ledger
   static const String supplierLedger = 'पुरवठादार लेजर';
   static const String pendingPayable = 'थकबाकी देय';

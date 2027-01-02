@@ -1,3 +1,5 @@
+import 'package:c_billing/features/billing/domain/entities/bill.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_barcode.dart';
 import 'package:c_billing/core/printing/bill_print_math.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
@@ -278,6 +280,10 @@ class PrintBillItem {
 // Model representing complete bill data for POS printing
 class PrintBillData {
   final String billNumber;
+
+  /// Code of the barcode at the end of a saved bill (see [BillBarcode]). Null
+  /// for drafts, quotations and orders.
+  final String? barcode;
   final DateTime dateTime;
   final String? customerName;
   final String? customerPhone;
@@ -377,6 +383,7 @@ class PrintBillData {
 
   const PrintBillData({
     required this.billNumber,
+    this.barcode,
     required this.dateTime,
     this.customerName,
     this.customerPhone,
@@ -472,6 +479,7 @@ class PrintBillData {
   /// Copy with a different customer total-due (null clears it).
   PrintBillData withTotalDue(double? totalDue) => PrintBillData(
     billNumber: billNumber,
+    barcode: barcode,
     dateTime: dateTime,
     customerName: customerName,
     customerPhone: customerPhone,
@@ -522,6 +530,7 @@ class PrintBillData {
   /// Copy with replaced line items (e.g. after custom-field enrichment).
   PrintBillData withItems(List<PrintBillItem> nextItems) => PrintBillData(
     billNumber: billNumber,
+    barcode: barcode,
     dateTime: dateTime,
     customerName: customerName,
     customerPhone: customerPhone,
@@ -662,6 +671,7 @@ class PrintBillData {
 
     return PrintBillData(
       billNumber: bill.billNumber as String,
+      barcode: _barcodeOf(bill),
       dateTime: bill.billDate as DateTime,
       customerName: bill.customerName as String?,
       customerPhone: bill.customerContact as String?,
@@ -711,6 +721,12 @@ class PrintBillData {
       rxNumber: rx,
     );
   }
+
+  /// Only a saved bill can be found again.
+  static String? _barcodeOf(dynamic bill) =>
+      bill is Bill && (bill.localId ?? 0) > 0
+      ? BillBarcode.encode(bill.createdAt)
+      : null;
 
   static List<BillExtraCharge> _extraChargesFrom(dynamic bill) {
     try {

@@ -212,6 +212,7 @@ class EscPosBillFormatter {
 
     // 7 — Footer
     b.addAll(_buildFooter(billData, shopDetails));
+    b.addAll(_buildBillBarcode(billData));
 
     // 8 — Feed & cut
     b.addAll(EscPosCommands.feedLines(config.feedLines));
@@ -532,6 +533,24 @@ class EscPosBillFormatter {
       ),
     );
     return b;
+  }
+
+  /// Barcode that opens this bill when it is scanned in the app.
+  List<int> _buildBillBarcode(PrintBillData d) {
+    final code = d.barcode;
+    if (code == null) return const [];
+    return [
+      ...EscPosCommands.alignCenter,
+      ...EscPosCommands.setBarcodeHeight(56),
+      // 123 bars: 246 dots of 384 on 58 mm paper, 369 of 576 on 80 mm.
+      ...EscPosCommands.setBarcodeWidth(_cols >= 42 ? 3 : 2),
+      ...EscPosCommands.setHRIPosition(0),
+      // "{B" chooses the letters and digits of CODE128.
+      ...EscPosCommands.printCode128('{B$code'),
+      ...EscPosCommands.lineFeed,
+      ...EscPosCommands.alignLeft,
+      ..._center(code),
+    ];
   }
 
   // Footer — bank account, notes, terms and thank-you

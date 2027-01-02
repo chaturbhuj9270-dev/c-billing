@@ -1364,6 +1364,33 @@ class TourBook {
       title: const TourText('Search', 'खोजें', 'शोधा'),
     ),
     TourWord(
+      (t) => [t.scanBill],
+      const TourText(
+        'Scan the barcode at the end of a printed bill. That bill then opens.',
+        'छपे बिल के अंत का बारकोड स्कैन करें। फिर वही बिल खुलता है।',
+        'छापील बिलाच्या शेवटचा बारकोड स्कॅन करा. मग तेच बिल उघडते.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
+      (t) => [t.billCode],
+      const TourText(
+        'The code printed below the barcode of the bill. Type it when you cannot scan.',
+        'बिल के बारकोड के नीचे छपा कोड। स्कैन न हो तो इसे लिखें।',
+        'बिलाच्या बारकोडखाली छापलेला कोड. स्कॅन होत नसेल तर तो लिहा.',
+      ),
+      on: TourWordOn.field,
+    ),
+    TourWord(
+      (t) => [t.openBill],
+      const TourText(
+        'Opens the bill with this code.',
+        'इस कोड का बिल खोलता है।',
+        'या कोडचे बिल उघडते.',
+      ),
+      on: TourWordOn.press,
+    ),
+    TourWord(
       (t) => [t.scanBarcodeAction, t.scanInvoiceScanAgain, t.scanInvoiceTitle],
       const TourText(
         'Opens the camera or reader. Hold the code in front of it.',

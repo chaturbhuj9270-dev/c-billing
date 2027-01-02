@@ -1,6 +1,6 @@
 # Printing (PRNT)
 
-Coverage: partial. Only the Paid and Balance Due lines, connecting a Bluetooth printer again after Billing or Invoices was closed, the movement of the paper and the printer sign, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
+Coverage: partial. Only the Paid and Balance Due lines, connecting a Bluetooth printer again after Billing or Invoices was closed, the movement of the paper and the printer sign, the content of the POS receipt, the payment QR, drug licence number and barcode on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, product barcodes and report branding are not written yet.
 
 ### US-PRNT-001: Print Balance Due only when money is owed
 Status: Implemented
@@ -35,7 +35,7 @@ Status: Implemented
 As a shop owner or employee, I want a clear receipt on 80 mm paper, so that the customer can see the items, the total, the payment and the tax.
 
 Acceptance criteria:
-- Success (order): Given the POS format, when a bill is printed, then the receipt shows from top to bottom: logo, shop name, address, owner and phone, GSTIN and drug licence, a black title bar, bill number and date, token, customer and phone, items, totals, amount in words, payment, tax, payment QR and bank account, terms, thank you and www.cbillings.com.
+- Success (order): Given the POS format, when a bill is printed, then the receipt shows from top to bottom: logo, shop name, address, owner and phone, GSTIN and drug licence, a black title bar, bill number and date, token, customer and phone, items, totals, amount in words, payment, tax, payment QR and bank account, terms, thank you, www.cbillings.com and, for a saved bill, its barcode (US-PRNT-012).
 - Success (items): Given an item, when it is printed, then the name, Qty, Rate and Amount are on one line and the unit, batch, expiry and GST % are on a small line below.
 - Success (totals): Given a bill, when it is printed, then "Items", "Qty" and "Subtotal" are followed by the discount, the tax added on top, the round off, TOTAL and the total in words.
 - Success (payment): Given a customer who also owes money from earlier bills, when the bill is printed, then Paid, "Balance due (this bill)", "Previous due" and "Total due till date" are shown.
@@ -110,6 +110,7 @@ Business rules:
 - Qty, Rate and Amount follow their columns in Bill Print Settings. If all three are off, all three are printed.
 - It also prints the payment method and the note, which the PDF receipt does not.
 - The payment QR is printed above the bank account, not beside it, and never on a return (US-PRNT-008).
+- The barcode of the bill is the last thing on the receipt (US-PRNT-012).
 - Long names continue on the next line. On narrow paper the name has its own line above the numbers.
 - The other print buttons for bills use the PDF, not this format.
 
@@ -303,3 +304,27 @@ Business rules:
 Source: `lib/core/ui/app_motion.dart` (`PaperFeed`, `PrintingIcon`), `lib/common_widgets/file_preview_page.dart` (`_FilePreviewPageState._handlePrint`), `lib/common_widgets/app_pill_button.dart` (`AppPillButton`), `lib/features/billing/presentation/pages/billing_page.dart` (`_isSavingBill`)
 
 Inventory IDs: INV-PRNT-035, INV-PRNT-036
+
+### US-PRNT-012: Print a barcode at the end of a bill
+Status: Implemented
+
+As a shop owner or employee, I want every bill to end with its own barcode, so that I can open the bill again when the customer comes back (US-BILL-049).
+
+Acceptance criteria:
+- Success: Given a saved bill, when it is printed, shared or shown in the preview, then it ends with a barcode and its code below, for example "CB" and 6 letters or digits. This is so on the POS receipt, the A4 bill and the Bluetooth receipt.
+- Success (return): Given a return of the bill, when its slip is printed, then it has the same barcode as the bill.
+- Success (old bill): Given a bill made before this was added, when it is printed again, then it has a barcode too.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given a bill that is not saved yet, a quotation or an order, then there is no barcode.
+- Permissions: Same as printing the bill.
+
+Business rules:
+- The code is made from the second in which the bill was created. It stays the same after a return and is the same on every device. It is not the bill number.
+- Two bills have the same code only when they were created in the same second.
+- The barcode is of the kind CODE128. There is no setting to switch it off.
+- Printing it changes no saved amount, stock or ledger.
+
+Source: `lib/features/billing/domain/utils/bill_barcode.dart` (`BillBarcode.encode`), `lib/core/printing/models/print_bill_data.dart` (`PrintBillData.barcode`, `fromBill`), `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService._billBarcode`, `_buildNormalBillSections`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter._buildBillBarcode`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_createReturnPrintData`)
+
+Inventory IDs: INV-PRNT-037, INV-PRNT-038

@@ -761,6 +761,19 @@ extension LocalStore on AppDatabase {
     return rows.map(billFromRecord).toList();
   }
 
+  /// Bills created in the second [second]. More than one only when two devices
+  /// billed at the same moment.
+  Future<List<BillEntity>> loadBillsCreatedAt(DateTime second) async {
+    final rows =
+        await (select(billRecords)..where(
+              (t) =>
+                  t.syncStatus.equals(BillSyncStatus.deleted.index).not() &
+                  t.createdAt.equals(second),
+            ))
+            .get();
+    return rows.map(billFromRecord).toList();
+  }
+
   /// In how many of the newest [maxBills] non-deleted bills since [since] each
   /// product name (lower case) was sold.
   /// Fully returned lines do not count. Counted in SQL, so no bill is decoded.

@@ -20761,6 +20761,72 @@ class AppLocalizations {
     MarathiLocalization.tableAddedOn,
   );
 
+  String get changeThisBill => _tokenText(
+    EnglishLocalization.changeThisBill,
+    HindiLocalization.changeThisBill,
+    MarathiLocalization.changeThisBill,
+  );
+
+  String get salesReturnHint => _tokenText(
+    EnglishLocalization.salesReturnHint,
+    HindiLocalization.salesReturnHint,
+    MarathiLocalization.salesReturnHint,
+  );
+
+  String get swapItemHint => _tokenText(
+    EnglishLocalization.swapItemHint,
+    HindiLocalization.swapItemHint,
+    MarathiLocalization.swapItemHint,
+  );
+
+  String billItemCount(int products, String units) => _tokenText(
+    EnglishLocalization.billItemCount(products, units),
+    HindiLocalization.billItemCount(products, units),
+    MarathiLocalization.billItemCount(products, units),
+  );
+
+  String get scanBill => _tokenText(
+    EnglishLocalization.scanBill,
+    HindiLocalization.scanBill,
+    MarathiLocalization.scanBill,
+  );
+
+  String get scanBillHint => _tokenText(
+    EnglishLocalization.scanBillHint,
+    HindiLocalization.scanBillHint,
+    MarathiLocalization.scanBillHint,
+  );
+
+  String get billCode => _tokenText(
+    EnglishLocalization.billCode,
+    HindiLocalization.billCode,
+    MarathiLocalization.billCode,
+  );
+
+  String get billCodeNotFound => _tokenText(
+    EnglishLocalization.billCodeNotFound,
+    HindiLocalization.billCodeNotFound,
+    MarathiLocalization.billCodeNotFound,
+  );
+
+  String get billCodeSeveral => _tokenText(
+    EnglishLocalization.billCodeSeveral,
+    HindiLocalization.billCodeSeveral,
+    MarathiLocalization.billCodeSeveral,
+  );
+
+  String get billScanNoCamera => _tokenText(
+    EnglishLocalization.billScanNoCamera,
+    HindiLocalization.billScanNoCamera,
+    MarathiLocalization.billScanNoCamera,
+  );
+
+  String get openBill => _tokenText(
+    EnglishLocalization.openBill,
+    HindiLocalization.openBill,
+    MarathiLocalization.openBill,
+  );
+
   String showingRows(int shown, int total) => _tokenText(
     EnglishLocalization.showingRows(shown, total),
     HindiLocalization.showingRows(shown, total),

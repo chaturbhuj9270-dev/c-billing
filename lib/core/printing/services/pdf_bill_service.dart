@@ -1097,6 +1097,12 @@ class PdfBillService {
           ],
         ),
       ),
+      if (billData.barcode case final code?)
+        pw.Container(
+          alignment: pw.Alignment.center,
+          padding: const pw.EdgeInsets.only(bottom: 8),
+          child: _billBarcode(code, width: 140, height: 24),
+        ),
     ];
   }
 
@@ -1885,6 +1891,10 @@ class PdfBillService {
         centered(labels.thankYou, size: 9, bold: true),
         centered(labels.receiptVisitAgain),
         centered(ReportBrandingFooter.receiptLine, size: _posSmall),
+        if (billData.barcode case final code?) ...[
+          pw.SizedBox(height: 6),
+          pw.Center(child: _billBarcode(code, width: 150, height: 30)),
+        ],
         pw.SizedBox(height: 4),
       ],
     );
@@ -2022,6 +2032,29 @@ class PdfBillService {
       ],
     );
   }
+
+  /// Barcode that opens this bill when it is scanned in the app.
+  pw.Widget _billBarcode(
+    String code, {
+    required double width,
+    required double height,
+  }) => pw.Column(
+    mainAxisSize: pw.MainAxisSize.min,
+    children: [
+      pw.BarcodeWidget(
+        barcode: Barcode.code128(),
+        data: code,
+        width: width,
+        height: height,
+        drawText: false,
+      ),
+      pw.SizedBox(height: 2),
+      pw.Text(
+        code,
+        style: const pw.TextStyle(fontSize: 8, letterSpacing: 1.5),
+      ),
+    ],
+  );
 
   /// Black dashed rule with its own spacing.
   pw.Widget _buildDashedDivider() => pw.Container(

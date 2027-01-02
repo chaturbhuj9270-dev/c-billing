@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02 (UPDATE, barcode of a bill, bill details on web and desktop)
+
+- Reason: the user wanted a barcode at the end of each bill, to open the bill when the customer comes back, and new bill details on the computer. Every saved bill now ends with a barcode. It opens the bill from Invoices, Billing and the return page. The bill details on web, macOS and Windows have a new layout and keys. The app tour explains the scan. Scanning changes no data. Stock, payments and the ledger are calculated as before.
+- Added: US-BILL-049, US-BILL-050, US-BILL-051, US-BILL-052, US-PRNT-012
+- Updated: US-BILL-040, US-BILL-048, US-PRNT-002, US-PRNT-004, US-TOUR-002, US-TOUR-008
+- Removed: none
+- Questions: Q-143 added and resolved on the same day (the camera tries a code that was not found again after 3 seconds, US-BILL-049)
+
 ## 2027-01-02 (UPDATE, batch in the purchase and stock tables)
 
 - Reason: the user wanted to see the batch in both tables. The purchase table has a column with the batch number and expiry. The stock table has one with the oldest batch and the number of others. The opened batches in Stock show number and expiry too, also on phones. The app tour explains it. Amounts, stock, the ledger and the search are unchanged.

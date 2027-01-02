@@ -2335,6 +2335,29 @@ class EnglishLocalization {
   static String showingRows(int shown, int total) =>
       'Showing $shown of $total';
 
+  // Bill details on computers
+  static const String changeThisBill = 'Change this bill';
+  static const String salesReturnHint = 'Take sold items back';
+  static const String swapItemHint = 'Swap an item for another';
+  static String billItemCount(int products, String units) =>
+      '$products ${products == 1 ? 'product' : 'products'}, $units ${units == '1' ? 'unit' : 'units'}';
+
+  // Barcode of a bill
+  static const String scanBill =
+      'Scan bill';
+  static const String scanBillHint =
+      'Scan the barcode at the end of the bill, or type the code below it.';
+  static const String billCode =
+      'Bill code';
+  static const String billCodeNotFound =
+      'No bill found with this code. If it was made on another device, wait for sync and try again.';
+  static const String billCodeSeveral =
+      'Two bills have this code. Choose one.';
+  static const String billScanNoCamera =
+      'The camera cannot be used. Type the code instead.';
+  static const String openBill =
+      'Open bill';
+
   // Supplier ledger
   static const String supplierLedger = 'Supplier Ledger';
   static const String pendingPayable = 'Pending payable';

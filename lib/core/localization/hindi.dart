@@ -2340,6 +2340,29 @@ class HindiLocalization {
   static String showingRows(int shown, int total) =>
       '$total में से $shown दिख रहे हैं';
 
+  // Bill details on computers
+  static const String changeThisBill = 'यह बिल बदलें';
+  static const String salesReturnHint = 'बेचा माल वापस लें';
+  static const String swapItemHint = 'एक वस्तु के बदले दूसरी दें';
+  static String billItemCount(int products, String units) =>
+      '$products उत्पाद, $units नग';
+
+  // Barcode of a bill
+  static const String scanBill =
+      'बिल स्कैन करें';
+  static const String scanBillHint =
+      'बिल के अंत का बारकोड स्कैन करें या उसके नीचे का कोड लिखें।';
+  static const String billCode =
+      'बिल कोड';
+  static const String billCodeNotFound =
+      'इस कोड का बिल नहीं मिला। दूसरे डिवाइस पर बना हो तो सिंक होने के बाद फिर कोशिश करें।';
+  static const String billCodeSeveral =
+      'इस कोड के दो बिल हैं। एक चुनें।';
+  static const String billScanNoCamera =
+      'कैमरा नहीं चल रहा। कोड लिखें।';
+  static const String openBill =
+      'बिल खोलें';
+
   // Supplier ledger
   static const String supplierLedger = 'सप्लायर लेजर';
   static const String pendingPayable = 'बकाया देय';

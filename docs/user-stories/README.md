@@ -69,6 +69,10 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-046 | See new and changed bills in the list without a tap | Implemented | [billing.md](billing.md) |
 | US-BILL-047 | Choose from the customers saved on this device | Implemented | [billing.md](billing.md) |
 | US-BILL-048 | See my invoices in a table on a computer | Implemented | [billing.md](billing.md) |
+| US-BILL-049 | Open a bill by the barcode printed on it | Implemented | [billing.md](billing.md) |
+| US-BILL-050 | Open an old bill while making a new one | Implemented | [billing.md](billing.md) |
+| US-BILL-051 | See the details of a bill on web and desktop | Implemented | [billing.md](billing.md) |
+| US-BILL-052 | Use the bill details with the keyboard | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -80,6 +84,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PRNT-009 | Print the drug licence number on bills | Implemented | [printing.md](printing.md) |
 | US-PRNT-010 | Print by Bluetooth again after leaving Billing or Invoices | Implemented | [printing.md](printing.md) |
 | US-PRNT-011 | See that the document is being printed | Implemented | [printing.md](printing.md) |
+| US-PRNT-012 | Print a barcode at the end of a bill | Implemented | [printing.md](printing.md) |
 | US-CORE-001 | Choose the app font | Implemented | [core.md](core.md) |
 | US-CORE-002 | Choose light or dark mode | Implemented | [core.md](core.md) |
 | US-CORE-003 | Choose the accent colour | Implemented | [core.md](core.md) |
@@ -439,6 +444,17 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-148 | US-BILL-048 |
 | INV-BILL-149 | US-BILL-048 |
 | INV-BILL-150 | US-BILL-048 |
+| INV-BILL-151 | US-BILL-049 |
+| INV-BILL-152 | US-BILL-049 |
+| INV-BILL-153 | US-BILL-049 |
+| INV-BILL-154 | US-BILL-049 |
+| INV-BILL-155 | US-BILL-049 |
+| INV-BILL-156 | US-BILL-050 |
+| INV-BILL-157 | US-BILL-051 |
+| INV-BILL-158 | US-BILL-051 |
+| INV-BILL-159 | US-BILL-051 |
+| INV-BILL-160 | US-BILL-051 |
+| INV-BILL-161 | US-BILL-052 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -475,6 +491,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PRNT-034 | US-PRNT-010 |
 | INV-PRNT-035 | US-PRNT-011 |
 | INV-PRNT-036 | US-PRNT-011 |
+| INV-PRNT-037 | US-PRNT-012 |
+| INV-PRNT-038 | US-PRNT-012 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
@@ -868,6 +886,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-TOUR-026 | US-TOUR-003 |
 | INV-TOUR-027 | US-TOUR-008 |
 | INV-TOUR-028 | US-TOUR-002 |
+| INV-TOUR-029 | US-TOUR-002 |
 
 ## Not covered
 
@@ -878,7 +897,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again are covered. Needs GENERATE. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, where the customer list comes from, and the invoice table on web and desktop are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, where the customer list comes from, the invoice table on web and desktop, opening a bill by its barcode, and the bill details on web and desktop are covered. Needs GENERATE. |
 | CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders, and the customer table with its filters on web and desktop are covered. Needs GENERATE. |
 | SUPP | Partly written: only adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, searching the list, and the supplier table on web and desktop are covered. Needs GENERATE. |
 | COMP | Partly written: only the company table on web and desktop is covered. Needs GENERATE. |
@@ -894,7 +913,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | REPT | Partly written: only the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report, the report preview on web and desktop, and the batch number are covered. Needs GENERATE. |
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download, are covered. Needs GENERATE. |
-| PRNT | Partly written: only connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
+| PRNT | Partly written: only connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR, drug licence number and barcode on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
 | CORE | Partly written: only the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, removing old copies of lists, and the table of the lists on web and desktop are covered. Needs GENERATE. |
 | ADMN | Not generated yet. |
 | TOUR | All parts of the tour are covered. The Hindi and Marathi texts, the full list of explanations for single fields and buttons, and whether each step says exactly what its page does, are not checked. |

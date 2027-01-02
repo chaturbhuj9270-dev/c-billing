@@ -3,6 +3,10 @@ import 'dart:ui';
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_scan_sheet.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_barcode.dart';
+import 'package:c_billing/core/access/app_module.dart';
+import 'package:c_billing/core/access/access_control_service.dart';
 import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5490,6 +5494,20 @@ class _BillingPageState extends State<BillingPage> {
           _indexNoController.clear();
           _addScannedProductToBill(scanned);
           return;
+        }
+        // The barcode of a printed bill: the customer is back. Its details
+        // open on top, so the bill being made stays as it is.
+        if (BillBarcode.decode(indexText) != null &&
+            widget.replacement == null &&
+            AccessControlService.instance.canAccess(AppModule.invoices)) {
+          final bill = await findBillForCode(context, indexText);
+          if (!mounted) return;
+          if (bill != null) {
+            _indexNoController.clear();
+            await showBillDetailsView(context, bill);
+            if (mounted) _indexNoFocusNode.requestFocus();
+            return;
+          }
         }
       } finally {
         _isResolvingScan = false;

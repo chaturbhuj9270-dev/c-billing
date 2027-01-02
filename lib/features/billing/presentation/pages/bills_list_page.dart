@@ -26,7 +26,10 @@ import 'package:c_billing/features/billing/data/services/bill_report_pdf_generat
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/core/printing/bill_pdf_source.dart';
 import 'package:c_billing/features/billing/presentation/bill_pdf_preview.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_barcode.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_details_desktop.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_scan_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
 import 'package:c_billing/features/billing/presentation/pages/schedule_h1_register_page.dart';
@@ -646,6 +649,23 @@ class _BillsListPageState extends State<BillsListPage>
     _filterBills(_searchController.text);
   }
 
+  Future<void> _scanBill() async {
+    final bill = await showBillScanSheet(context);
+    if (bill != null && mounted) _showBillDetails(bill);
+  }
+
+  /// A USB reader types into the search box. The code of a bill opens that
+  /// bill, whatever days are chosen; any other text only searches.
+  Future<void> _onSearchChanged(String query) async {
+    _filterBills(query);
+    if (BillBarcode.decode(query) == null) return;
+    final bill = await findBillForCode(context, query);
+    if (bill == null || !mounted || _searchController.text != query) return;
+    _searchController.clear();
+    _filterBills('');
+    _showBillDetails(bill);
+  }
+
   void _showBillDetails(Bill bill) async {
     final changed = await showBillDetailsView(context, bill);
     if (changed && mounted) _loadBills();
@@ -912,7 +932,7 @@ class _BillsListPageState extends State<BillsListPage>
             ),
             child: TextField(
               controller: _searchController,
-              onChanged: _filterBills,
+              onChanged: _onSearchChanged,
               style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
@@ -943,7 +963,16 @@ class _BillsListPageState extends State<BillsListPage>
                           size: 18,
                         ),
                       )
-                    : null,
+                    : IconButton(
+                        key: const ValueKey('bill-scan'),
+                        tooltip: _localizations.scanBill,
+                        onPressed: _scanBill,
+                        icon: Icon(
+                          Icons.qr_code_scanner_rounded,
+                          color: brand,
+                          size: 20,
+                        ),
+                      ),
                 filled: true,
                 fillColor: AppTheme.transparent,
                 border: InputBorder.none,
@@ -1348,9 +1377,17 @@ class _BillsListPageState extends State<BillsListPage>
         searchHint: l.searchBills,
         onSearchChanged: (query) {
           _searchController.text = query;
-          _filterBills(query);
+          _onSearchChanged(query);
         },
         filters: _buildTableFilters(),
+        toolbarActions: [
+          AppTableButton(
+            key: const ValueKey('bill-scan'),
+            icon: Icons.qr_code_scanner_rounded,
+            label: l.scanBill,
+            onPressed: _scanBill,
+          ),
+        ],
         onRefresh: _onPullRefresh,
         onRowTap: _showBillDetails,
         columns: [
@@ -1838,7 +1875,7 @@ Future<_BillDialogResult?> _showDesktopBillDetailsDialog(
     transitionBuilder: AppMotion.popupTransition,
     pageBuilder: (dialogContext, _, _) {
       final size = MediaQuery.sizeOf(dialogContext);
-      final width = (size.width - 48).clamp(920.0, 1180.0);
+      final width = (size.width - 48).clamp(920.0, 1300.0);
       final height = (size.height - 48).clamp(560.0, 860.0);
       return Center(
         child: Material(
@@ -1991,205 +2028,24 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       : _localizations.walkInCustomer;
 
   Widget _buildDesktopDetails() {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
-    return ColoredBox(
-      color: AppColors.scaffold(context),
-      child: Column(
-        children: [
-          _buildDesktopHeader(),
-          Expanded(
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 7,
-                      child: ListView(
-                        physics: AppScrollPhysics.platform(),
-                        children: [
-                          _buildDesktopMetaStrip(dateFormat),
-                          const SizedBox(height: 16),
-                          _buildSectionHeader(
-                            _localizations.soldItems,
-                            '${_bill.items.length} ${_localizations.items}',
-                          ),
-                          const SizedBox(height: 10),
-                          _buildItemsCard(dense: false),
-                          if (_bill.notes != null &&
-                              _bill.notes!.isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            _buildSectionHeader(_localizations.notes, null),
-                            const SizedBox(height: 10),
-                            _buildNotesCard(),
-                          ],
-                          if (_bill.hasAnyReturns) ...[
-                            const SizedBox(height: 16),
-                            _buildReturnToggleCard(),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    SizedBox(
-                      width: 320,
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: SingleChildScrollView(
-                              physics: AppScrollPhysics.platform(),
-                              child: RepaintBoundary(child: _buildPaymentSummaryCard()),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _buildActionButtonsSection(compact: true),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+    final canReturn = !_bill.returnStatus && _bill.hasReturnableItems;
+    return BillDetailsDesktop(
+      bill: _bill,
+      printData: _createPrintData(),
+      cashRefund: _cashRefund,
+      includeReturnsInPrint: _includeReturnsInPrint,
+      onIncludeReturnsChanged: (v) =>
+          setState(() => _includeReturnsInPrint = v),
+      onClose: () => Navigator.maybePop(context),
+      onQr: () => showBillPaymentQrSheet(
+        context: context,
+        bill: _bill,
+        shopRepository: _shopRepository,
       ),
-    );
-  }
-
-  Widget _buildDesktopHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        border: Border(bottom: BorderSide(color: AppColors.border(context))),
-      ),
-      child: Row(
-        children: [
-          AppTopBar.action(
-            icon: Icons.arrow_back_rounded,
-            onTap: () => Navigator.maybePop(context),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _customerLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryText(context),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${_localizations.billDetails} · ${_bill.billNumber}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 12,
-                    color: AppColors.mutedText(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Image.asset(
-            'assets/images/app_logo.png',
-            height: 36,
-            width: 36,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDesktopMetaStrip(DateFormat dateFormat) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Wrap(
-        spacing: 20,
-        runSpacing: 12,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _desktopMetaChip(
-            Icons.person_rounded,
-            _localizations.customerName,
-            _customerLabel,
-          ),
-          _desktopMetaChip(
-            Icons.calendar_today_rounded,
-            _localizations.date,
-            dateFormat.format(_bill.billDate),
-          ),
-          if (_bill.customerContact != null &&
-              _bill.customerContact!.trim().isNotEmpty)
-            _desktopMetaChip(
-              Icons.phone_rounded,
-              _localizations.mobile,
-              _bill.customerContact!,
-            ),
-          _desktopMetaChip(
-            Icons.payments_rounded,
-            'Payment',
-            _bill.paymentMode,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _desktopMetaChip(IconData icon, String label, String value) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.accentSoft(context, 0.12),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 16, color: AppColors.actionBright(context)),
-        ),
-        const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 11,
-                color: AppColors.mutedText(context),
-              ),
-            ),
-            Text(
-              value,
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryText(context),
-              ),
-            ),
-          ],
-        ),
-      ],
+      onPreview: _showPdfPreview,
+      onReturn: canReturn ? _navigateToReturnBill : null,
+      onReplace: canReturn ? () => _navigateToReturnBill(replace: true) : null,
+      localizations: _localizations,
     );
   }
 

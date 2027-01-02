@@ -1,3 +1,5 @@
+import 'package:c_billing/features/billing/domain/utils/bill_barcode.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_display_number.dart';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
@@ -223,13 +225,38 @@ class BillOfflineController extends ChangeNotifier {
   Future<List<BillEntity>> getPendingPaymentBills() =>
       _db.loadPendingPaymentBills();
 
+  /// Bills with the scanned or typed [code]: the code of the barcode, or the
+  /// bill number as shown on this device.
+  Future<List<BillEntity>> findBillsByCode(String code) async {
+    final second = BillBarcode.decode(code);
+    if (second != null) return _db.loadBillsCreatedAt(second);
+    final number = code.trim().toUpperCase();
+    final id = int.tryParse(
+      RegExp(r'^BILL-\d{8}-(\d+)$').firstMatch(number)?[1] ?? '',
+    );
+    final bill = id == null ? null : await getBillById(id);
+    if (bill == null ||
+        bill.isMarkedForDeletion ||
+        formatBillDisplayNumber(billDate: bill.billDate, localId: bill.id) !=
+            number) {
+      return const [];
+    }
+    return [bill];
+  }
+
   // Search bills by customer name, contact, local id, server id, or bill number
   Future<List<BillEntity>> searchBills(String query) async {
     if (query.isEmpty) return getAllBills();
 
     final needle = query.toLowerCase().trim();
     final needleDigits = needle.replaceAll(RegExp(r'[^0-9a-z]'), '');
+    final code = BillBarcode.decode(query) == null
+        ? null
+        : query.trim().toUpperCase();
     final bills = (await _db.loadActiveBills()).where((bill) {
+      if (code != null && BillBarcode.encode(bill.createdAt) == code) {
+        return true;
+      }
       final localId = bill.id.toString();
       final serverId = (bill.serverId ?? '').toLowerCase();
       final name = (bill.customerName ?? '').toLowerCase();
