@@ -41,6 +41,8 @@ PurchaseBatchEntity _batch(
     purchaseDate: day,
     supplierName: id.isEven ? 'Mahesh Karande' : 'Nagesh Chavan',
     unit: unit,
+    batchNumber: id == 1 ? 'AZ-102' : null,
+    expiryDate: id == 1 ? DateTime(2027, 3, 31) : null,
     syncStatus: id == 3 ? BatchSyncStatus.updated : BatchSyncStatus.synced,
     createdAt: day,
     updatedAt: day,
@@ -152,6 +154,9 @@ void main() {
     expect(inTotal('₹6,629.00'), findsOneWidget);
     expect(inTotal('220'), findsOneWidget);
     expect(find.text('Partial Return'), findsOneWidget);
+    expect(cell(1, 'AZ-102'), findsOneWidget);
+    expect(cell(1, 'Exp 03/27'), findsOneWidget);
+    expect(cell(2, '—'), findsOneWidget);
     await picture(tester, 'table');
   });
 

@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while they are hidden, and removing old copies of lists are described here. Language, the rest of the app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while they are hidden, removing old copies of lists, and the table of the lists on web and desktop are described here. Language, the rest of the app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -410,3 +410,109 @@ Business rules:
 Source: `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.removeOldListCaches`), `lib/main.dart` (`initializeServices`)
 
 Inventory IDs: INV-CORE-042
+
+### US-CORE-017: See a list as a table on a computer
+Status: Implemented
+
+As a shop owner or employee, I want the lists of the app as tables on a computer, so that I can compare many records at once.
+
+The table is the same everywhere. What each list shows is in its own story: purchases US-PURC-015, products US-PROD-004, stock US-STOCK-002, suppliers US-SUPP-005, companies US-COMP-001, customers US-CUST-013, invoices US-BILL-048, quotations US-QUOT-005, orders US-EVNT-015, expenses US-EXPN-001 and return history US-PRET-002.
+
+Acceptance criteria:
+- Success: Given one of these lists on web, macOS or Windows in a window at least 980 wide, when it opens, then it is a table in one card: a bar with the search and the filters of the list, "Compact" and "Columns" at the top, then the headings and the rows.
+- Success (total): Given a list with amounts, then the last row "Total" has the sums of all records that match the filters and the search, not only of the open page.
+- Success (pages): Given more than 50 records match, when I press the arrows at the bottom right, then the next or previous 50 are shown. "Showing X of Y" and "Page X of Y" say where I am.
+- Success (search): Given a list with a search, when I type, then only matching records stay and page 1 is shown. The cross in the field clears the search. The cursor stays in the field while the list loads.
+- Success (narrower window): Given a window narrower than 980, or a phone, then the list has its cards.
+- Validation: None in code.
+- Errors: See the story of the list.
+- Empty states: Given the list is loading for the first time, then grey lines are shown. Stock and Invoices show a progress circle for the whole page instead. Given nothing matches, then a message is in place of the headings and rows, and the bar stays.
+- Permissions: Same as the page of the list.
+
+Business rules:
+- On Linux, tablets and phones the lists always have cards.
+- X in "Showing X of Y" is the number of rows on the open page.
+- Every change of the search or a filter shows page 1.
+- Amounts have ₹, two decimals and a comma after every three digits, for example ₹100,000.00.
+- An empty value is "—". A long text is cut, and the tooltip shows it in full.
+- Dates have the form 30 Dec 2026. The column Sync shows "Synced" or "Unsynced".
+- When the table does not fit, some columns become narrower and Sync has only its icon. When it still does not fit, the table scrolls sideways.
+- The filters stand beside the search, or below it when the bar is narrower than 920. In Orders they are always below it.
+- The table itself only shows. It changes no record, stock or ledger entry.
+
+Source: `lib/common_widgets/app_data_table.dart` (`AppDataTable`, `_AppDataTableState._table`, `_total`, `_footer`, `_toolbar`, `_searchField`, `_skeleton`, `AppTableEmpty`, `TableCells`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+
+Inventory IDs: INV-CORE-043, INV-CORE-044, INV-CORE-045, INV-CORE-046, INV-CORE-047
+
+### US-CORE-018: Sort a table
+Status: Implemented
+
+As a shop owner or employee, I want to sort a table by a column, so that I quickly find the largest, newest or a certain record.
+
+Acceptance criteria:
+- Success: Given a table (US-CORE-017), when I press a heading, then all matching records are sorted by it and page 1 is shown. An arrow in the heading shows the direction.
+- Success (reverse): Given the table is sorted by a column, when I press its heading again, then the order turns around.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given nothing matches, then there are no headings.
+- Permissions: Same as the page of the list.
+
+Business rules:
+- Texts start from A, dates with the newest and figures with the largest. Stock quantities start with the smallest. Sync starts with the unsynced records.
+- Capital and small letters count as the same. Codes of products, suppliers and companies are sorted by their number, so 9 comes before 10.
+- Records with an equal value keep the order in which the list came. Records without a date stand at the end in both directions.
+- Actions and the product names of a return cannot be sorted.
+- The order is not saved. Only in Invoices it also changes the report (US-BILL-048).
+
+Source: `lib/common_widgets/app_data_table.dart` (`_AppDataTableState._sortBy`, `_sorted`, `_headCell`, `AppTableColumn.descendingFirst`, `TableCells.codeKey`)
+
+Inventory IDs: INV-CORE-048
+
+### US-CORE-019: Add up ticked rows of a table
+Status: Implemented
+
+As a shop owner or employee, I want to tick some rows of a table, so that I see their amount together.
+
+Acceptance criteria:
+- Success: Given the table of purchases, invoices, quotations, orders, expenses or returned purchases, when I tick rows, then "N selected" and the sum of their amounts are shown at the bottom left, in place of "Showing X of Y".
+- Success (whole page): Given such a table, when I tick the box in the heading, then all rows of the open page are ticked. When all of them are ticked, it unticks them.
+- Success (clear): Given ticked rows, when I press "Clear", then no row is ticked.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given nothing matches, then there are no tick boxes.
+- Permissions: Same as the page of the list.
+
+Business rules:
+- Ticking only adds up. Nothing else can be done with the ticked rows, and reports do not follow them.
+- The sum is the net sales of invoices, the total of orders and the amount in the other lists.
+- Rows stay ticked on the other pages and count in the sum. Ticked rows that a filter or the search hides are not counted.
+- Ticks are not saved.
+- Products, stock, suppliers, companies and customers have no tick boxes.
+
+Source: `lib/common_widgets/app_data_table.dart` (`AppDataTable.amountOf`, `_AppDataTableState._head`, `_row`, `_checkbox`, `_footer`)
+
+Inventory IDs: INV-CORE-049
+
+### US-CORE-020: Choose how a table looks
+Status: Implemented
+
+As a shop owner or employee, I want to choose the height of the rows and the columns of each table, so that I see what matters to me.
+
+Acceptance criteria:
+- Success (rows): Given a table (US-CORE-017), when I press "Compact", then the rows become smaller. Pressing it again makes them normal.
+- Success (columns): Given a table, when I press "Columns" and remove the tick of a column, then it is hidden. Ticking it shows it again. The menu stays open.
+- Success (remembered): Given I changed the look of a list, when I open it again on this device, then it is the same.
+- Validation: Given the menu "Columns", then the most important columns of the list and Actions cannot be hidden.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as the page of the list.
+
+Business rules:
+- At first the rows are normal. Some columns are hidden at first. They are named in the story of the list.
+- Each list has its own look. It is saved on the device only, for everyone who uses it.
+- In small rows the second line of a cell is in the tooltip, and a label is beside the name.
+- The arrow at the end of a row in Stock and in the return history has no name. It is always shown and is not in the menu.
+
+Source: `lib/common_widgets/app_data_table.dart` (`_AppDataTableState._columnsMenu`, `_loadLayout`, `_saveLayout`, `AppTableColumn.canHide`, `hiddenAtFirst`, `TableCells.title`)
+
+Inventory IDs: INV-CORE-050, INV-CORE-051

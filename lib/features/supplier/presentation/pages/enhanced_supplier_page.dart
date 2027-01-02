@@ -856,28 +856,34 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                           unsyncedLabel: _localizations.unsynced,
                         ),
                         const SizedBox(height: 16),
-                        SupplierFilterWidget(
-                          searchQuery: _searchQuery,
-                          onSearchChanged: (q) =>
-                              setState(() => _searchQuery = q),
-                          sortField: _sortField,
-                          onSortFieldChanged: (f) => setState(() {
-                            _sortField = f;
-                            _sortAscending =
-                                f != SupplierSortField.createdDate;
-                          }),
-                          sortAscending: _sortAscending,
-                          onSortDirectionToggle: () => setState(
-                            () => _sortAscending = !_sortAscending,
+                        // The table has its own search and sorts by its headings.
+                        if (!DesktopCanvas.wide(context)) ...[
+                          SupplierFilterWidget(
+                            searchQuery: _searchQuery,
+                            onSearchChanged: (q) =>
+                                setState(() => _searchQuery = q),
+                            sortField: _sortField,
+                            onSortFieldChanged: (f) => setState(() {
+                              _sortField = f;
+                              _sortAscending =
+                                  f != SupplierSortField.createdDate;
+                            }),
+                            sortAscending: _sortAscending,
+                            onSortDirectionToggle: () => setState(
+                              () => _sortAscending = !_sortAscending,
+                            ),
+                            searchHint: _localizations.searchSuppliers,
                           ),
-                          searchHint: _localizations.searchSuppliers,
-                        ),
-                        const SizedBox(height: 16),
+                          const SizedBox(height: 16),
+                        ],
                         Expanded(
                           child: SupplierListWidget(
                             suppliers: _suppliers,
                             isLoading: _isLoading,
                             searchQuery: _searchQuery,
+                            onSearchChanged: (q) =>
+                                setState(() => _searchQuery = q),
+                            searchHint: _localizations.searchSuppliers,
                             sortField: _sortField,
                             sortAscending: _sortAscending,
                             onRefresh: _onPullRefresh,

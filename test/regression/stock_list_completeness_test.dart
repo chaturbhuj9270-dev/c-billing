@@ -303,4 +303,5 @@ class _OpenBatch {
   String? get supplierName => null;
   String? get modelName => null;
   DateTime? get expiryDate => null;
+  String? get batchNumber => null;
 }

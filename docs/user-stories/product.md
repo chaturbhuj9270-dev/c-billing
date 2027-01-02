@@ -1,6 +1,6 @@
 # Product (PROD)
 
-Coverage: partial. Only setting nested units on a product, the unit price on a barcode label, and managing custom fields are described here. The product list, search, other product fields, stock, the rest of barcodes and deleting are not written yet.
+Coverage: partial. Only setting nested units on a product, the unit price on a barcode label, managing custom fields, and the product table on web and desktop are described here. The product cards, the grouped view, other product fields, stock, the rest of barcodes and deleting are not written yet.
 
 ### US-PROD-001: Set the units inside a master unit on a product
 Status: Implemented
@@ -83,3 +83,31 @@ Business rules:
 Source: `lib/features/inventory_management/presentation/widgets/custom_column_editor.dart` (`CustomColumnCard`, `showCustomColumnEditor`, `confirmDeleteCustomColumn`), `lib/features/inventory_management/presentation/pages/product_settings_page.dart` (`ProductSettingsPage`), `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart` (`_PurchaseSettingsPageState._buildCustomFields`), `lib/core/services/product_settings_service.dart` (`ProductSettingsService.addColumn`, `updateColumn`, `deleteColumn`, `toggleColumnActive`, `reorderColumns`), `firestore.rules`
 
 Inventory IDs: INV-PROD-010, INV-PROD-011, INV-PROD-012, INV-PROD-013, INV-PROD-014
+
+### US-PROD-004: See my products in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with products access, I want my products in a table on a computer, so that I can compare stock and prices.
+
+The rules of every table (sorting, pages, Compact, Columns) are in US-CORE-017, US-CORE-018 and US-CORE-020.
+
+Acceptance criteria:
+- Success: Given the Products page in a wide window, when it opens, then each active product is a row with Code, Product, Company, Category, Stock with its unit, Status, Purchase Price, Sales Price and Sync.
+- Success (category): Given the button "All Categories", when I press it and choose a category, then only its products are shown, and the button has its name.
+- Success (search): Given a text in the search, then products stay with it in the name, company, category, barcode or code.
+- Success (grouped): Given the switch in the bar, when I press "Grouped View", then the earlier grouped list is shown with its own search, category and sort buttons. "Flat View" brings the table back. The search and the category stay.
+- Success (open): Given a row, when I press it, then the details of the product open. A right-click or long press opens a menu with View Details, Edit and Delete.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no products at all, then "No products found" and "Add your first product to get started" are shown. Given none matches, then "No results found" and "Try a different search term" are shown.
+- Permissions: Same as the Products page.
+
+Business rules:
+- The table starts with the product added last.
+- Status is "Out of Stock" at 0 or less, "Low Stock" up to the low stock limit of the product, or up to 5 when it has none, and "In Stock" above that. The Stock page uses 10 instead of 5 (see Q-114).
+- Barcode and Added On are hidden at first. Product cannot be hidden.
+- There is no total row. The figures above the table are for all products, whatever is searched or chosen.
+
+Source: `lib/features/inventory_management/presentation/widgets/product_list_widget.dart` (`ProductListWidget._buildTable`, `_filteredAndSortedProducts`), `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` (`_EnhancedProductPageState.build`, `_buildTableFilters`, `_showProductContextMenu`)
+
+Inventory IDs: INV-PROD-015, INV-PROD-016, INV-PROD-017, INV-PROD-018

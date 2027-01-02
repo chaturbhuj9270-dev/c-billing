@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -324,6 +325,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final isWide = size.width > 600;
+    final table = !_isGroupedView && DesktopCanvas.wide(context);
 
     return Scaffold(
       backgroundColor: ShellBackdrop.page(context),
@@ -349,41 +351,44 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         ProductSummaryWidget(products: _products),
                         const SizedBox(height: 16),
 
-                        // Filter widget
-                        ProductFilterWidget(
-                          searchQuery: _searchQuery,
-                          sortField: _sortField,
-                          sortAscending: _sortAscending,
-                          selectedCategory: _selectedCategory,
-                          categories: _allCategories,
-                          onSearchChanged: (value) {
-                            setState(() => _searchQuery = value);
-                          },
-                          onSortFieldChanged: (field) {
-                            setState(() {
-                              _sortField = field;
-                              // Date defaults to newest first, others to A-Z / low-high
-                              _sortAscending =
-                                  field != ProductSortField.createdDate;
-                            });
-                          },
-                          onSortDirectionToggle: () {
-                            setState(() => _sortAscending = !_sortAscending);
-                          },
-                          onCategoryChanged: (category) {
-                            setState(() => _selectedCategory = category);
-                          },
-                          searchHint: _localizations.searchProducts,
-                          sortByNameLabel: _localizations.name,
-                          sortByStockLabel: _localizations.stock,
-                          sortByPriceLabel: _localizations.price,
-                          sortByDateLabel: _localizations.sortByDate,
-                        ),
-                        const SizedBox(height: 16),
+                        // The table has its own search, filters and sorting.
+                        if (!table) ...[
+                          // Filter widget
+                          ProductFilterWidget(
+                            searchQuery: _searchQuery,
+                            sortField: _sortField,
+                            sortAscending: _sortAscending,
+                            selectedCategory: _selectedCategory,
+                            categories: _allCategories,
+                            onSearchChanged: (value) {
+                              setState(() => _searchQuery = value);
+                            },
+                            onSortFieldChanged: (field) {
+                              setState(() {
+                                _sortField = field;
+                                // Date defaults to newest first, others to A-Z / low-high
+                                _sortAscending =
+                                    field != ProductSortField.createdDate;
+                              });
+                            },
+                            onSortDirectionToggle: () {
+                              setState(() => _sortAscending = !_sortAscending);
+                            },
+                            onCategoryChanged: (category) {
+                              setState(() => _selectedCategory = category);
+                            },
+                            searchHint: _localizations.searchProducts,
+                            sortByNameLabel: _localizations.name,
+                            sortByStockLabel: _localizations.stock,
+                            sortByPriceLabel: _localizations.price,
+                            sortByDateLabel: _localizations.sortByDate,
+                          ),
+                          const SizedBox(height: 16),
 
-                        // View mode toggle
-                        _buildViewModeToggle(),
-                        const SizedBox(height: 8),
+                          // View mode toggle
+                          _buildViewModeToggle(),
+                          const SizedBox(height: 8),
+                        ],
 
                         // Product list or grouped view
                         Expanded(
@@ -393,6 +398,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                                   products: _products,
                                   isLoading: _isLoading,
                                   searchQuery: _searchQuery,
+                                  onSearchChanged: (value) =>
+                                      setState(() => _searchQuery = value),
+                                  searchHint: _localizations.searchProducts,
+                                  tableFilters: _buildTableFilters(),
                                   sortField: _sortField,
                                   sortAscending: _sortAscending,
                                   selectedCategory: _selectedCategory,
@@ -470,6 +479,30 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           onTap: () {
             showAppPage(context, const ProductSettingsPage());
           },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTableFilters() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTableSegments(
+          options: const [(false, 'Flat View'), (true, 'Grouped View')],
+          selected: _isGroupedView,
+          onSelected: (grouped) => setState(() => _isGroupedView = grouped),
+        ),
+        const SizedBox(width: 8),
+        AppTablePicker<String?>(
+          icon: Icons.category_outlined,
+          options: [
+            (null, _localizations.allCategories),
+            for (final category in _allCategories) (category, category),
+          ],
+          selected: _selectedCategory,
+          onSelected: (category) =>
+              setState(() => _selectedCategory = category),
         ),
       ],
     );

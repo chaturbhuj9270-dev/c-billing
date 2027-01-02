@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:c_billing/core/services/inventory_report_service.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -775,7 +778,6 @@ class _AvailabilityPageState extends State<AvailabilityPage>
   }
 
   Widget _buildGroupedProductCard(GroupedProduct group) {
-    final accent = AppColors.actionBright(context);
     final isDark = AppColors.isDark(context);
     final isOut = group.totalStock == 0;
     final isLow = _groupIsLowStock(group);
@@ -817,15 +819,7 @@ class _AvailabilityPageState extends State<AvailabilityPage>
               color: AppTheme.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
-                onTap: () {
-                  setState(() {
-                    if (expanded) {
-                      _expandedStockCards.remove(cardKey);
-                    } else {
-                      _expandedStockCards.add(cardKey);
-                    }
-                  });
-                },
+                onTap: () => _toggleBatches(group),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
                   child: Column(
@@ -936,150 +930,175 @@ class _AvailabilityPageState extends State<AvailabilityPage>
               ),
             ),
             if (expanded) ...[
-              Divider(height: 1, color: AppColors.border(context)),
-              ...group.subEntries.asMap().entries.map((mapEntry) {
-                final i = mapEntry.key;
-                final entry = mapEntry.value;
-                final isLowBatch =
-                    entry.stockQuantity > 0 && entry.stockQuantity <= 5;
-                final isOutBatch = entry.stockQuantity == 0;
-                final isExpired = entry.isExpired;
-                final qtyColor = isExpired
-                    ? AppTheme.toneViolet
-                    : isOutBatch
-                    ? AppTheme.error
-                    : isLowBatch
-                    ? AppTheme.toneAmber
-                    : accent;
-                final brand = entry.companyName.isNotEmpty
-                    ? entry.companyName
-                    : (company ?? '-');
-                final batchLocation = MedicalStorageLocation.trimmedOrNull(
-                  entry.storageLocation,
-                );
-                final batchCode = entry.indexNo > 0
-                    ? '${entry.indexNo}'
-                    : (entry.barcode?.trim().isNotEmpty == true
-                          ? entry.barcode!.trim()
-                          : null);
-
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: AppColors.border(context).withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: isDark ? 0.16 : 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.inventory_2_outlined,
-                          size: 16,
-                          color: accent,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_localizations.batch} ${i + 1} · $brand',
-                              style: AppTextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Poppins',
-                                color: AppColors.primaryText(context),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (batchLocation != null || batchCode != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                [?batchLocation, ?batchCode].join(' · '),
-                                style: AppTextStyle(
-                                  fontSize: 11,
-                                  fontFamily: 'Poppins',
-                                  color: AppColors.mutedText(context),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${entry.stockQtyText} ${entry.unitLabel}',
-                        style: AppTextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Poppins',
-                          color: qtyColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _cardActionButton(
-                        label: '+ Add stock',
-                        color: accent,
-                        filled: false,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const PurchasePage(isEmbedded: false),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _cardActionButton(
-                        label: 'Adjust',
-                        color: AppColors.secondaryText(context),
-                        filled: false,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const PurchasePage(isEmbedded: false),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ..._buildBatches(group),
             ],
           ],
         ),
       ),
     );
   }
+
+  /// Batches of a product and the buttons to change its stock.
+  List<Widget> _buildBatches(GroupedProduct group) {
+    final accent = AppColors.actionBright(context);
+    final isDark = AppColors.isDark(context);
+    final company = group.companies.isNotEmpty ? group.companies.first : null;
+    return [
+      Divider(height: 1, color: AppColors.border(context)),
+      ...group.subEntries.asMap().entries.map((mapEntry) {
+        final i = mapEntry.key;
+        final entry = mapEntry.value;
+        final isLowBatch =
+            entry.stockQuantity > 0 && entry.stockQuantity <= 5;
+        final isOutBatch = entry.stockQuantity == 0;
+        final isExpired = entry.isExpired;
+        final qtyColor = isExpired
+            ? AppTheme.toneViolet
+            : isOutBatch
+            ? AppTheme.error
+            : isLowBatch
+            ? AppTheme.toneAmber
+            : accent;
+        final brand = entry.companyName.isNotEmpty
+            ? entry.companyName
+            : (company ?? '-');
+        final batchLocation = MedicalStorageLocation.trimmedOrNull(
+          entry.storageLocation,
+        );
+        final batchCode = entry.indexNo > 0
+            ? '${entry.indexNo}'
+            : (entry.barcode?.trim().isNotEmpty == true
+                  ? entry.barcode!.trim()
+                  : null);
+        final printed = TableCells.batchLine(
+          _localizations,
+          entry.batchNumber,
+          entry.expiryDate,
+        );
+        final meta = [
+          if (printed.isNotEmpty) printed,
+          ?batchLocation,
+          ?batchCode,
+        ].join(' · ');
+
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: AppColors.border(context).withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.16 : 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.inventory_2_outlined,
+                  size: 16,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${_localizations.batch} ${i + 1} · $brand',
+                      style: AppTextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Poppins',
+                        color: AppColors.primaryText(context),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        meta,
+                        style: AppTextStyle(
+                          fontSize: 11,
+                          fontFamily: 'Poppins',
+                          color: AppColors.mutedText(context),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${entry.stockQtyText} ${entry.unitLabel}',
+                style: AppTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Poppins',
+                  color: qtyColor,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: _cardActionButton(
+                label: '+ Add stock',
+                color: accent,
+                filled: false,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const PurchasePage(isEmbedded: false),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _cardActionButton(
+                label: 'Adjust',
+                color: AppColors.secondaryText(context),
+                filled: false,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const PurchasePage(isEmbedded: false),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  void _toggleBatches(GroupedProduct group) => setState(() {
+    final key = _stockCardKey(group);
+    if (!_expandedStockCards.remove(key)) _expandedStockCards.add(key);
+  });
 
   Widget _stockQtyBox({
     required String qtyText,
@@ -1213,13 +1232,15 @@ class _AvailabilityPageState extends State<AvailabilityPage>
                       color: AppColors.action(context),
                     ),
                   )
+                : DesktopCanvas.wide(context)
+                ? Column(
+                    children: [
+                      _buildPageHeader(),
+                      Expanded(child: _buildStockTable()),
+                    ],
+                  )
                 : PullToRefresh(
-                    onRefresh: () async {
-                      await PullToRefresh.syncAndReload(
-                        entities: const {'products', 'purchaseBatches'},
-                        reload: _loadProducts,
-                      );
-                    },
+                    onRefresh: _refresh,
                     child: CustomScrollView(
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
@@ -1230,6 +1251,219 @@ class _AvailabilityPageState extends State<AvailabilityPage>
                       ],
                     ),
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _refresh() => PullToRefresh.syncAndReload(
+    entities: const {'products', 'purchaseBatches'},
+    reload: _loadProducts,
+  );
+
+  /// Stock list of wide desktop windows. It opens with what needs attention
+  /// first. A press on a row shows its batches.
+  Widget _buildStockTable() {
+    final l = _localizations;
+    final rows = _filteredGroupedProducts;
+    String company(GroupedProduct g) => g.companies.firstOrNull ?? '';
+    Widget badge(String? value) => TableCells.text(context, value);
+    String rack(GroupedProduct g) =>
+        MedicalStorageLocation.trimmedOrNull(g.storageLocationBadge) ?? '';
+    // Oldest first, the order in which they are sold. One without a number is
+    // called as in the opened row.
+    List<(String, ProductSubEntry)> batches(GroupedProduct g) => [
+      for (final (i, e) in g.subEntries.indexed)
+        if (e.batchId != null)
+          (
+            (e.batchNumber ?? '').isEmpty
+                ? '${l.batch} ${i + 1}'
+                : e.batchNumber!,
+            e,
+          ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: AppDataTable<GroupedProduct>(
+        id: 'stock',
+        rows: rows,
+        rowId: _stockCardKey,
+        localizations: l,
+        emptyState: AppTableEmpty(
+          icon: Icons.inventory_2_outlined,
+          title: _searchQuery.isEmpty ? l.noProductsFound : l.noProductsMatch,
+          subtitle: _searchQuery.isEmpty
+              ? l.addProductsToSeeInventory
+              : l.tryDifferentSearchTerm,
+        ),
+        filterKey: (_searchQuery, _stockFilter),
+        searchQuery: _searchQuery,
+        searchHint: l.searchProducts,
+        onSearchChanged: (query) {
+          _searchController.text = query;
+          _onSearchChanged(query);
+        },
+        filters: AppTableSegments(
+          options: [
+            for (final (value, label, matches) in [
+              ('all', l.all, (GroupedProduct g) => true),
+              ('in_stock', l.inStock, _groupIsInStock),
+              ('low_stock', l.lowStock, _groupIsLowStock),
+              (
+                'out_of_stock',
+                l.outOfStock,
+                (GroupedProduct g) => g.totalStock == 0,
+              ),
+              ('expired', l.expired, (GroupedProduct g) => g.hasExpiredStock),
+            ])
+              (value, '$label  ${_groupedProducts.where(matches).length}'),
+          ],
+          selected: _stockFilter,
+          onSelected: _onStockFilterChanged,
+        ),
+        onRefresh: _refresh,
+        onRowTap: _toggleBatches,
+        details: (context, g) => _expandedStockCards.contains(_stockCardKey(g))
+            ? ColoredBox(
+                color: AppColors.chipFill(context),
+                child: Column(children: _buildBatches(g)),
+              )
+            : null,
+        columns: [
+          AppTableColumn(
+            id: 'name',
+            label: l.product,
+            width: 180,
+            tightWidth: 150,
+            flex: 6,
+            canHide: false,
+            sortKey: (g) => g.productName.toLowerCase(),
+            cell: (context, g, look) =>
+                TableCells.title(context, g.productName, look: look),
+            total: (context) =>
+                TableCells.text(context, l.total, weight: FontWeight.w700),
+          ),
+          AppTableColumn(
+            id: 'batch',
+            label: l.batch,
+            width: 130,
+            tightWidth: 100,
+            sortKey: (g) => TableCells.codeKey(batches(g).firstOrNull?.$1),
+            cell: (context, g, look) {
+              final all = batches(g);
+              return TableCells.batch(
+                context,
+                l,
+                name: all.firstOrNull?.$1,
+                expiry: all.firstOrNull?.$2.expiryDate,
+                more: math.max(0, all.length - 1),
+                details: [
+                  for (final (name, e) in all)
+                    '${TableCells.batchLine(l, name, e.expiryDate)}'
+                        ' · ${e.stockQtyText} ${e.unitLabel}',
+                ].join('\n'),
+                look: look,
+              );
+            },
+          ),
+          AppTableColumn(
+            id: 'company',
+            label: l.company,
+            width: 120,
+            tightWidth: 100,
+            flex: 4,
+            sortKey: (g) => company(g).toLowerCase(),
+            cell: (context, g, _) => badge(company(g)),
+          ),
+          AppTableColumn(
+            id: 'code',
+            label: l.stockCodeLabel,
+            width: 100,
+            tightWidth: 70,
+            sortKey: (g) => TableCells.codeKey(g.productCodeBadge),
+            cell: (context, g, _) => badge(g.productCodeBadge),
+          ),
+          AppTableColumn(
+            id: 'rack',
+            label: l.stockRackLabel,
+            width: 100,
+            tightWidth: 70,
+            sortKey: (g) => rack(g).toLowerCase(),
+            cell: (context, g, _) => badge(rack(g)),
+          ),
+          AppTableColumn(
+            id: 'status',
+            label: l.tableStatus,
+            width: 118,
+            // What needs attention first.
+            sortKey: (g) => g.hasExpiredStock
+                ? 0
+                : g.totalStock == 0
+                ? 1
+                : _groupIsLowStock(g)
+                ? 2
+                : 3,
+            cell: (context, g, _) => g.hasExpiredStock
+                ? TableCells.chip(context, l.expired, AppTheme.toneViolet)
+                : g.totalStock == 0
+                ? TableCells.chip(context, l.outOfStock, AppTheme.toneRose)
+                : _groupIsLowStock(g)
+                ? TableCells.chip(context, l.lowStock, AppTheme.toneAmber)
+                : TableCells.chip(context, l.inStock, AppTheme.teal400),
+          ),
+          AppTableColumn(
+            id: 'pack',
+            label: l.stockPackLabel,
+            width: 130,
+            tightWidth: 104,
+            sortKey: (g) => (g.packHint ?? '').toLowerCase(),
+            cell: (context, g, _) => badge(
+              g.packHint ?? '${g.totalStockQtyText} ${g.unitLabel}',
+            ),
+          ),
+          AppTableColumn(
+            id: 'stock',
+            label: l.stock,
+            width: 110,
+            tightWidth: 94,
+            isNumber: true,
+            canHide: false,
+            descendingFirst: false,
+            sortKey: (g) => g.totalStock,
+            cell: (context, g, _) => Text(
+              '${g.totalStockQtyText} ${g.unitLabel}',
+              style: TableCells.style(context, weight: FontWeight.w700),
+            ),
+          ),
+          AppTableColumn(
+            id: 'value',
+            label: l.stockValue,
+            width: 130,
+            tightWidth: 106,
+            isNumber: true,
+            sortKey: (g) => g.totalStockValue,
+            cell: (context, g, _) =>
+                TableCells.money(context, g.totalStockValue),
+            total: (context) => TableCells.money(
+              context,
+              rows.fold(0.0, (sum, g) => sum + g.totalStockValue),
+              bold: true,
+            ),
+          ),
+          AppTableColumn(
+            id: 'open',
+            label: '',
+            width: 44,
+            canHide: false,
+            cell: (context, g, _) => Icon(
+              _expandedStockCards.contains(_stockCardKey(g))
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              size: 20,
+              color: AppColors.mutedText(context),
+            ),
           ),
         ],
       ),

@@ -295,4 +295,5 @@ class _FakeBatch {
   final String? supplierName = null;
   final String? modelName = null;
   final DateTime? expiryDate = null;
+  final String? batchNumber = null;
 }

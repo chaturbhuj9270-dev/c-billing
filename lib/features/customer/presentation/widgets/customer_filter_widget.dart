@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/theme/app_depth.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
-import 'package:c_billing/core/ui/desktop_canvas.dart';
 
 // Sort options for customer list
 enum CustomerSortField { name, createdDate, pendingAmount }
@@ -109,6 +109,9 @@ class CustomerFilterWidget extends StatefulWidget {
   final void Function(DateTime start, DateTime end) onCustomDateRangeSelected;
   final VoidCallback? onClearSearch;
 
+  /// Filters only, for the toolbar of the desktop table.
+  final bool toolbar;
+
   // Labels
   final String searchHint;
   final String sortByNameLabel;
@@ -134,6 +137,7 @@ class CustomerFilterWidget extends StatefulWidget {
     required this.onDateFilterChanged,
     required this.onCustomDateRangeSelected,
     this.onClearSearch,
+    this.toolbar = false,
     this.searchHint = 'Search customers...',
     this.sortByNameLabel = 'Name',
     this.sortByDateLabel = 'Date',
@@ -200,42 +204,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (DesktopCanvas.wide(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(flex: 3, child: _buildSearchBar()),
-              const SizedBox(width: 12),
-              _buildSortChip(
-                label: widget.sortByNameLabel,
-                isSelected: widget.sortField == CustomerSortField.name,
-                onTap: () => widget.onSortFieldChanged(CustomerSortField.name),
-              ),
-              const SizedBox(width: 8),
-              _buildSortChip(
-                label: widget.sortByPendingLabel,
-                isSelected: widget.sortField == CustomerSortField.pendingAmount,
-                onTap: () =>
-                    widget.onSortFieldChanged(CustomerSortField.pendingAmount),
-              ),
-              const SizedBox(width: 8),
-              _buildSortChip(
-                label: widget.sortByDateLabel,
-                isSelected: widget.sortField == CustomerSortField.createdDate,
-                onTap: () =>
-                    widget.onSortFieldChanged(CustomerSortField.createdDate),
-              ),
-              const SizedBox(width: 8),
-              _buildSortDirectionButton(),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _buildDateFilterRow(),
-        ],
-      );
-    }
+    if (widget.toolbar) return _buildToolbar();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,6 +247,41 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
         ),
         const SizedBox(height: 10),
         _buildDateFilterRow(),
+      ],
+    );
+  }
+
+  /// The table has the search and sorts by its headings, so only the filters
+  /// are left. "Pending" shows the customers who still owe or paid ahead.
+  Widget _buildToolbar() {
+    final onlyPending = widget.sortField == CustomerSortField.pendingAmount;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTableSegments(
+          options: [
+            (CustomerDateFilter.all, widget.dateAllLabel),
+            (CustomerDateFilter.thisMonth, widget.dateThisMonthLabel),
+            (CustomerDateFilter.thisYear, widget.dateThisYearLabel),
+            (CustomerDateFilter.lastYear, widget.dateLastYearLabel),
+            (CustomerDateFilter.custom, _customChipLabel),
+          ],
+          selected: widget.dateFilter,
+          onSelected: (filter) => filter == CustomerDateFilter.custom
+              ? _pickCustomRange()
+              : widget.onDateFilterChanged(filter),
+        ),
+        const SizedBox(width: 8),
+        AppTableButton(
+          icon: Icons.filter_alt_outlined,
+          label: widget.sortByPendingLabel,
+          selected: onlyPending,
+          onPressed: () => widget.onSortFieldChanged(
+            onlyPending
+                ? CustomerSortField.createdDate
+                : CustomerSortField.pendingAmount,
+          ),
+        ),
       ],
     );
   }

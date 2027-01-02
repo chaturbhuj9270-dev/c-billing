@@ -2316,6 +2316,25 @@ class EnglishLocalization {
   static String debitNoteIssued(String number) =>
       'Return saved. Debit note $number';
 
+  // Tables on desktop
+  static const String tableActions = 'Actions';
+  static const String tableTitle = 'Title';
+  static const String tableType = 'Type';
+  static const String tableStatus = 'Status';
+  static const String tableDue = 'Due';
+  static const String tableAdvance = 'Advance';
+  static const String tableAddedOn = 'Added On';
+  static const String tableInactive = 'Inactive';
+  static const String tablePay = 'Pay';
+  static const String tableCollect = 'Collect';
+  static const String tableInvoice = 'Invoice';
+  static const String tableMore = 'More';
+  static const String tableReason = 'Reason';
+  static const String tableNumber = 'Number';
+  static const String tablePaidTo = 'Paid To';
+  static String showingRows(int shown, int total) =>
+      'Showing $shown of $total';
+
   // Supplier ledger
   static const String supplierLedger = 'Supplier Ledger';
   static const String pendingPayable = 'Pending payable';

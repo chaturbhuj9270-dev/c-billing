@@ -16,18 +16,26 @@ class CompanySummaryWidget extends StatelessWidget {
     this.searchQuery = '',
   });
 
+  /// The same search as the list below.
   List<Map<String, dynamic>> get _filteredCompanies {
     if (searchQuery.isEmpty) return companies;
-    
     final query = searchQuery.toLowerCase();
-    return companies.where((c) {
-      final name = (c['companyName'] ?? '').toString().toLowerCase();
-      final contact = (c['contact'] ?? '').toString().toLowerCase();
-      final companyCode = (c['companyCode'] ?? '').toString().toLowerCase();
-      return name.contains(query) ||
-          contact.contains(query) ||
-          companyCode.contains(query);
-    }).toList();
+    return companies
+        .where(
+          (c) =>
+              const [
+                'companyName',
+                'contact',
+                'companyCode',
+                'address',
+                'email',
+                'contactPerson',
+              ].any(
+                (key) =>
+                    (c[key] ?? '').toString().toLowerCase().contains(query),
+              ),
+        )
+        .toList();
   }
 
   @override
@@ -117,11 +125,7 @@ class CompanySummaryWidget extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: AppTheme.white,
-            size: 20,
-          ),
+          Icon(icon, color: AppTheme.white, size: 20),
           const SizedBox(height: 6),
           Text(
             value,

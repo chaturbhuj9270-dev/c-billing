@@ -1,6 +1,6 @@
 # Orders (EVNT)
 
-Coverage: partial. Creating and changing orders, order charges, the schedule of an order, older event bookings, the order list and its report, cancelling, custom fields, the bill type, the wording and adding products are described here. The GST choice for a whole order, creating a product from the order page, the payment QR of an order, sharing and printing, deleting an order and sync are not written yet.
+Coverage: partial. Creating and changing orders, order charges, the schedule of an order, older event bookings, the order list and its report, the order table on web and desktop, cancelling, custom fields, the bill type, the wording and adding products are described here. The GST choice for a whole order, creating a product from the order page, the payment QR of an order, sharing and printing, deleting an order and sync are not written yet.
 
 The app shows only "orders". Bookings that were saved as an event by an older version are still stored as events, and so is every order with order charges or schedule items. The user sees them all as orders.
 
@@ -94,7 +94,7 @@ Acceptance criteria:
 - Success (search): Given a search text, when I type it, then orders are shown with that text in the order name, customer name or phone number. The chosen status and date stay active.
 - Validation: None in code.
 - Errors: Given the orders cannot be read, when the list opens, then "Error loading orders", "Please try again" and a retry button are shown. Retry loads all orders without the search text.
-- Empty states: Given nothing matches, when the list is shown, then it says "No orders found" and "Tap + to create your first order". While loading, a progress circle is shown.
+- Empty states: Given nothing matches, when the list is shown, then it says "No orders found" and "Tap + to create your first order". While loading, a progress circle is shown, or grey lines in the table on a computer.
 - Permissions: Same as US-EVNT-001.
 
 Business rules:
@@ -102,8 +102,9 @@ Business rules:
 - The numbers on the status chips count all orders that match the search text, whatever date or status is chosen. The number next to the search field counts the orders that are shown.
 - Date chips: All, This Week, Next Week, Today, This Month, Next Month, This Year, Passed, Custom. A week starts on Monday. Passed means a delivery date before today.
 - In Progress, Delivered and Converted to Bill have no chip. No screen changes an order to Confirmed (see Q-056).
+- In a wide window on a computer the search and the dates are in the bar of the table (US-EVNT-015). There is no "Clear status" and no number next to the search field; "Showing X of Y" is below the table. The search keeps the cursor while the orders load.
 
-Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`, `_EventOrderListPageState._buildStatsSection`, `_visibleOrders`, `_onStatusFilterChanged`, `_getDateRange`, `_buildEmptyState`, `_buildErrorState`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.loadEventOrders`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.searchEventOrders`, `getAllEventOrders`)
+Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`, `_EventOrderListPageState._buildStatsSection`, `_buildSearchAndFilters`, `_buildOrdersTable`, `_visibleOrders`, `_onStatusFilterChanged`, `_getDateRange`, `_buildEmptyState`, `_buildErrorState`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.loadEventOrders`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.searchEventOrders`, `getAllEventOrders`)
 
 Inventory IDs: INV-EVNT-010, INV-EVNT-011, INV-EVNT-012, INV-EVNT-013, INV-EVNT-014
 
@@ -352,3 +353,31 @@ Business rules:
 Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._setSchedule`, `_confirmRemoval`, `_buildSubEventsSection`, `_showSubEventDialog`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `storedTypeFor`), `lib/core/localization/english.dart` (`EnglishLocalization`)
 
 Inventory IDs: INV-EVNT-008, INV-EVNT-032
+
+### US-EVNT-015: See my orders in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want my orders in a table on a computer, so that I see total, advance and due of all of them.
+
+The rules of every table (sorting, pages, ticking, Compact, Columns) are in US-CORE-017 to US-CORE-020. The search and the filters are in US-EVNT-004.
+
+Acceptance criteria:
+- Success: Given the Orders page in a wide window, when it opens, then each order is a row with Delivery Date, Order, Customer with the phone number below, Status, Total, Advance, Due, Sync and Actions. The newest entry is first.
+- Success (totals): Given the table, then Total, Advance and Due have the sums of the orders shown.
+- Success (buttons): Given a row, when I press its invoice or print button, then the invoice opens or the order is printed, as from the card.
+- Success (more): Given the three dots at the end of a row, when I press them, then a menu has Scan QR, Share, Cancel order (US-EVNT-006) and Delete.
+- Success (open): Given a row, when I press it, then the order opens for editing.
+- Validation: Given an order that is cancelled or converted to a bill, then the menu has no "Cancel order".
+- Errors: Given the orders cannot be read, then the error of US-EVNT-004 is in place of the table.
+- Empty states: Same words as in US-EVNT-004.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- Cancelled orders are counted in the sums, as in the order report (US-EVNT-005). Their due is grey instead of red.
+- Below the order name is the number of schedule items and products. The tooltip of the status Cancelled shows the reason.
+- While a document of an order is being made, its buttons show a progress circle.
+- Order, Total, Due and Actions cannot be hidden. There is no menu on a right-click.
+
+Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_EventOrderListPageState._buildOrdersTable`, `_orderButtons`, `_visibleOrders`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.canCancel`)
+
+Inventory IDs: INV-EVNT-038, INV-EVNT-039, INV-EVNT-040, INV-EVNT-041

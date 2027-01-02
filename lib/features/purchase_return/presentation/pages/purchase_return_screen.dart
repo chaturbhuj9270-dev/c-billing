@@ -20,6 +20,7 @@ import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart';
 import 'package:c_billing/features/purchase_return/presentation/pages/return_cart_session_page.dart';
+import 'package:c_billing/features/purchase_return/presentation/widgets/purchase_return_table.dart';
 
 // Lets the desktop shell header start a return.
 class PurchaseReturnScreenActions {
@@ -211,7 +212,24 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     );
   }
 
+  Future<void> _refreshHistory() => PullToRefresh.syncAndReload(
+    entities: const {'purchases', 'purchaseBatches', 'products'},
+    reload: () => _loadReturnHistory(silent: true),
+  );
+
   Widget _buildHistoryTab() {
+    if (DesktopCanvas.wide(context)) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: PurchaseReturnTable(
+          returns: _returnHistory,
+          isLoading: _isLoadingHistory,
+          localizations: _localizations,
+          onRefresh: _refreshHistory,
+        ),
+      );
+    }
+
     if (_isLoadingHistory) {
       return Center(
         child: CircularProgressIndicator(color: AppColors.accent(context)),
@@ -219,10 +237,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     }
     if (_returnHistory.isEmpty) {
       return PullToRefresh(
-        onRefresh: () => PullToRefresh.syncAndReload(
-          entities: const {'purchases', 'purchaseBatches', 'products'},
-          reload: () => _loadReturnHistory(silent: true),
-        ),
+        onRefresh: _refreshHistory,
         child: PullToRefresh.scrollableEmpty(
           child: Center(
             child: Column(
@@ -267,10 +282,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     }
 
     return PullToRefresh(
-      onRefresh: () => PullToRefresh.syncAndReload(
-        entities: const {'purchases', 'purchaseBatches', 'products'},
-        reload: () => _loadReturnHistory(silent: true),
-      ),
+      onRefresh: _refreshHistory,
       child: ListView.builder(
         physics: AppScrollPhysics.alwaysScrollable(),
         padding: const EdgeInsets.all(16),

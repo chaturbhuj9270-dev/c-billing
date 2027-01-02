@@ -2323,6 +2323,25 @@ class MarathiLocalization {
   static String debitNoteIssued(String number) =>
       'परतावा जतन झाला. डेबिट नोट $number';
 
+  // Tables on desktop
+  static const String tableActions = 'क्रिया';
+  static const String tableTitle = 'शीर्षक';
+  static const String tableType = 'प्रकार';
+  static const String tableStatus = 'स्थिती';
+  static const String tableDue = 'बाकी';
+  static const String tableAdvance = 'आगाऊ';
+  static const String tableAddedOn = 'जोडल्याची तारीख';
+  static const String tableInactive = 'निष्क्रिय';
+  static const String tablePay = 'पैसे द्या';
+  static const String tableCollect = 'वसूल करा';
+  static const String tableInvoice = 'बिल';
+  static const String tableMore = 'अधिक';
+  static const String tableReason = 'कारण';
+  static const String tableNumber = 'नंबर';
+  static const String tablePaidTo = 'कोणाला दिले';
+  static String showingRows(int shown, int total) =>
+      '$total पैकी $shown दिसत आहेत';
+
   // Supplier ledger
   static const String supplierLedger = 'पुरवठादार लेजर';
   static const String pendingPayable = 'थकबाकी देय';

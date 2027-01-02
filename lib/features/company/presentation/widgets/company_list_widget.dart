@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'company_filter_widget.dart';
 import 'package:c_billing/core/theme/app_depth.dart';
@@ -17,6 +21,10 @@ class CompanyListWidget extends StatelessWidget {
   final void Function(Map<String, dynamic>) onCompanyTap;
   final void Function(Map<String, dynamic>)? onCompanyLongPress;
   
+  /// Search of the table on wide desktop windows.
+  final ValueChanged<String>? onSearchChanged;
+  final String searchHint;
+
   // Labels
   final String emptyTitle;
   final String emptySubtitle;
@@ -33,6 +41,8 @@ class CompanyListWidget extends StatelessWidget {
     required this.onRefresh,
     required this.onCompanyTap,
     this.onCompanyLongPress,
+    this.onSearchChanged,
+    this.searchHint = '',
     this.emptyTitle = 'No companies yet',
     this.emptySubtitle = 'Add your first company to get started',
     this.noResultsTitle = 'No results found',
@@ -95,6 +105,8 @@ class CompanyListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DesktopCanvas.wide(context)) return _buildTable(context);
+
     // Show shimmer while loading
     if (isLoading && companies.isEmpty) {
       return _buildShimmerList();
@@ -169,6 +181,109 @@ class CompanyListWidget extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget _buildTable(BuildContext context) {
+    final l = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    String text(Map<String, dynamic> c, String key) =>
+        (c[key] ?? '').toString().trim();
+    AppTableColumn<Map<String, dynamic>> plain(
+      String id,
+      String label,
+      String key, {
+      required double width,
+      int? flex,
+    }) => AppTableColumn(
+      id: id,
+      label: label,
+      width: width,
+      flex: flex,
+      sortKey: (c) => text(c, key).toLowerCase(),
+      cell: (context, c, _) => TableCells.text(
+        context,
+        text(c, key) == 'N/A' ? '' : text(c, key),
+      ),
+    );
+
+    return AppDataTable<Map<String, dynamic>>(
+      id: 'company',
+      rows: _filteredAndSortedCompanies,
+      rowId: (c) => c['localId'] ?? c['id'] ?? c,
+      localizations: l,
+      sortedBy: switch (sortField) {
+        CompanySortField.name => 'name',
+        CompanySortField.createdDate => 'added',
+        CompanySortField.companyCode => 'code',
+      },
+      sortedAscending: sortAscending,
+      isLoading: isLoading && companies.isEmpty,
+      emptyState: companies.isEmpty
+          ? AppTableEmpty(
+              icon: Icons.business_outlined,
+              title: emptyTitle,
+              subtitle: emptySubtitle,
+            )
+          : AppTableEmpty(
+              icon: Icons.search_off_rounded,
+              title: noResultsTitle,
+              subtitle: noResultsSubtitle,
+            ),
+      filterKey: searchQuery,
+      searchQuery: searchQuery,
+      searchHint: searchHint,
+      onSearchChanged: onSearchChanged,
+      onRefresh: onRefresh,
+      onRowTap: onCompanyTap,
+      onRowMenu: onCompanyLongPress,
+      columns: [
+        AppTableColumn(
+          id: 'code',
+          label: l.stockCodeLabel,
+          width: 84,
+          sortKey: (c) => TableCells.codeKey(c['companyCode']),
+          cell: (context, c, _) => TableCells.text(
+            context,
+            text(c, 'companyCode').isEmpty ? '' : '#${text(c, 'companyCode')}',
+            color: AppColors.secondaryText(context),
+          ),
+        ),
+        AppTableColumn(
+          id: 'name',
+          label: l.company,
+          width: 180,
+          flex: 5,
+          canHide: false,
+          sortKey: (c) => text(c, 'companyName').toLowerCase(),
+          cell: (context, c, look) => TableCells.title(
+            context,
+            text(c, 'companyName'),
+            chip: c['isActive'] as bool? ?? true
+                ? null
+                : TableCells.chip(
+                    context,
+                    l.tableInactive,
+                    AppColors.mutedText(context),
+                  ),
+            look: look,
+          ),
+        ),
+        plain('person', l.contactPerson, 'contactPerson', width: 130, flex: 3),
+        plain('phone', l.phone, 'contact', width: 120),
+        plain('email', l.email, 'email', width: 140, flex: 4),
+        plain('address', l.address, 'address', width: 130, flex: 4),
+        AppTableColumn(
+          id: 'added',
+          label: l.tableAddedOn,
+          width: 112,
+          hiddenAtFirst: true,
+          descendingFirst: true,
+          sortKey: (c) => c['createdAt'] as DateTime?,
+          cell: (context, c, look) =>
+              TableCells.date(context, c['createdAt'] as DateTime?, look: look),
+        ),
+        TableCells.syncColumn(l, (c) => c['isSynced'] as bool? ?? true),
+      ],
     );
   }
 

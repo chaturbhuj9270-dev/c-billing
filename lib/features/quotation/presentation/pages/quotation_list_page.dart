@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -8,6 +9,7 @@ import '../../../../core/services/language_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../data/services/quotation_print_service.dart';
 import '../../offline/controllers/quotation_offline_controller.dart';
+import '../../domain/entities/quotation.dart';
 import '../../offline/entities/quotation_entity.dart';
 import 'quotation_screen.dart';
 import 'quotation_settings_page.dart';
@@ -33,6 +35,9 @@ class QuotationListPage extends StatefulWidget {
   @override
   State<QuotationListPage> createState() => _QuotationListPageState();
 }
+
+/// A quotation as it is stored and as it is shown.
+typedef _QuotationRow = ({QuotationEntity entity, Quotation quotation});
 
 class _QuotationListPageState extends State<QuotationListPage> {
   Color get _primary => AppColors.action(context);
@@ -78,6 +83,164 @@ class _QuotationListPageState extends State<QuotationListPage> {
           domain.quotationNumber.toLowerCase().contains(query) ||
           domain.customerContact.toLowerCase().contains(query);
     }).toList();
+  }
+
+  Future<void> _reload() async {
+    final items = await QuotationOfflineController.instance.getAllQuotations();
+    if (!mounted) return;
+    setState(() {
+      _quotations = items;
+      _isLoading = false;
+    });
+  }
+
+  /// Quotation list of wide desktop windows.
+  Widget _buildTable() {
+    final l = _l10n;
+    final rows = [
+      for (final entity in _visibleQuotations)
+        (entity: entity, quotation: entity.toDomain()),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.quotationOfflineOnlyHint,
+            style: TableCells.style(
+              context,
+              size: 12,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: AppDataTable<_QuotationRow>(
+              id: 'quotation',
+              rows: rows,
+              rowId: (r) => '${r.entity.id}_${r.entity.quotationNumber}',
+              localizations: l,
+              amountOf: (r) => r.quotation.totalAmount,
+              isLoading: _isLoading,
+              emptyState: _quotations.isEmpty
+                  ? AppTableEmpty(
+                      icon: Icons.request_quote_outlined,
+                      title: l.noQuotationsFound,
+                    )
+                  : AppTableEmpty(
+                      icon: Icons.search_off_rounded,
+                      title: l.noResultsFound,
+                      subtitle: l.tryDifferentSearch,
+                    ),
+              filterKey: _query,
+              searchQuery: _query,
+              searchHint: l.searchQuotations,
+              onSearchChanged: (value) {
+                _searchController.text = value;
+                setState(() => _query = value);
+              },
+              onRefresh: _reload,
+              onRowTap: (r) => _openQuotation(entity: r.entity),
+              columns: [
+                AppTableColumn(
+                  id: 'date',
+                  label: l.eventOrderDate,
+                  width: 128,
+                  descendingFirst: true,
+                  sortKey: (r) => r.quotation.referenceDate,
+                  cell: (context, r, look) => TableCells.date(
+                    context,
+                    r.quotation.referenceDate,
+                    look: look,
+                  ),
+                ),
+                AppTableColumn(
+                  id: 'number',
+                  label: l.tableNumber,
+                  width: 130,
+                  sortKey: (r) => r.quotation.quotationNumber.toLowerCase(),
+                  cell: (context, r, _) =>
+                      TableCells.text(context, r.quotation.quotationNumber),
+                ),
+                AppTableColumn(
+                  id: 'title',
+                  label: l.tableTitle,
+                  width: 180,
+                  flex: 5,
+                  canHide: false,
+                  sortKey: (r) => r.quotation.title.toLowerCase(),
+                  cell: (context, r, look) =>
+                      TableCells.title(context, r.quotation.title, look: look),
+                  total: (context) => TableCells.text(
+                    context,
+                    l.total,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                AppTableColumn(
+                  id: 'customer',
+                  label: l.customer,
+                  width: 150,
+                  flex: 4,
+                  sortKey: (r) => r.quotation.customerName.toLowerCase(),
+                  cell: (context, r, look) => TableCells.title(
+                    context,
+                    r.quotation.customerName,
+                    sub: r.quotation.customerContact,
+                    look: look,
+                  ),
+                ),
+                AppTableColumn(
+                  id: 'type',
+                  label: l.tableType,
+                  width: 160,
+                  sortKey: (r) => r.entity.quotationType,
+                  cell: (context, r, _) => TableCells.chip(
+                    context,
+                    _typeLabel(r.entity.quotationType),
+                    _typeColor(r.entity.quotationType),
+                  ),
+                ),
+                AppTableColumn(
+                  id: 'amount',
+                  label: l.amount,
+                  width: 130,
+                  isNumber: true,
+                  canHide: false,
+                  sortKey: (r) => r.quotation.totalAmount,
+                  cell: (context, r, _) => TableCells.money(
+                    context,
+                    r.quotation.totalAmount,
+                    bold: true,
+                  ),
+                  total: (context) => TableCells.money(
+                    context,
+                    rows.fold(0.0, (sum, r) => sum + r.quotation.totalAmount),
+                    bold: true,
+                  ),
+                ),
+                TableCells.actionsColumn(
+                  l,
+                  width: 84,
+                  buttons: (context, r) => [
+                    TableCells.action(
+                      context,
+                      icon: Icons.print_rounded,
+                      tooltip: l.print,
+                      busy:
+                          _printingQuotationKey ==
+                          '${r.entity.id}_${r.entity.quotationNumber}',
+                      onTap: () => _printQuotation(r.entity),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _printQuotation(QuotationEntity entity) async {
@@ -181,6 +344,9 @@ class _QuotationListPageState extends State<QuotationListPage> {
                 ),
               ),
             ),
+          if (DesktopCanvas.wide(context))
+            Expanded(child: _buildTable())
+          else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Column(
@@ -223,15 +389,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
               child: CircularProgressIndicator(color: _primary),
             )
           : PullToRefresh(
-              onRefresh: () async {
-                final items = await QuotationOfflineController.instance
-                    .getAllQuotations();
-                if (!mounted) return;
-                setState(() {
-                  _quotations = items;
-                  _isLoading = false;
-                });
-              },
+              onRefresh: _reload,
               child: _quotations.isEmpty
           ? PullToRefresh.scrollableEmpty(
               child: Center(
@@ -403,6 +561,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
             ),
             ),
           ),
+          ],
         ],
       ),
     );

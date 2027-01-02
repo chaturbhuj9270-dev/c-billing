@@ -6,6 +6,8 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 
+import 'supplier_list_widget.dart';
+
 /// Summary for supplier list: count, total pending payable, sync status.
 /// Display-only — never writes ledger / pendingPayable.
 class SupplierSummaryWidget extends StatelessWidget {
@@ -26,26 +28,6 @@ class SupplierSummaryWidget extends StatelessWidget {
     this.unsyncedLabel = 'Unsynced',
   });
 
-  List<Map<String, dynamic>> get _filteredSuppliers {
-    if (searchQuery.isEmpty) return suppliers;
-
-    final query = searchQuery.toLowerCase();
-    return suppliers.where((s) {
-      final firstName = (s['firstName'] ?? '').toString().toLowerCase();
-      final lastName = (s['lastName'] ?? '').toString().toLowerCase();
-      final person = (s['contactPerson'] ?? '').toString().toLowerCase();
-      final contact = (s['contact'] ?? '').toString().toLowerCase();
-      final supplierCode = (s['supplierCode'] ?? '').toString().toLowerCase();
-      final fullName = '$firstName $lastName';
-      return firstName.contains(query) ||
-          lastName.contains(query) ||
-          fullName.contains(query) ||
-          person.contains(query) ||
-          contact.contains(query) ||
-          supplierCode.contains(query);
-    }).toList();
-  }
-
   /// Positive-only sum of pending payable (same display rule as customer overview).
   double _totalPendingPayable(List<Map<String, dynamic>> list) {
     var total = 0.0;
@@ -58,7 +40,7 @@ class SupplierSummaryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _filteredSuppliers;
+    final filtered = searchSuppliers(suppliers, searchQuery);
     final totalPending = _totalPendingPayable(filtered);
     final unsyncedCount = filtered.where((s) => s['isSynced'] != true).length;
     final synced = unsyncedCount == 0;

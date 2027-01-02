@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, and when the bill list changes by itself are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the filters and cards of the bill list, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing a bill without its returns, when the bill list changes by itself, and the invoice table with its filters on web and desktop are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the filters and cards of the bill list on phones, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -182,7 +182,7 @@ Acceptance criteria:
 - Permissions: Given I am an employee without access to Invoices, when I try to open the bill list from the menu, then it is not available to me.
 
 Business rules:
-- The report contains the bills that match the period, returned-only filter and search of the bill list.
+- The report contains the bills that match the period, returned-only filter and search of the bill list. Their order is the one chosen by date or amount in the list (US-BILL-048). By amount means the final amount of the bill, after discount, tax and charges, on phones too.
 - There is one row per item. Bill Total, Paid and Pending are filled in on the first row of each bill only; a bill without items has one row.
 - These three columns are always shown and cannot be turned off in the report settings.
 - "Batch" is always shown too, after the product name, with the batch number of the item or "-". The settings are shared with the printed bill. There the batch is still printed only when its column is on.
@@ -1228,7 +1228,7 @@ Acceptance criteria:
 - Success (keep filters): Given I chose filters or typed a search, when the list changes by itself, then they stay.
 - Validation: None in code.
 - Errors: Given the bills cannot be read after pulling down or after a change, then a message starting with "Error loading bills" is shown.
-- Empty states: Given no bill matches, then "No bills found" is shown. "Clear filters" is below it when a search or a date range is set.
+- Empty states: Given no bill matches, then "No bills found" is shown. On the cards "Clear filters" is below it when a search or a date range is set. The table on a computer does not have it (US-BILL-048).
 - Permissions: Same as the Invoices page.
 
 Business rules:
@@ -1259,3 +1259,37 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._loadCustomers`, `_showCustomerPicker`, `_searchCustomerByPhone`)
 
 Inventory IDs: INV-BILL-144
+
+### US-BILL-048: See my invoices in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with access to invoices, I want my invoices in a table on a computer, so that I see what was sold and what came back.
+
+The rules of every table (sorting, pages, ticking, Compact, Columns) are in US-CORE-017 to US-CORE-020.
+
+Acceptance criteria:
+- Success: Given the Invoices page in a wide window, when it opens, then the invoices of today are rows with Date and time, Bill No, Customer with the phone number below, Items, Amount, Returned, Net Sales, Sync and Actions. The newest is first.
+- Success (totals): Given the table, then Amount, Returned and Net Sales have totals. The total of Net Sales is the "Total Sales" in the bar above (US-BILL-043).
+- Success (period): Given All, Today, This Week, This Month, This Year and Custom, when I choose one, then only invoices of that period are shown. Pressing the chosen one again shows all. Custom opens the calendar (US-CORE-013) and then shows the dates.
+- Success (returns): Given the button "Returns", when I press it, then the period becomes All and only fully returned invoices are shown.
+- Success (search): Given a text in the search, then invoices stay with it in the customer name, phone number or bill number.
+- Success (buttons): Given a row, when I press print, then the bill opens in the preview. The QR button opens the payment QR.
+- Success (open): Given a row, when I press it, then the details of the invoice open.
+- Success (report): Given I sort by Date or Amount, when I make the Bill Report (US-BILL-007), then its bills are in that order.
+- Validation: Given a preview is already opening, when I press print again, then nothing happens.
+- Errors: Same as US-BILL-046.
+- Empty states: Given no invoice matches, then "No bills found" is shown, without "Clear filters".
+- Permissions: Same as the Invoices page.
+
+Business rules:
+- Amount is the invoice as it was made. A return does not change it. Net Sales is Amount less the returned value.
+- "Returned" or "Partial Return" is by the bill number when goods came back. Partly returned invoices are not in the filter "Returns".
+- An invoice without a customer name shows "Walk-in".
+- Items is the number of lines. The tooltip shows the quantity.
+- Sorting by another column does not change the report. For Amount, the table and the report both compare the final amount of the invoice.
+- Discount is hidden at first. Date, Bill No, Net Sales and Actions cannot be hidden. There is no menu on a right-click.
+- Custom shows dates only while they are applied. After "Returns" it says "Custom" again. On phones the chip still shows the earlier dates (see Q-142).
+
+Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._buildBillsTable`, `_buildTableFilters`, `_filterBills`, `_applySorting`, `_toggleReturnFilter`, `_setDateFilter`, `_calculateFilteredStats`, `_printBill`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`showBillPaymentQrSheet`)
+
+Inventory IDs: INV-BILL-146, INV-BILL-147, INV-BILL-148, INV-BILL-149, INV-BILL-150

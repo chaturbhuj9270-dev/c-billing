@@ -7,24 +7,24 @@
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off | 2026-12-30 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, the name at the top of the side menu, and when the figures are calculated again | 2027-01-01 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, and where the customer list comes from | 2027-01-01 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders | 2027-01-01 |
-| SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, and searching the list | 2027-01-01 |
-| COMP | `company.md` | Not started | Everything |  |
-| PROD | `product.md` | Partial | Everything except setting nested units on a product, the unit price on a barcode label, and managing custom fields | 2027-01-01 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, printing without returns, when the bill list changes by itself, where the customer list comes from, and the invoice table on web and desktop | 2027-01-02 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders, and the customer table with its filters on web and desktop | 2027-01-02 |
+| SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger, the order of the ledger, the agency name and supplier person, searching the list, and the supplier table on web and desktop | 2027-01-02 |
+| COMP | `company.md` | Partial | Everything except the company table on web and desktop | 2027-01-02 |
+| PROD | `product.md` | Partial | Everything except setting nested units on a product, the unit price on a barcode label, managing custom fields, and the product table on web and desktop | 2027-01-02 |
 | PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, the exact price of an edited purchase, the drug schedule in Add Purchase, adding a supplier while buying, a new custom field in the open form, the purchase table on web and desktop, and the filters | 2027-01-02 |
-| PRET | `purchase-return.md` | Partial | Everything except starting a return | 2026-12-29 |
-| STOCK | `availability.md` | Partial | Everything except the figures, layout and batch column of the stock report | 2027-01-01 |
-| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-30 |
-| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-26 |
-| EXPN | `expense.md` | Not started | Everything |  |
+| PRET | `purchase-return.md` | Partial | Everything except starting a return, and the return history as a table on web and desktop | 2027-01-02 |
+| STOCK | `availability.md` | Partial | Everything except the figures, layout and batch column of the stock report, and the stock table on web and desktop | 2027-01-02 |
+| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2027-01-02 |
+| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, the kind of content of a quotation, and the quotation table on web and desktop | 2027-01-02 |
+| EXPN | `expense.md` | Partial | Everything except the expense table with its filters on web and desktop | 2027-01-02 |
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the content of the HSN tab, `lib/core/gst` | 2026-12-29 |
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report, the common page layout of the report PDFs, the total of the Customers report, the report preview on web and desktop, and the batch number | 2027-01-01 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open, when a download is skipped, finding missing records, avoiding repeated downloads at sign-in, and working during a download | 2027-01-01 |
 | PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the movement of the paper and the printer sign, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-30 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, and removing old copies of lists | 2027-01-01 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop, the popup calendar for a date range, the movement of pages, drawers and popups, sections that wait while hidden, removing old copies of lists, and the table of the lists on web and desktop | 2027-01-02 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 | TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2027-01-02 |
 
@@ -254,6 +254,11 @@
 | INV-BILL-143 | Empty state | No bills found | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-046 |
 | INV-BILL-144 | Business rule | Customer list from the device, from the server only when the device has none | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-047 |
 | INV-BILL-145 | Business rule | Batch always shown in the Bill Report | `lib/features/billing/domain/utils/bill_report_table_columns.dart` | US-BILL-007 |
+| INV-BILL-146 | Screen | Invoice table in wide windows on web and desktop | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-048 |
+| INV-BILL-147 | Calculation | Totals of Amount, Returned and Net Sales | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-048 |
+| INV-BILL-148 | Filter | Period, Returns and search in the bar of the table | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-048 |
+| INV-BILL-149 | Button | Print and payment QR on a row | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-048 |
+| INV-BILL-150 | Sort | Date and Amount also set the order of the Bill Report | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-048 |
 
 ## PRNT
 
@@ -342,6 +347,15 @@
 | INV-CORE-040 | Business rule | Sections do not move when animations are switched off | `lib/core/ui/app_motion.dart` | US-CORE-014 |
 | INV-CORE-041 | Business rule | Hidden sections wait and catch up when opened | `lib/core/ui/pane_visibility.dart` | US-CORE-015 |
 | INV-CORE-042 | Background job | Remove old copies of lists at the start | `lib/core/services/local_user_data_guard.dart` | US-CORE-016 |
+| INV-CORE-043 | Screen | Table of a list in wide windows on web and desktop | `lib/common_widgets/app_data_table.dart` | US-CORE-017 |
+| INV-CORE-044 | Calculation | Total row of all matching records | `lib/common_widgets/app_data_table.dart` | US-CORE-017 |
+| INV-CORE-045 | Button | Pages of 50 rows | `lib/common_widgets/app_data_table.dart` | US-CORE-017 |
+| INV-CORE-046 | Loading state | Grey lines, and the message of an empty table | `lib/common_widgets/app_data_table.dart` | US-CORE-017 |
+| INV-CORE-047 | Business rule | Table from a width of 980 on web, macOS and Windows | `lib/core/ui/desktop_canvas.dart` | US-CORE-017 |
+| INV-CORE-048 | Sort | Headings of a table | `lib/common_widgets/app_data_table.dart` | US-CORE-018 |
+| INV-CORE-049 | Form field | Tick boxes that add up rows | `lib/common_widgets/app_data_table.dart` | US-CORE-019 |
+| INV-CORE-050 | Setting | Compact, saved for each list on the device | `lib/common_widgets/app_data_table.dart` | US-CORE-020 |
+| INV-CORE-051 | Setting | Columns, saved for each list on the device | `lib/common_widgets/app_data_table.dart` | US-CORE-020 |
 
 ## PURC
 
@@ -392,20 +406,21 @@
 | INV-PURC-043 | Setting | Column Batch of the purchase report | `lib/core/services/purchase_report_settings_service.dart` | US-PURC-001 |
 | INV-PURC-044 | Screen | Purchase table in wide windows on web and desktop | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-015 |
 | INV-PURC-045 | Calculation | Total row: quantity and amount of all matching purchases | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-015 |
-| INV-PURC-046 | Button | Pages of 50 rows | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-015 |
+| INV-PURC-046 | Button | Pages of 50 rows | `lib/common_widgets/app_data_table.dart` | US-PURC-015 |
 | INV-PURC-047 | Empty state | No purchases, or none that match | `lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart` | US-PURC-015 |
-| INV-PURC-048 | Loading state | Grey lines in the purchase table | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-015 |
+| INV-PURC-048 | Loading state | Grey lines in the purchase table | `lib/common_widgets/app_data_table.dart` | US-PURC-015 |
 | INV-PURC-049 | Business rule | Table from a width of 980, cards below it and on phones | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-015 |
-| INV-PURC-050 | Sort | Headings of the purchase table | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-016 |
+| INV-PURC-050 | Sort | Headings of the purchase table | `lib/common_widgets/app_data_table.dart` | US-PURC-016 |
 | INV-PURC-051 | Search | Product or company in the purchase table | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-017 |
 | INV-PURC-052 | Business rule | Summary and report follow the search | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-017 |
 | INV-PURC-053 | Filter | Period: All, Today, Month, Year, Custom | `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` | US-PURC-018 |
 | INV-PURC-054 | Filter | Supplier, chosen in the window Select Supplier | `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` | US-PURC-018 |
-| INV-PURC-055 | Form field | Tick boxes of the rows and of the heading | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-019 |
-| INV-PURC-056 | Calculation | Number and sum of the ticked purchases | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-019 |
-| INV-PURC-057 | Setting | Compact, saved on the device | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-020 |
-| INV-PURC-058 | Setting | Columns of the purchase table, saved on the device | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-020 |
-| INV-PURC-059 | Gesture | Press, right-click and long press on a row | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-021 |
+| INV-PURC-055 | Form field | Tick boxes of the rows and of the heading | `lib/common_widgets/app_data_table.dart` | US-PURC-019 |
+| INV-PURC-056 | Calculation | Number and sum of the ticked purchases | `lib/common_widgets/app_data_table.dart` | US-PURC-019 |
+| INV-PURC-057 | Setting | Compact, saved on the device | `lib/common_widgets/app_data_table.dart` | US-PURC-020 |
+| INV-PURC-058 | Setting | Columns of the purchase table, saved on the device | `lib/common_widgets/app_data_table.dart` | US-PURC-020 |
+| INV-PURC-059 | Gesture | Press, right-click and long press on a row | `lib/common_widgets/app_data_table.dart` | US-PURC-021 |
+| INV-PURC-060 | Business rule | Batch number with expiry in the purchase table | `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` | US-PURC-015 |
 
 ## PROD
 
@@ -425,6 +440,10 @@
 | INV-PROD-012 | Screen | Product Settings with the list of custom fields and dragging | `lib/features/inventory_management/presentation/pages/product_settings_page.dart` | US-PROD-003 |
 | INV-PROD-013 | Setting | Card "Product Custom Fields" in Purchase Settings | `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart` | US-PROD-003 |
 | INV-PROD-014 | Service method | Add, change, delete, enable and order custom fields, shown before saving | `lib/core/services/product_settings_service.dart` | US-PROD-003 |
+| INV-PROD-015 | Screen | Product table in wide windows on web and desktop | `lib/features/inventory_management/presentation/widgets/product_list_widget.dart` | US-PROD-004 |
+| INV-PROD-016 | Filter | Category and search in the bar of the table | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-004 |
+| INV-PROD-017 | Button | Flat View and Grouped View in the bar of the table | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-004 |
+| INV-PROD-018 | Business rule | Status by the low stock limit, or 5 | `lib/features/inventory_management/presentation/widgets/product_list_widget.dart` | US-PROD-004 |
 
 ## QUOT
 
@@ -437,6 +456,9 @@
 | INV-QUOT-005 | Business rule | Type choice and schedule only for older quotations with services | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
 | INV-QUOT-006 | Form field | Service charges and discount keep their decimals, empty instead of 0 | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
 | INV-QUOT-007 | Business rule | Cleared texts of a quotation are saved empty | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-004 |
+| INV-QUOT-008 | Screen | Quotation table in wide windows on web and desktop | `lib/features/quotation/presentation/pages/quotation_list_page.dart` | US-QUOT-005 |
+| INV-QUOT-009 | Search | Title, customer, number or phone number | `lib/features/quotation/presentation/pages/quotation_list_page.dart` | US-QUOT-005 |
+| INV-QUOT-010 | Button | Print on a row, one at a time | `lib/features/quotation/presentation/pages/quotation_list_page.dart` | US-QUOT-005 |
 
 ## PRET
 
@@ -445,6 +467,9 @@
 | INV-PRET-001 | Button | Start return in the page heading on web and desktop | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-PRET-001 |
 | INV-PRET-002 | Button | Round + button on the tab New Return on a phone | `lib/features/purchase_return/presentation/pages/purchase_return_screen.dart` | US-PRET-001 |
 | INV-PRET-003 | Dialog | List of suppliers before a return | `lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart` | US-PRET-001 |
+| INV-PRET-004 | Screen | Return history as a table in wide windows on web and desktop | `lib/features/purchase_return/presentation/widgets/purchase_return_table.dart` | US-PRET-002 |
+| INV-PRET-005 | Gesture | Press a row to open or close its products | `lib/features/purchase_return/presentation/widgets/purchase_return_table.dart` | US-PRET-002 |
+| INV-PRET-006 | Empty state | No returns yet | `lib/features/purchase_return/presentation/widgets/purchase_return_table.dart` | US-PRET-002 |
 
 ## STOCK
 
@@ -454,6 +479,13 @@
 | INV-STOCK-002 | Calculation | Low Stock and Out Of Stock counts | `lib/core/services/inventory_report_service.dart` | US-STOCK-001 |
 | INV-STOCK-003 | Business rule | Landscape page with more than 7 columns | `lib/core/services/inventory_report_service.dart` | US-STOCK-001 |
 | INV-STOCK-004 | Setting | Column Batch of the stock report | `lib/core/services/stock_report_settings_service.dart` | US-STOCK-001 |
+| INV-STOCK-005 | Screen | Stock table in wide windows on web and desktop | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-002 |
+| INV-STOCK-006 | Filter | All, In Stock, Low Stock, Out of Stock and EXPIRED with their numbers | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-002 |
+| INV-STOCK-007 | Sort | Expired first, then out of stock, low stock and the others | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-002 |
+| INV-STOCK-008 | Calculation | Total of Stock Value for the products shown | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-002 |
+| INV-STOCK-009 | Gesture | Press a row to open or close its batches | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-003 |
+| INV-STOCK-010 | Button | Add stock and Adjust below the batches | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-003 |
+| INV-STOCK-011 | Business rule | Oldest batch with expiry and number of other batches in the stock table | `lib/features/availability/presentation/pages/availability_page.dart` | US-STOCK-002 |
 
 ## EVNT
 
@@ -496,6 +528,10 @@
 | INV-EVNT-035 | Business rule | Charges and schedule items never counted in a saved order are not loaded | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
 | INV-EVNT-036 | Business rule | Cleared texts of an order are saved empty | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
 | INV-EVNT-037 | Button | New Order in the page heading on web and desktop | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-001 |
+| INV-EVNT-038 | Screen | Order table in wide windows on web and desktop | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-015 |
+| INV-EVNT-039 | Calculation | Sums of Total, Advance and Due | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-015 |
+| INV-EVNT-040 | Button | Invoice and print on a row | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-015 |
+| INV-EVNT-041 | Menu | Scan QR, Share, Cancel order and Delete behind the three dots of a row | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-015 |
 
 ## CUST
 
@@ -535,6 +571,12 @@
 | INV-CUST-032 | Button | Pending report on the customer card | `lib/features/customer/presentation/widgets/customer_list_widget.dart` | US-CUST-011 |
 | INV-CUST-033 | Loading state | Pending report made while its preview is open | `lib/features/customer/data/services/customer_pending_report_source.dart` | US-CUST-011 |
 | INV-CUST-034 | Business rule | Whole ledger downloaded once for a customer without entries | `lib/features/customer/data/services/customer_transaction_sync_service.dart` | US-CUST-012 |
+| INV-CUST-035 | Screen | Customer table in wide windows on web and desktop | `lib/features/customer/presentation/widgets/customer_list_widget.dart` | US-CUST-013 |
+| INV-CUST-036 | Calculation | Total of the pending amounts above 0 | `lib/features/customer/domain/customer_overview_pending.dart` | US-CUST-013 |
+| INV-CUST-037 | Button | Collect, pending report, wallet, history, call, SMS and WhatsApp on a row | `lib/features/customer/presentation/widgets/customer_list_widget.dart` | US-CUST-013 |
+| INV-CUST-038 | Menu | Right-click or long press on a row | `lib/features/customer/presentation/pages/enhanced_customer_page.dart` | US-CUST-013 |
+| INV-CUST-039 | Filter | Pending Amount in the bar of the table | `lib/features/customer/presentation/widgets/customer_filter_widget.dart` | US-CUST-014 |
+| INV-CUST-040 | Filter | Period in which the customer was added | `lib/features/customer/presentation/widgets/customer_filter_widget.dart` | US-CUST-014 |
 
 ## SUPP
 
@@ -548,6 +590,31 @@
 | INV-SUPP-006 | Database table | Supplier person in suppliers, on the device and on the server | `lib/core/database/app_database.dart` | US-SUPP-003 |
 | INV-SUPP-007 | Business rule | Older name in parts becomes one agency name when saved | `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` | US-SUPP-003 |
 | INV-SUPP-008 | Search | Supplier list by agency or person | `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` | US-SUPP-004 |
+| INV-SUPP-009 | Business rule | Figures above the list follow the same search as the list | `lib/features/supplier/presentation/widgets/supplier_summary_widget.dart` | US-SUPP-004 |
+| INV-SUPP-010 | Screen | Supplier table in wide windows on web and desktop | `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` | US-SUPP-005 |
+| INV-SUPP-011 | Calculation | Total of the pending amounts above 0 | `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` | US-SUPP-005 |
+| INV-SUPP-012 | Button | Pay, supplier ledger, call, SMS and WhatsApp on a row | `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` | US-SUPP-005 |
+| INV-SUPP-013 | Menu | Right-click or long press on a row | `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` | US-SUPP-005 |
+
+## COMP
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-COMP-001 | Screen | Company table in wide windows on web and desktop | `lib/features/company/presentation/widgets/company_list_widget.dart` | US-COMP-001 |
+| INV-COMP-002 | Search | Name, phone, code, address, email or contact person | `lib/features/company/presentation/widgets/company_list_widget.dart` | US-COMP-001 |
+| INV-COMP-003 | Menu | Press, right-click or long press on a row | `lib/features/company/presentation/pages/enhanced_company_page.dart` | US-COMP-001 |
+
+## EXPN
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-EXPN-001 | Screen | Expense table in wide windows on web and desktop | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
+| INV-EXPN-002 | Filter | Period: All, This Month, This Year, Last Year, Custom | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
+| INV-EXPN-003 | Filter | Category, in the bar or by its card | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
+| INV-EXPN-004 | Search | Title, description or vendor | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
+| INV-EXPN-005 | Button | Edit and Delete on a row | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
+| INV-EXPN-006 | Export | Report button in the bar of the table | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
+| INV-EXPN-007 | Empty state | No Expenses Yet, or No results found with a search or filter | `lib/features/expense/presentation/pages/expenses_page.dart` | US-EXPN-001 |
 
 ## DASH
 
@@ -710,3 +777,4 @@
 | INV-TOUR-025 | Business rule | Tour presses only marked buttons, none that saves, sends, prints or makes a file | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-008 |
 | INV-TOUR-026 | Menu | Show Tour Of This Page in the three-dot menu of the phone tabs | `lib/common_widgets/action_menu.dart` | US-TOUR-003 |
 | INV-TOUR-027 | Business rule | Module tours leave out the menus, Back and Close | `lib/features/app_tour/tour_guide.dart` | US-TOUR-008 |
+| INV-TOUR-028 | Business rule | Step "The Table" in ten tours on web, Windows and macOS | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-002 |

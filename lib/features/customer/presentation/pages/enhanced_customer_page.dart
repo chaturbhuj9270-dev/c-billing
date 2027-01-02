@@ -671,6 +671,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
 
   @override
   Widget build(BuildContext context) {
+    final wide = DesktopCanvas.wide(context);
     return Scaffold(
       backgroundColor: ShellBackdrop.page(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -716,8 +717,69 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
 
                           const SizedBox(height: 16),
 
-                          // Filters
-                          CustomerFilterWidget(
+                          if (!wide) ...[
+                            _buildFilters(),
+                            const SizedBox(height: 10),
+                          ],
+                          // Leaves the room to the list while the keyboard is open.
+                          if (constraints.maxHeight >= 460)
+                            WhatsAppRemindersEntry(customers: () => _customers)
+                          else
+                            const SizedBox.shrink(),
+                          const SizedBox(height: 12),
+
+                          // Customer list
+                          Expanded(
+                            child: CustomerListWidget(
+                              customers: _customers,
+                              isLoading: _isLoading,
+                              searchQuery: _searchQuery,
+                              onSearchChanged: (query) =>
+                                  setState(() => _searchQuery = query),
+                              searchHint: _localizations.searchCustomers,
+                              tableFilters: _buildFilters(toolbar: true),
+                              sortField: _sortField,
+                              sortAscending: _sortAscending,
+                              dateFilter: _dateFilter,
+                              customStartDate: _customStartDate,
+                              customEndDate: _customEndDate,
+                              onRefresh: _onPullRefresh,
+                              onCustomerTap: _showCustomerDetails,
+                              onCustomerLongPress: _showCustomerContextMenu,
+                              onFinanceTap: _openCustomerFinance,
+                              onTransactionsTap: _openCustomerTransactions,
+                              onCollectTap: _openCollectPayment,
+                              onReportTap: _openPendingReport,
+                              reportTooltip:
+                                  _localizations.customerPendingReport,
+                              emptyTitle: _localizations.noCustomersYet,
+                              emptySubtitle: _localizations.createFirstCustomer,
+                              noResultsTitle: _localizations.noResultsFound,
+                              noResultsSubtitle:
+                                  _localizations.tryDifferentSearch,
+                              pendingLabel: _localizations.syncPending
+                                  .toLowerCase(),
+                              birthdayTodayLabel:
+                                  _localizations.customerBirthdayToday,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Above the cards, or with [toolbar] inside the desktop table.
+  Widget _buildFilters({bool toolbar = false}) {
+    return CustomerFilterWidget(
+      toolbar: toolbar,
                             searchQuery: _searchQuery,
                             sortField: _sortField,
                             sortAscending: _sortAscending,
@@ -765,58 +827,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                             dateThisYearLabel: _localizations.thisYear,
                             dateLastYearLabel: _localizations.lastYear,
                             dateCustomLabel: _localizations.custom,
-                          ),
-
-                          const SizedBox(height: 10),
-                          // Leaves the room to the list while the keyboard is open.
-                          if (constraints.maxHeight >= 460)
-                            WhatsAppRemindersEntry(customers: () => _customers)
-                          else
-                            const SizedBox.shrink(),
-                          const SizedBox(height: 12),
-
-                          // Customer list
-                          Expanded(
-                            child: CustomerListWidget(
-                              customers: _customers,
-                              isLoading: _isLoading,
-                              searchQuery: _searchQuery,
-                              sortField: _sortField,
-                              sortAscending: _sortAscending,
-                              dateFilter: _dateFilter,
-                              customStartDate: _customStartDate,
-                              customEndDate: _customEndDate,
-                              onRefresh: _onPullRefresh,
-                              onCustomerTap: _showCustomerDetails,
-                              onCustomerLongPress: _showCustomerContextMenu,
-                              onFinanceTap: _openCustomerFinance,
-                              onTransactionsTap: _openCustomerTransactions,
-                              onCollectTap: _openCollectPayment,
-                              onReportTap: _openPendingReport,
-                              reportTooltip:
-                                  _localizations.customerPendingReport,
-                              emptyTitle: _localizations.noCustomersYet,
-                              emptySubtitle: _localizations.createFirstCustomer,
-                              noResultsTitle: _localizations.noResultsFound,
-                              noResultsSubtitle:
-                                  _localizations.tryDifferentSearch,
-                              pendingLabel: _localizations.syncPending
-                                  .toLowerCase(),
-                              birthdayTodayLabel:
-                                  _localizations.customerBirthdayToday,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+                          );
   }
 
   // ━━━ HEADER ━━━

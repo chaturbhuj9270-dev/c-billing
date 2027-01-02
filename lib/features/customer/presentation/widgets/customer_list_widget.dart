@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import '../../../../core/services/communication_service.dart';
 import 'customer_filter_widget.dart';
 import '../../domain/customer_birthday.dart';
+import '../../domain/customer_overview_pending.dart';
 import '../../offline/entities/customer_entity.dart' show birthDateFromValue;
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
@@ -32,6 +34,11 @@ class CustomerListWidget extends StatelessWidget {
   final void Function(Map<String, dynamic>)? onReportTap;
   final String reportTooltip;
 
+  /// Search and filters of the table on wide desktop windows.
+  final ValueChanged<String>? onSearchChanged;
+  final String searchHint;
+  final Widget? tableFilters;
+
   // Labels
   final String emptyTitle;
   final String emptySubtitle;
@@ -58,6 +65,9 @@ class CustomerListWidget extends StatelessWidget {
     this.onCollectTap,
     this.onReportTap,
     this.reportTooltip = 'Pending report',
+    this.onSearchChanged,
+    this.searchHint = '',
+    this.tableFilters,
     this.emptyTitle = 'No customers yet',
     this.emptySubtitle = 'Add your first customer to get started',
     this.noResultsTitle = 'No results found',
@@ -142,6 +152,8 @@ class CustomerListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DesktopCanvas.wide(context)) return _buildTable(context);
+
     // Show shimmer while loading
     if (isLoading && customers.isEmpty) {
       return _buildShimmerList();
@@ -172,32 +184,6 @@ class CustomerListWidget extends StatelessWidget {
     }
 
     final filtered = _filteredAndSortedCustomers;
-
-    if (DesktopCanvas.wide(context)) {
-      if (filtered.isEmpty) {
-        return RefreshIndicator(
-          color: AppColors.accent(context),
-          onRefresh: onRefresh,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                physics: AppScrollPhysics.alwaysScrollable(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: _buildEmptyState(
-                    context: context,
-                    icon: Icons.search_off_rounded,
-                    title: noResultsTitle,
-                    subtitle: noResultsSubtitle,
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      }
-      return _buildDesktopTable(context, filtered);
-    }
 
     // Empty state - no search results
     if (filtered.isEmpty) {
@@ -262,345 +248,177 @@ class CustomerListWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildDesktopTable(
-    BuildContext context,
-    List<Map<String, dynamic>> filtered,
-  ) {
-    final headerStyle = AppTextStyle(
-      fontFamily: 'Poppins',
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.6,
-      color: AppColors.mutedText(context),
-    );
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Row(
-              children: [
-                Expanded(flex: 3, child: Text('CUSTOMER', style: headerStyle)),
-                Expanded(flex: 2, child: Text('PHONE', style: headerStyle)),
-                Expanded(flex: 2, child: Text('LOCATION', style: headerStyle)),
-                Expanded(flex: 2, child: Text('PENDING', style: headerStyle)),
-                Expanded(flex: 2, child: Text('SYNC', style: headerStyle)),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'ACTIONS',
-                    textAlign: TextAlign.right,
-                    style: headerStyle,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppColors.border(context)),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.accent(context),
-              onRefresh: onRefresh,
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: filtered.length,
-                separatorBuilder: (_, _) =>
-                    Divider(height: 1, color: AppColors.border(context)),
-                itemBuilder: (context, index) {
-                  return _desktopRow(context, filtered[index]);
-                },
-              ),
-            ),
-          ),
-          Divider(height: 1, color: AppColors.border(context)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Showing ${filtered.length} of ${customers.length} customers',
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 12,
-                  color: AppColors.mutedText(context),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildTable(BuildContext context) {
+    final l = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final rows = _filteredAndSortedCustomers;
+    final onCollect = onCollectTap ?? onTransactionsTap;
+    String text(Map<String, dynamic> c, String key) =>
+        (c[key] ?? '').toString().trim();
+    String name(Map<String, dynamic> c) =>
+        '${c['firstName'] ?? ''} ${c['lastName'] ?? ''}'.trim();
+    String address(Map<String, dynamic> c) =>
+        text(c, 'address') == 'N/A' ? '' : text(c, 'address');
+    double pending(Map<String, dynamic> c) =>
+        (c['currentPendingAmount'] as num?)?.toDouble() ?? 0.0;
 
-  Widget _desktopRow(BuildContext context, Map<String, dynamic> customer) {
-    final firstName = (customer['firstName'] ?? '').toString();
-    final lastName = (customer['lastName'] ?? '').toString();
-    final fullName = '$firstName $lastName'.trim();
-    final contact = (customer['contact'] ?? '').toString();
-    final address = (customer['address'] ?? '').toString();
-    final pending = (customer['currentPendingAmount'] as num?)?.toDouble() ?? 0;
-    final hasPending = pending > 0;
-    final synced = customer['isSynced'] == true;
-    final cell = AppTextStyle(
-      fontFamily: 'Poppins',
-      fontSize: 13,
-      color: AppColors.secondaryText(context),
-    );
-    return InkWell(
-      onTap: () => onCustomerTap(customer),
-      onLongPress: onCustomerLongPress == null
-          ? null
-          : () => onCustomerLongPress!(customer),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: AppColors.accentSoft(context, 0.16),
-                    child: Text(
-                      (fullName.isEmpty ? '?' : fullName[0]).toUpperCase(),
-                      style: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.actionBright(context),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      fullName.isEmpty ? '—' : fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText(context),
-                      ),
-                    ),
-                  ),
-                ],
+    return AppDataTable<Map<String, dynamic>>(
+      id: 'customer',
+      rows: rows,
+      rowId: (c) => c['localId'] ?? c['id'] ?? c,
+      localizations: l,
+      sortedBy: switch (sortField) {
+        CustomerSortField.name => 'name',
+        CustomerSortField.createdDate => 'added',
+        CustomerSortField.pendingAmount => 'pending',
+      },
+      sortedAscending: sortAscending,
+      isLoading: isLoading && customers.isEmpty,
+      emptyState: customers.isEmpty
+          ? AppTableEmpty(
+              icon: Icons.people_outline_rounded,
+              title: emptyTitle,
+              subtitle: emptySubtitle,
+            )
+          : AppTableEmpty(
+              icon: Icons.search_off_rounded,
+              title: noResultsTitle,
+              subtitle: noResultsSubtitle,
+            ),
+      filterKey: (
+        searchQuery,
+        dateFilter,
+        customStartDate,
+        customEndDate,
+        sortField == CustomerSortField.pendingAmount,
+      ),
+      searchQuery: searchQuery,
+      searchHint: searchHint,
+      onSearchChanged: onSearchChanged,
+      filters: tableFilters,
+      onRefresh: onRefresh,
+      onRowTap: onCustomerTap,
+      onRowMenu: onCustomerLongPress,
+      columns: [
+        AppTableColumn(
+          id: 'name',
+          label: l.customer,
+          width: 180,
+          tightWidth: 120,
+          flex: 5,
+          canHide: false,
+          sortKey: (c) => name(c).toLowerCase(),
+          cell: (context, c, look) => TableCells.title(
+            context,
+            name(c),
+            chip:
+                isBirthdayOn(birthDateFromValue(c['birthDate']), DateTime.now())
+                ? TableCells.chip(
+                    context,
+                    birthdayTodayLabel,
+                    AppTheme.toneAmber,
+                  )
+                : null,
+            look: look,
+          ),
+          total: (context) =>
+              TableCells.text(context, l.total, weight: FontWeight.w700),
+        ),
+        AppTableColumn(
+          id: 'phone',
+          label: l.phone,
+          width: 116,
+          tightWidth: 108,
+          sortKey: (c) => text(c, 'contact'),
+          cell: (context, c, _) => TableCells.text(context, text(c, 'contact')),
+        ),
+        AppTableColumn(
+          id: 'address',
+          label: l.address,
+          width: 130,
+          tightWidth: 100,
+          flex: 4,
+          sortKey: (c) => address(c).toLowerCase(),
+          cell: (context, c, _) => TableCells.text(context, address(c)),
+        ),
+        AppTableColumn(
+          id: 'added',
+          label: l.tableAddedOn,
+          width: 112,
+          hiddenAtFirst: true,
+          descendingFirst: true,
+          sortKey: customerCreatedAt,
+          cell: (context, c, look) =>
+              TableCells.date(context, customerCreatedAt(c), look: look),
+        ),
+        AppTableColumn(
+          id: 'pending',
+          label: l.pending,
+          width: 132,
+          tightWidth: 104,
+          isNumber: true,
+          canHide: false,
+          sortKey: pending,
+          cell: (context, c, _) => TableCells.money(
+            context,
+            pending(c),
+            bold: pending(c) > 0,
+            color: pending(c) > 0
+                ? AppTheme.toneRose
+                : AppColors.mutedText(context),
+          ),
+          // Advances of other customers do not lower it, as in the summary.
+          total: (context) => TableCells.money(
+            context,
+            sumCustomerOverviewPending(rows),
+            bold: true,
+          ),
+        ),
+        TableCells.syncColumn(l, (c) => c['isSynced'] == true),
+        TableCells.actionsColumn(
+          l,
+          width: 306,
+          buttons: (context, c) => [
+            if (pending(c) > 0 && onCollect != null)
+              TableCells.mainAction(
+                context,
+                icon: Icons.currency_rupee_rounded,
+                label: l.tableCollect,
+                onTap: () => onCollect(c),
               ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Text(contact.isEmpty ? '—' : contact, style: cell),
-            ),
-            Expanded(
-              flex: 2,
-              child: Text(
-                address.isEmpty || address == 'N/A' ? '—' : address,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: cell,
+            if (pending(c) > 0 && onReportTap != null)
+              TableCells.action(
+                context,
+                icon: Icons.picture_as_pdf_rounded,
+                tooltip: reportTooltip,
+                color: AppTheme.toneRose,
+                onTap: () => onReportTap!(c),
               ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: hasPending
-                        ? AppTheme.toneRose.withValues(alpha: 0.12)
-                        : AppColors.accentSoft(context, 0.14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    hasPending
-                        ? MoneyFormat.rupee(pending)
-                        : 'No pending',
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: hasPending
-                          ? AppTheme.toneRose
-                          : AppColors.actionBright(context),
-                    ),
-                  ),
-                ),
+            if (text(c, 'contact').isNotEmpty)
+              CommunicationActionIcons(
+                phoneNumber: text(c, 'contact'),
+                iconSize: 15,
+                containerSize: 28,
+                spacing: 4,
               ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: synced
-                        ? AppColors.accentSoft(context, 0.14)
-                        : AppTheme.toneAmber.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    synced ? 'Synced' : pendingLabel,
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: synced
-                          ? AppColors.actionBright(context)
-                          : AppTheme.toneAmber,
-                    ),
-                  ),
-                ),
+            if (onFinanceTap != null)
+              TableCells.action(
+                context,
+                icon: Icons.account_balance_wallet_outlined,
+                tooltip: l.customerWallet,
+                color: AppColors.actionBright(context),
+                onTap: () => onFinanceTap!(c),
               ),
-            ),
-            Expanded(
-              flex: 2,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (hasPending &&
-                        (onCollectTap != null ||
-                            onTransactionsTap != null)) ...[
-                      _desktopCollectButton(
-                        context,
-                        onTap: () =>
-                            (onCollectTap ?? onTransactionsTap)!(customer),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    if (contact.isNotEmpty)
-                      CommunicationActionIcons(
-                        phoneNumber: contact,
-                        iconSize: 15,
-                        containerSize: 30,
-                        spacing: 6,
-                      ),
-                    if (hasPending && onReportTap != null) ...[
-                      const SizedBox(width: 6),
-                      Tooltip(
-                        message: reportTooltip,
-                        child: _roundAction(
-                          context,
-                          icon: Icons.picture_as_pdf_rounded,
-                          color: AppTheme.toneRose,
-                          onTap: () => onReportTap!(customer),
-                        ),
-                      ),
-                    ],
-                    if (onFinanceTap != null) ...[
-                      const SizedBox(width: 6),
-                      _roundAction(
-                        context,
-                        icon: Icons.account_balance_wallet_outlined,
-                        color: AppColors.actionBright(context),
-                        tooltip: AppLocalizations.of(
-                          LanguageService.instance.currentLanguage,
-                        ).customerWallet,
-                        onTap: () => onFinanceTap!(customer),
-                      ),
-                    ],
-                    if (onTransactionsTap != null) ...[
-                      const SizedBox(width: 6),
-                      _roundAction(
-                        context,
-                        icon: Icons.swap_horiz_rounded,
-                        color: AppTheme.toneAmber,
-                        tooltip: AppLocalizations.of(
-                          LanguageService.instance.currentLanguage,
-                        ).customerHistory,
-                        onTap: () => onTransactionsTap!(customer),
-                      ),
-                    ],
-                  ],
-                ),
+            if (onTransactionsTap != null)
+              TableCells.action(
+                context,
+                icon: Icons.swap_horiz_rounded,
+                tooltip: l.customerHistory,
+                color: AppTheme.toneAmber,
+                onTap: () => onTransactionsTap!(c),
               ),
-            ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _roundAction(
-    BuildContext context, {
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-    String? tooltip,
-  }) {
-    final button = Material(
-      color: AppTheme.transparent,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 30,
-          height: 30,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.14),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 15, color: color),
-        ),
-      ),
-    );
-    if (tooltip == null || tooltip.isEmpty) return button;
-    return Tooltip(message: tooltip, child: button);
-  }
-
-  Widget _desktopCollectButton(
-    BuildContext context, {
-    required VoidCallback onTap,
-  }) {
-    final accent = AppColors.action(context);
-    return Material(
-      color: accent,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.currency_rupee_rounded,
-                size: 14,
-                color: AppTheme.white,
-              ),
-              SizedBox(width: 2),
-              Text(
-                'Collect',
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  color: AppTheme.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 

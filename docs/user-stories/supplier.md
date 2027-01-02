@@ -1,6 +1,6 @@
 # Supplier (SUPP)
 
-Coverage: partial. Only how a purchase raises what the shop owes a supplier, the order of the supplier ledger, the agency name and supplier person, and searching the supplier list are described here. Adding a supplier while buying is in US-PURC-013. The other fields of the supplier form, deleting, payments, manual entries, return credits, filters and reports are not written yet.
+Coverage: partial. Only how a purchase raises what the shop owes a supplier, the order of the supplier ledger, the agency name and supplier person, searching the supplier list, and the supplier table on web and desktop are described here. Adding a supplier while buying is in US-PURC-013. The other fields of the supplier form, deleting, payments, manual entries, return credits, filters and reports are not written yet.
 
 ### US-SUPP-001: Add every purchase to the supplier ledger once
 Status: Implemented
@@ -80,17 +80,46 @@ As a shop owner or employee with access to Suppliers, I want to search by the ag
 
 Acceptance criteria:
 - Success: Given the supplier list, when I type a part of the agency name or of the supplier person, then the matching suppliers are shown.
-- Success (figures): Given a search for an agency or a person, when the list changes, then the number of suppliers and the pending amount above it are for the same suppliers.
+- Success (other details): Given the supplier list, when I type a part of the contact number, supplier code, email or GST number, then the matching suppliers are shown.
+- Success (figures): Given any search, when the list changes, then the number of suppliers and the pending amount above it are for the same suppliers, on phones and computers.
 - Validation: Capital and small letters make no difference.
 - Errors: None in code.
 - Empty states: Given nothing matches, then a message says that no results were found.
 - Permissions: Same as US-SUPP-003.
 
 Business rules:
-- The list also searches the contact number, supplier code, email and GST number. The figures above it do not search email and GST number.
+- The list and the figures use the same search.
 - For an older supplier, the middle name is not searched here (see Q-125).
 - When a supplier is chosen for a purchase, the person is not searched (see Q-128).
 
-Source: `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` (`SupplierListWidget._filteredAndSortedSuppliers`), `lib/features/supplier/presentation/widgets/supplier_summary_widget.dart` (`SupplierSummaryWidget._filteredSuppliers`)
+Source: `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` (`searchSuppliers`, `SupplierListWidget._filteredAndSortedSuppliers`), `lib/features/supplier/presentation/widgets/supplier_summary_widget.dart` (`SupplierSummaryWidget.build`)
 
-Inventory IDs: INV-SUPP-008
+Inventory IDs: INV-SUPP-008, INV-SUPP-009
+
+### US-SUPP-005: See my suppliers in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with access to Suppliers, I want my suppliers in a table on a computer, so that I see whom I have to pay.
+
+The rules of every table (sorting, pages, Compact, Columns) are in US-CORE-017, US-CORE-018 and US-CORE-020.
+
+Acceptance criteria:
+- Success: Given the Suppliers page in a wide window, when it opens, then each supplier is a row with Code, Supplier with the supplier person below, Phone, Address, GST Number, Pending payable, Sync and Actions.
+- Success (total): Given the table, then the total of Pending payable is the same amount as in the figures above it.
+- Success (pay): Given a supplier I owe money, when I press "Pay" on the row, then the window to record a payment opens.
+- Success (buttons): Given a row, then it has a button for the supplier ledger and, with a phone number, for a call, an SMS and WhatsApp.
+- Success (open): Given a row, when I press it, then the supplier opens for editing. A right-click or long press opens a menu with Supplier ledger, recording a payment when something is due, Edit, Call and Delete.
+- Validation: Given 0.009 or less is pending, then the row has no "Pay".
+- Errors: None in code.
+- Empty states: Given no suppliers, then "No suppliers yet" and "Create your first supplier to get started" are shown. Given none matches, then "No results found" and "Try a different search" are shown.
+- Permissions: Same as US-SUPP-003.
+
+Business rules:
+- The search is the one of US-SUPP-004.
+- The total counts only amounts above 0. Money paid in advance to one supplier does not lower it.
+- A supplier that is not active has "Inactive" by its name. The supplier person is then in the tooltip.
+- Email and Added On are hidden at first. Supplier, Pending payable and Actions cannot be hidden.
+
+Source: `lib/features/supplier/presentation/widgets/supplier_list_widget.dart` (`SupplierListWidget._buildTable`), `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart` (`_EnhancedSupplierPageState.build`, `_showContextMenu`, `_openRecordPayment`, `_openSupplierLedger`), `lib/features/supplier/presentation/widgets/supplier_summary_widget.dart` (`SupplierSummaryWidget._totalPendingPayable`), `lib/core/services/communication_service.dart` (`CommunicationActionIcons`)
+
+Inventory IDs: INV-SUPP-010, INV-SUPP-011, INV-SUPP-012, INV-SUPP-013

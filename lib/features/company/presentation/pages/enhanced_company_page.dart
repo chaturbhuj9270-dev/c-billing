@@ -720,7 +720,10 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                   searchQuery: _searchQuery,
                 ),
               ),
-              // Filter widget
+              // The table has its own search and sorts by its headings.
+              if (DesktopCanvas.wide(context))
+                const SizedBox(height: 16)
+              else
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: CompanyFilterWidget(
@@ -744,6 +747,8 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     companies: _companies,
                     isLoading: _isLoading,
                     searchQuery: _searchQuery,
+                    onSearchChanged: (q) => setState(() => _searchQuery = q),
+                    searchHint: 'Search companies...',
                     sortField: _sortField,
                     sortAscending: _sortAscending,
                     onRefresh: _onPullRefresh,

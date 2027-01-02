@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import '../../../../core/services/communication_service.dart';
 import 'supplier_filter_widget.dart';
@@ -7,6 +11,31 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+
+/// Suppliers that match [query]. Used by the list and its summary, so both
+/// always describe the same suppliers.
+List<Map<String, dynamic>> searchSuppliers(
+  List<Map<String, dynamic>> suppliers,
+  String query,
+) {
+  if (query.isEmpty) return suppliers;
+  final q = query.toLowerCase();
+  return suppliers
+      .where(
+        (s) => [
+          '${s['firstName'] ?? ''} ${s['lastName'] ?? ''}',
+          for (final key in const [
+            'contactPerson',
+            'contact',
+            'supplierCode',
+            'email',
+            'gstNumber',
+          ])
+            (s[key] ?? '').toString(),
+        ].any((text) => text.toLowerCase().contains(q)),
+      )
+      .toList();
+}
 
 /// Supplier list with customer-parity card chrome (icons, pending panel, sync).
 class SupplierListWidget extends StatelessWidget {
@@ -23,6 +52,10 @@ class SupplierListWidget extends StatelessWidget {
   final String? pendingPayableLabel;
   final String? viewLedgerLabel;
   final String pendingLabel;
+
+  /// Search of the table on wide desktop windows.
+  final ValueChanged<String>? onSearchChanged;
+  final String searchHint;
 
   final String emptyTitle;
   final String emptySubtitle;
@@ -44,6 +77,8 @@ class SupplierListWidget extends StatelessWidget {
     this.pendingPayableLabel,
     this.viewLedgerLabel,
     this.pendingLabel = 'pending',
+    this.onSearchChanged,
+    this.searchHint = '',
     this.emptyTitle = 'No suppliers yet',
     this.emptySubtitle = 'Add your first supplier to get started',
     this.noResultsTitle = 'No results found',
@@ -51,29 +86,7 @@ class SupplierListWidget extends StatelessWidget {
   });
 
   List<Map<String, dynamic>> get _filteredAndSortedSuppliers {
-    var filtered = suppliers.toList();
-
-    if (searchQuery.isNotEmpty) {
-      final query = searchQuery.toLowerCase();
-      filtered = filtered.where((s) {
-        final firstName = (s['firstName'] ?? '').toString().toLowerCase();
-        final lastName = (s['lastName'] ?? '').toString().toLowerCase();
-        final person = (s['contactPerson'] ?? '').toString().toLowerCase();
-        final contact = (s['contact'] ?? '').toString().toLowerCase();
-        final supplierCode = (s['supplierCode'] ?? '').toString().toLowerCase();
-        final email = (s['email'] ?? '').toString().toLowerCase();
-        final gstNumber = (s['gstNumber'] ?? '').toString().toLowerCase();
-        final fullName = '$firstName $lastName';
-        return firstName.contains(query) ||
-            lastName.contains(query) ||
-            fullName.contains(query) ||
-            person.contains(query) ||
-            contact.contains(query) ||
-            supplierCode.contains(query) ||
-            email.contains(query) ||
-            gstNumber.contains(query);
-      }).toList();
-    }
+    final filtered = searchSuppliers(suppliers, searchQuery).toList();
 
     filtered.sort((a, b) {
       int result;
@@ -114,6 +127,8 @@ class SupplierListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DesktopCanvas.wide(context)) return _buildTable(context);
+
     if (isLoading && suppliers.isEmpty) {
       return _buildShimmerList();
     }
@@ -194,6 +209,190 @@ class SupplierListWidget extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget _buildTable(BuildContext context) {
+    final l = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final rows = _filteredAndSortedSuppliers;
+    String text(Map<String, dynamic> s, String key) =>
+        (s[key] ?? '').toString().trim();
+    String name(Map<String, dynamic> s) =>
+        '${s['firstName'] ?? ''} ${s['lastName'] ?? ''}'.trim();
+    String address(Map<String, dynamic> s) =>
+        text(s, 'address') == 'N/A' ? '' : text(s, 'address');
+    double pending(Map<String, dynamic> s) =>
+        (s['pendingPayable'] as num?)?.toDouble() ?? 0.0;
+
+    return AppDataTable<Map<String, dynamic>>(
+      id: 'supplier',
+      rows: rows,
+      rowId: (s) => s['localId'] ?? s['id'] ?? s,
+      localizations: l,
+      sortedBy: switch (sortField) {
+        SupplierSortField.name => 'name',
+        SupplierSortField.createdDate => 'added',
+        SupplierSortField.contact => 'phone',
+        SupplierSortField.supplierCode => 'code',
+      },
+      sortedAscending: sortAscending,
+      isLoading: isLoading && suppliers.isEmpty,
+      emptyState: suppliers.isEmpty
+          ? AppTableEmpty(
+              icon: Icons.local_shipping_outlined,
+              title: emptyTitle,
+              subtitle: emptySubtitle,
+            )
+          : AppTableEmpty(
+              icon: Icons.search_off_rounded,
+              title: noResultsTitle,
+              subtitle: noResultsSubtitle,
+            ),
+      filterKey: searchQuery,
+      searchQuery: searchQuery,
+      searchHint: searchHint,
+      onSearchChanged: onSearchChanged,
+      onRefresh: onRefresh,
+      onRowTap: onSupplierTap,
+      onRowMenu: onSupplierLongPress,
+      columns: [
+        AppTableColumn(
+          id: 'code',
+          label: l.stockCodeLabel,
+          width: 76,
+          tightWidth: 60,
+          sortKey: (s) => TableCells.codeKey(s['supplierCode']),
+          cell: (context, s, _) => TableCells.text(
+            context,
+            text(s, 'supplierCode').isEmpty ? '' : '#${text(s, 'supplierCode')}',
+            color: AppColors.secondaryText(context),
+          ),
+        ),
+        AppTableColumn(
+          id: 'name',
+          label: l.supplier,
+          width: 180,
+          tightWidth: 140,
+          flex: 5,
+          canHide: false,
+          sortKey: (s) => name(s).toLowerCase(),
+          cell: (context, s, look) => TableCells.title(
+            context,
+            name(s),
+            sub: text(s, 'contactPerson'),
+            chip: s['isActive'] as bool? ?? true
+                ? null
+                : TableCells.chip(
+                    context,
+                    l.tableInactive,
+                    AppColors.mutedText(context),
+                    message: text(s, 'contactPerson'),
+                  ),
+            look: look,
+          ),
+          total: (context) =>
+              TableCells.text(context, l.total, weight: FontWeight.w700),
+        ),
+        AppTableColumn(
+          id: 'phone',
+          label: l.phone,
+          width: 116,
+          tightWidth: 108,
+          sortKey: (s) => text(s, 'contact'),
+          cell: (context, s, _) => TableCells.text(context, text(s, 'contact')),
+        ),
+        AppTableColumn(
+          id: 'address',
+          label: l.address,
+          width: 120,
+          tightWidth: 90,
+          flex: 4,
+          sortKey: (s) => address(s).toLowerCase(),
+          cell: (context, s, _) => TableCells.text(context, address(s)),
+        ),
+        AppTableColumn(
+          id: 'gst',
+          label: l.gstNumber,
+          width: 158,
+          tightWidth: 148,
+          sortKey: (s) => text(s, 'gstNumber').toLowerCase(),
+          cell: (context, s, _) =>
+              TableCells.text(context, text(s, 'gstNumber')),
+        ),
+        AppTableColumn(
+          id: 'email',
+          label: l.email,
+          width: 170,
+          hiddenAtFirst: true,
+          sortKey: (s) => text(s, 'email').toLowerCase(),
+          cell: (context, s, _) => TableCells.text(context, text(s, 'email')),
+        ),
+        AppTableColumn(
+          id: 'added',
+          label: l.tableAddedOn,
+          width: 112,
+          hiddenAtFirst: true,
+          descendingFirst: true,
+          sortKey: (s) => s['createdAt'] as DateTime?,
+          cell: (context, s, look) =>
+              TableCells.date(context, s['createdAt'] as DateTime?, look: look),
+        ),
+        AppTableColumn(
+          id: 'pending',
+          label: pendingPayableLabel ?? l.pendingPayable,
+          width: 140,
+          tightWidth: 116,
+          isNumber: true,
+          canHide: false,
+          sortKey: pending,
+          cell: (context, s, _) => TableCells.money(
+            context,
+            pending(s),
+            bold: pending(s) > 0.009,
+            color: pending(s) > 0.009
+                ? AppTheme.toneRose
+                : AppColors.mutedText(context),
+          ),
+          // Only what is still to be paid, as in the summary.
+          total: (context) => TableCells.money(
+            context,
+            rows.fold<double>(
+              0,
+              (sum, s) => pending(s) > 0 ? sum + pending(s) : sum,
+            ),
+            bold: true,
+          ),
+        ),
+        TableCells.syncColumn(l, (s) => s['isSynced'] as bool? ?? true),
+        TableCells.actionsColumn(
+          l,
+          width: 226,
+          buttons: (context, s) => [
+            if (pending(s) > 0.009 && onPayTap != null)
+              TableCells.mainAction(
+                context,
+                icon: Icons.payments_rounded,
+                label: l.tablePay,
+                onTap: () => onPayTap!(s),
+              ),
+            if (onLedgerTap != null)
+              TableCells.action(
+                context,
+                icon: Icons.swap_horiz_rounded,
+                tooltip: viewLedgerLabel ?? l.viewSupplierLedger,
+                color: AppTheme.toneAmber,
+                onTap: () => onLedgerTap!(s),
+              ),
+            if (text(s, 'contact').isNotEmpty)
+              CommunicationActionIcons(
+                phoneNumber: text(s, 'contact'),
+                iconSize: 15,
+                containerSize: 28,
+                spacing: 4,
+              ),
+          ],
+        ),
+      ],
     );
   }
 

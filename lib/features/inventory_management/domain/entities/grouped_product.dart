@@ -18,6 +18,9 @@ class ProductSubEntry {
   final int? batchId;
   final DateTime? expiryDate;
 
+  /// Batch or lot number printed by the maker, when it was entered.
+  final String? batchNumber;
+
   /// Stock / base unit (Kg, Tablet, Pcs…).
   final String? unit;
 
@@ -54,6 +57,7 @@ class ProductSubEntry {
     this.modelName,
     this.batchId,
     this.expiryDate,
+    this.batchNumber,
     this.unit,
     this.packUnit,
     this.unitsPerPack = 1,
@@ -417,6 +421,7 @@ class GroupedProduct {
             : null,
         batchId: batch.id as int?,
         expiryDate: batch.expiryDate as DateTime?,
+        batchNumber: (batch.batchNumber as String?)?.trim(),
         unit: resolvedUnit,
         packUnit: (productPack != null && productPack.isNotEmpty)
             ? productPack

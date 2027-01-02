@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -171,47 +172,12 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          height: 38,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: AppColors.chipFill(context),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (filter, label) in options)
-                Material(
-                  color: filter == selected
-                      ? AppColors.action(context)
-                      : AppTheme.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => filter == PurchaseDateFilter.custom
-                        ? _showCustomDatePicker(context)
-                        : widget.onDateFilterChanged(filter),
-                    child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 11),
-                      alignment: Alignment.center,
-                      child: Text(
-                        label,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: filter == selected
-                              ? AppTheme.white
-                              : AppColors.secondaryText(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        AppTableSegments(
+          options: options,
+          selected: selected,
+          onSelected: (filter) => filter == PurchaseDateFilter.custom
+              ? _showCustomDatePicker(context)
+              : widget.onDateFilterChanged(filter),
         ),
         const SizedBox(width: 8),
         _buildSupplierDropdown(),

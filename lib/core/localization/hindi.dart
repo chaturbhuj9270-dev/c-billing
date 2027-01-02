@@ -2321,6 +2321,25 @@ class HindiLocalization {
   static String debitNoteIssued(String number) =>
       'रिटर्न सेव हुआ। डेबिट नोट $number';
 
+  // Tables on desktop
+  static const String tableActions = 'कार्रवाई';
+  static const String tableTitle = 'शीर्षक';
+  static const String tableType = 'प्रकार';
+  static const String tableStatus = 'स्थिति';
+  static const String tableDue = 'बाकी';
+  static const String tableAdvance = 'अग्रिम';
+  static const String tableAddedOn = 'जोड़ने की तारीख';
+  static const String tableInactive = 'निष्क्रिय';
+  static const String tablePay = 'भुगतान करें';
+  static const String tableCollect = 'वसूल करें';
+  static const String tableInvoice = 'बिल';
+  static const String tableMore = 'और';
+  static const String tableReason = 'कारण';
+  static const String tableNumber = 'नंबर';
+  static const String tablePaidTo = 'किसे दिया';
+  static String showingRows(int shown, int total) =>
+      '$total में से $shown दिख रहे हैं';
+
   // Supplier ledger
   static const String supplierLedger = 'सप्लायर लेजर';
   static const String pendingPayable = 'बकाया देय';

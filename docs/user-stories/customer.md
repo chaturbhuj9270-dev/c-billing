@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, looking for missing ledger entries, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, looking for missing ledger entries, the WhatsApp reminders for pending amounts, and the customer table with its filters on web and desktop are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -298,3 +298,55 @@ Business rules:
 Source: `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`_syncAndLoadTransactions`), `lib/features/customer/data/services/customer_transaction_sync_service.dart` (`CustomerTransactionSyncService.mayLoadFullLedger`, `forceFullRefresh`, `resetSyncState`)
 
 Inventory IDs: INV-CUST-034
+
+### US-CUST-013: See my customers in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with access to Customers, I want my customers in a table on a computer, so that I see who owes money.
+
+The rules of every table (sorting, pages, Compact, Columns) are in US-CORE-017, US-CORE-018 and US-CORE-020.
+
+Acceptance criteria:
+- Success: Given the Customers page in a wide window, when it opens, then each customer is a row with Customer, Phone, Address, Pending, Sync and Actions. The one added last is first.
+- Success (total): Given the table, then the total of Pending is the same amount as "Pending Amount" above it.
+- Success (collect): Given a customer who owes money, when I press "Collect" on the row, then the window to receive a payment opens. Beside it is the button for the pending report (US-CUST-011).
+- Success (buttons): Given a row, then it has buttons for the wallet and the history and, with a phone number, for a call, an SMS and WhatsApp.
+- Success (search): Given a text in the search, then customers stay with it in the first or last name or the phone number.
+- Success (open): Given a row, when I press it, then the details open. A right-click or long press opens a menu to see the details or the balance, collect when something is pending, edit and delete.
+- Validation: Given nothing is pending, then the row has no "Collect" and no pending report.
+- Errors: None in code.
+- Empty states: Given no customers, then "No customers yet" and "Create your first customer to get started" are shown. Given none matches, then "No results found" and "Try a different search" are shown.
+- Permissions: Same as US-CUST-001.
+
+Business rules:
+- The total counts only amounts above 0. Money paid in advance by one customer does not lower it.
+- On the birthday of a customer, "Birthday today" is by the name.
+- Added On is hidden at first. Customer, Pending and Actions cannot be hidden.
+
+Source: `lib/features/customer/presentation/widgets/customer_list_widget.dart` (`CustomerListWidget._buildTable`, `_filteredAndSortedCustomers`), `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`_EnhancedCustomerPageState.build`, `_showCustomerContextMenu`), `lib/features/customer/domain/customer_overview_pending.dart` (`sumCustomerOverviewPending`)
+
+Inventory IDs: INV-CUST-035, INV-CUST-036, INV-CUST-037, INV-CUST-038
+
+### US-CUST-014: Filter the customer table
+Status: Implemented
+
+As a shop owner or employee with access to Customers, I want to see only customers with a pending amount or those added in a period, so that I work through the right ones.
+
+Acceptance criteria:
+- Success (pending): Given the customer table (US-CUST-013), when I press "Pending Amount" in the bar, then only customers whose pending amount is not 0 are shown. Pressing it again shows all.
+- Success (period): Given All, This Month, This Year, Last Year and Custom, when I choose one, then only customers added in that period are shown. Custom opens the calendar (US-CORE-013).
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given none matches, then "No results found" is shown.
+- Permissions: Same as US-CUST-001.
+
+Business rules:
+- "Pending Amount" also shows customers who paid in advance, because their amount is below 0.
+- It does not change the order of the table. The heading Pending sorts.
+- A customer without a date of adding is hidden while a period is chosen.
+- The number of customers above the table follows the search and the period, but not "Pending Amount".
+- On phones and in narrower windows "Pending Amount" is a choice for sorting that hides customers with 0 too.
+
+Source: `lib/features/customer/presentation/widgets/customer_filter_widget.dart` (`_CustomerFilterWidgetState._buildToolbar`, `customerDateFilterRange`, `customerCreatedInRange`), `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`_EnhancedCustomerPageState._buildFilters`), `lib/features/customer/presentation/widgets/customer_list_widget.dart` (`CustomerListWidget._filteredAndSortedCustomers`), `lib/features/customer/presentation/widgets/customer_summary_widget.dart` (`CustomerSummaryWidget._filteredCustomers`)
+
+Inventory IDs: INV-CUST-039, INV-CUST-040

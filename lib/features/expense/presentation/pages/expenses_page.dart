@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:intl/intl.dart';
 import '../../domain/expense_math.dart';
 import '../../offline/controllers/expense_offline_controller.dart';
@@ -192,13 +193,15 @@ class _ExpensesPageState extends State<ExpensesPage>
 
   @override
   Widget build(BuildContext context) {
+    final wide = DesktopCanvas.wide(context);
     return Scaffold(
       backgroundColor: ShellBackdrop.page(context),
       body: Column(
         children: [
           _buildHeader(),
           Expanded(
-            child: _isLoading
+            // The table stays while it loads, so its search keeps the cursor.
+            child: _isLoading && !wide
                 ? Center(
                     child: CircularProgressIndicator(
                       color: AppColors.accent(context),
@@ -211,8 +214,12 @@ class _ExpensesPageState extends State<ExpensesPage>
                       child: Column(
                         children: [
                           _buildSummarySection(),
-                          _buildFilterSection(),
-                          Expanded(child: _buildExpensesList()),
+                          if (wide)
+                            Expanded(child: _buildExpensesTable())
+                          else ...[
+                            _buildFilterSection(),
+                            Expanded(child: _buildExpensesList()),
+                          ],
                         ],
                       ),
                     ),
@@ -243,6 +250,7 @@ class _ExpensesPageState extends State<ExpensesPage>
               ),
             ],
           ),
+        if (!DesktopCanvas.wide(context))
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
@@ -300,7 +308,7 @@ class _ExpensesPageState extends State<ExpensesPage>
   }
 
   // Report button: PDF or Excel of exactly what the screen is showing.
-  Widget _buildReportButton() {
+  Widget _buildReportButton({double size = 44}) {
     final accent = AppColors.action(context);
     return PopupMenuButton<UnifiedExportFormat>(
       tooltip: _t.generateReport,
@@ -324,12 +332,12 @@ class _ExpensesPageState extends State<ExpensesPage>
           ),
       ],
       child: Container(
-        width: 44,
-        height: 44,
+        width: size,
+        height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(size < 44 ? 10 : 14),
           border: Border.all(color: accent.withValues(alpha: 0.45)),
         ),
         child: _reporting
@@ -427,8 +435,20 @@ class _ExpensesPageState extends State<ExpensesPage>
               ],
             ),
             const SizedBox(height: 16),
-            _buildCategoryBreakdown(),
-            _buildPaymentBreakdown(),
+            // Side by side in a wide window, so the table has more room.
+            if (DesktopCanvas.wide(context))
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(flex: 3, child: _buildCategoryBreakdown()),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 2, child: _buildPaymentBreakdown()),
+                ],
+              )
+            else ...[
+              _buildCategoryBreakdown(),
+              _buildPaymentBreakdown(),
+            ],
           ],
         ),
       );
@@ -661,7 +681,10 @@ class _ExpensesPageState extends State<ExpensesPage>
             },
             child: Container(
               width: cardWidth,
-              padding: EdgeInsets.all(cardPadding),
+              // The border of the selected card is 1 px wider.
+              padding: EdgeInsets.all(
+                _selectedCategory == category ? cardPadding - 1 : cardPadding,
+              ),
               decoration: BoxDecoration(
                 color: _selectedCategory == category
                     ? AppColors.action(context).withValues(alpha: 0.1)
@@ -878,6 +901,183 @@ class _ExpensesPageState extends State<ExpensesPage>
     await PullToRefresh.syncAndReload(
       entities: liveRefreshEntities,
       reload: _loadExpenses,
+    );
+  }
+
+  /// Expense list of wide desktop windows.
+  Widget _buildExpensesTable() {
+    final l = _t;
+    void filter(VoidCallback change) {
+      setState(change);
+      _loadExpenses();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: AppDataTable<ExpenseEntity>(
+        id: 'expense',
+        rows: _expenses,
+        rowId: (e) => e.id,
+        localizations: l,
+        sortedBy: 'date',
+        amountOf: (e) => ExpenseMath.isActive(e) ? e.amount : 0,
+        // Only the first time. A new search or filter keeps the rows until
+        // the new ones are there.
+        isLoading: _isLoading && _expenses.isEmpty,
+        // The page opens on this month, so that alone is not a search.
+        emptyState:
+            _searchQuery.isNotEmpty ||
+                _selectedCategory != null ||
+                (_selectedDateFilter != ExpenseDateFilter.all &&
+                    _selectedDateFilter != ExpenseDateFilter.thisMonth)
+            ? AppTableEmpty(
+                icon: Icons.search_off_rounded,
+                title: l.noResultsFound,
+                subtitle: l.tryDifferentSearch,
+              )
+            : const AppTableEmpty(
+          icon: Icons.receipt_long_rounded,
+          title: 'No Expenses Yet',
+          subtitle: 'Start tracking your business expenses\nby adding your first expense',
+        ),
+        filterKey: (
+          _searchQuery,
+          _selectedDateFilter,
+          _selectedCategory,
+          _customStartDate,
+          _customEndDate,
+        ),
+        searchQuery: _searchQuery,
+        searchHint: 'Search expenses...',
+        onSearchChanged: (value) {
+          _searchController.text = value;
+          filter(() => _searchQuery = value);
+        },
+        filters: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTableSegments(
+              options: const [
+                (ExpenseDateFilter.all, 'All'),
+                (ExpenseDateFilter.thisMonth, 'This Month'),
+                (ExpenseDateFilter.thisYear, 'This Year'),
+                (ExpenseDateFilter.lastYear, 'Last Year'),
+                (ExpenseDateFilter.custom, 'Custom'),
+              ],
+              selected: _selectedDateFilter,
+              onSelected: (value) => value == ExpenseDateFilter.custom
+                  ? _showCustomDatePicker()
+                  : filter(() => _selectedDateFilter = value),
+            ),
+            const SizedBox(width: 8),
+            AppTablePicker<ExpenseCategory?>(
+              icon: Icons.category_outlined,
+              options: [
+                (null, 'All Categories'),
+                for (final category in ExpenseCategory.values)
+                  (category, category.displayName),
+              ],
+              selected: _selectedCategory,
+              onSelected: (category) =>
+                  filter(() => _selectedCategory = category),
+            ),
+          ],
+        ),
+        toolbarActions: [_buildReportButton(size: 38)],
+        onRefresh: _onPullRefresh,
+        onRowTap: _showExpenseDetails,
+        onRowMenu: _showEditExpenseSheet,
+        columns: [
+          AppTableColumn(
+            id: 'date',
+            label: l.date,
+            width: 112,
+            tightWidth: 100,
+            descendingFirst: true,
+            sortKey: (e) => e.expenseDate,
+            cell: (context, e, look) =>
+                TableCells.date(context, e.expenseDate, look: look),
+          ),
+          AppTableColumn(
+            id: 'title',
+            label: l.tableTitle,
+            width: 170,
+            tightWidth: 120,
+            flex: 5,
+            canHide: false,
+            sortKey: (e) => e.title.toLowerCase(),
+            cell: (context, e, look) =>
+                TableCells.title(context, e.title, look: look),
+            total: (context) =>
+                TableCells.text(context, l.total, weight: FontWeight.w700),
+          ),
+          AppTableColumn(
+            id: 'category',
+            label: l.category,
+            width: 140,
+            tightWidth: 110,
+            flex: 3,
+            sortKey: (e) => e.category.displayName.toLowerCase(),
+            cell: (context, e, _) => TableCells.text(
+              context,
+              '${e.category.icon}  ${e.category.displayName}',
+            ),
+          ),
+          AppTableColumn(
+            id: 'vendor',
+            label: l.tablePaidTo,
+            width: 120,
+            tightWidth: 90,
+            flex: 3,
+            sortKey: (e) => (e.vendorName ?? '').toLowerCase(),
+            cell: (context, e, _) => TableCells.text(context, e.vendorName),
+          ),
+          AppTableColumn(
+            id: 'payment',
+            label: l.expPaidVia,
+            width: 116,
+            tightWidth: 90,
+            sortKey: (e) => (e.paymentMethod ?? '').toLowerCase(),
+            cell: (context, e, _) => TableCells.text(context, e.paymentMethod),
+          ),
+          AppTableColumn(
+            id: 'amount',
+            label: l.amount,
+            width: 120,
+            tightWidth: 100,
+            isNumber: true,
+            canHide: false,
+            sortKey: (e) => e.amount,
+            cell: (context, e, _) =>
+                TableCells.money(context, e.amount, bold: true),
+            total: (context) =>
+                TableCells.money(context, _totalExpenses, bold: true),
+          ),
+          TableCells.syncColumn(
+            l,
+            (e) => e.syncStatus == ExpenseSyncStatus.synced,
+          ),
+          TableCells.actionsColumn(
+            l,
+            width: 84,
+            buttons: (context, e) => [
+              TableCells.action(
+                context,
+                icon: Icons.edit_outlined,
+                tooltip: l.edit,
+                onTap: () => _showEditExpenseSheet(e),
+              ),
+              TableCells.action(
+                context,
+                icon: Icons.delete_outline_rounded,
+                tooltip: l.delete,
+                color: AppTheme.red,
+                onTap: () => _deleteExpense(e),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

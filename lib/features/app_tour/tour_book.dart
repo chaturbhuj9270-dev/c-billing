@@ -838,9 +838,9 @@ class TourBook {
     TourWord(
       (t) => ['Select batch', t.batch],
       const TourText(
-        'One batch is one lot you bought. Choose which lot to use.',
-        'एक बैच यानी एक बार खरीदा माल। चुनें कि कौन सा लेना है।',
-        'एक बॅच म्हणजे एकदा खरेदी केलेला माल. कोणता घ्यायचा ते निवडा.',
+        'One batch is one lot you bought. It can have its own number and expiry date.',
+        'एक बैच यानी एक बार खरीदा माल। उसका अपना नंबर और एक्सपायरी तारीख हो सकती है।',
+        'एक बॅच म्हणजे एकदा खरेदी केलेला माल. त्याचा स्वतःचा नंबर आणि एक्सपायरी तारीख असू शकते.',
       ),
     ),
     TourWord(
@@ -1910,6 +1910,8 @@ class TourBook {
         t.recordSupplierPayment,
         'Receive Payment',
         'Collect',
+        t.tableCollect,
+        t.tablePay,
         t.markSalaryPaid,
         t.salaryPaymentDone,
       ],

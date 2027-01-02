@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -592,9 +593,9 @@ class _BillsListPageState extends State<BillsListPage>
           final byDate = a.billDate.compareTo(b.billDate);
           return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
         case 'highest':
-          return b.totalAmount.compareTo(a.totalAmount);
+          return b.finalAmount.compareTo(a.finalAmount);
         case 'lowest':
-          return a.totalAmount.compareTo(b.totalAmount);
+          return a.finalAmount.compareTo(b.finalAmount);
         default:
           final byDate = b.billDate.compareTo(a.billDate);
           return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
@@ -710,10 +711,14 @@ class _BillsListPageState extends State<BillsListPage>
                             children: [
                               // Stats cards
                               _buildStatsSection(),
-                              // Search and filter
-                              _buildSearchAndFilterSection(),
-                              // Bills list
-                              Expanded(child: _buildBillsList()),
+                              if (DesktopCanvas.wide(context))
+                                Expanded(child: _buildBillsTable())
+                              else ...[
+                                // Search and filter
+                                _buildSearchAndFilterSection(),
+                                // Bills list
+                                Expanded(child: _buildBillsList()),
+                              ],
                             ],
                           ),
                         ),
@@ -1249,6 +1254,250 @@ class _BillsListPageState extends State<BillsListPage>
           final bill = _filteredBills[index];
           return _buildBillCard(bill);
         },
+      ),
+    );
+  }
+
+  Widget _buildTableFilters() {
+    final l = _localizations;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTableSegments(
+          options: [
+            (_BillDateFilter.none, l.all),
+            (_BillDateFilter.today, l.today),
+            (_BillDateFilter.thisWeek, l.thisWeek),
+            (_BillDateFilter.thisMonth, l.thisMonth),
+            (_BillDateFilter.thisYear, l.thisYear),
+            (
+              _BillDateFilter.custom,
+              _dateFilter == _BillDateFilter.custom &&
+                      _startDate != null &&
+                      _endDate != null
+                  ? '${DateFormat('dd MMM').format(_startDate!)} – ${DateFormat('dd MMM').format(_endDate!)}'
+                  : l.custom,
+            ),
+          ],
+          selected: _dateFilter,
+          onSelected: (filter) => switch (filter) {
+            _BillDateFilter.none => _clearDateFilter(),
+            _BillDateFilter.custom => _showDateFilterDialog(),
+            _ => _setDateFilter(filter),
+          },
+        ),
+        const SizedBox(width: 8),
+        AppTableButton(
+          icon: Icons.assignment_return_outlined,
+          label: l.returns,
+          selected: _showReturnedOnly,
+          onPressed: _toggleReturnFilter,
+        ),
+      ],
+    );
+  }
+
+  /// Invoice list of wide desktop windows. An invoice keeps its amount after a
+  /// return, so the returned value has its own column and the last one is what
+  /// was really sold. Its total is the "Total sales" above.
+  Widget _buildBillsTable() {
+    final l = _localizations;
+    String customer(Bill b) => (b.customerName?.trim().isNotEmpty ?? false)
+        ? b.customerName!.trim()
+        : l.walkInCustomer;
+    double net(Bill b) => SaleReturnMath.netSales(
+      finalAmount: b.finalAmount,
+      returnedValue: b.totalReturnedAmount,
+    );
+    double sum(double Function(Bill b) of) =>
+        _filteredBills.fold(0.0, (total, b) => total + of(b));
+    final byAmount = _sortOrder == 'highest' || _sortOrder == 'lowest';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: AppDataTable<Bill>(
+        id: 'invoice',
+        rows: _filteredBills,
+        rowId: (b) => b.id,
+        localizations: l,
+        sortedBy: byAmount ? 'amount' : 'date',
+        sortedAscending: _sortOrder == 'oldest' || _sortOrder == 'lowest',
+        // The report lists the invoices in the same order.
+        onSort: (column, ascending) {
+          if (column != 'date' && column != 'amount') return;
+          setState(() {
+            _sortOrder = column == 'date'
+                ? (ascending ? 'oldest' : 'newest')
+                : (ascending ? 'lowest' : 'highest');
+            _applySorting();
+          });
+        },
+        amountOf: net,
+        emptyState: AppTableEmpty(
+          icon: Icons.receipt_long_outlined,
+          title: l.noBillsFound,
+        ),
+        filterKey: (
+          _searchController.text,
+          _dateFilter,
+          _startDate,
+          _endDate,
+          _showReturnedOnly,
+        ),
+        searchQuery: _searchController.text,
+        searchHint: l.searchBills,
+        onSearchChanged: (query) {
+          _searchController.text = query;
+          _filterBills(query);
+        },
+        filters: _buildTableFilters(),
+        onRefresh: _onPullRefresh,
+        onRowTap: _showBillDetails,
+        columns: [
+          AppTableColumn(
+            id: 'date',
+            label: l.date,
+            width: 108,
+            tightWidth: 100,
+            canHide: false,
+            descendingFirst: true,
+            sortKey: (b) => b.billDate,
+            cell: (context, b, look) => TableCells.date(
+              context,
+              b.billDate,
+              withTime: true,
+              look: look,
+            ),
+          ),
+          AppTableColumn(
+            id: 'number',
+            label: l.billNo,
+            width: 132,
+            tightWidth: 130,
+            flex: 3,
+            canHide: false,
+            sortKey: (b) => b.billNumber.toLowerCase(),
+            cell: (context, b, look) => TableCells.title(
+              context,
+              b.billNumber,
+              chip: !b.hasAnyReturns
+                  ? null
+                  : TableCells.chip(
+                      context,
+                      b.returnStatus ? l.returnedLabel : l.partialReturn,
+                      b.returnStatus ? AppTheme.toneRose : AppTheme.toneAmber,
+                    ),
+              look: look,
+            ),
+            total: (context) =>
+                TableCells.text(context, l.total, weight: FontWeight.w700),
+          ),
+          AppTableColumn(
+            id: 'customer',
+            label: l.customer,
+            width: 150,
+            tightWidth: 100,
+            flex: 5,
+            sortKey: (b) => customer(b).toLowerCase(),
+            cell: (context, b, look) => TableCells.title(
+              context,
+              customer(b),
+              sub: b.customerContact,
+              look: look,
+            ),
+          ),
+          AppTableColumn(
+            id: 'items',
+            label: l.items,
+            width: 74,
+            tightWidth: 52,
+            isNumber: true,
+            sortKey: (b) => b.items.length,
+            cell: (context, b, _) => TableCells.hint(
+              '${b.totalQuantity} ${l.qtyLabel}',
+              Text('${b.items.length}', style: TableCells.style(context)),
+            ),
+          ),
+          AppTableColumn(
+            id: 'discount',
+            label: l.discount,
+            width: 100,
+            isNumber: true,
+            hiddenAtFirst: true,
+            sortKey: (b) => b.discountAmount,
+            cell: (context, b, _) => TableCells.money(
+              context,
+              b.discountAmount,
+              color: b.discountAmount > 0 ? null : AppColors.mutedText(context),
+            ),
+            total: (context) =>
+                TableCells.money(context, sum((b) => b.discountAmount)),
+          ),
+          AppTableColumn(
+            id: 'amount',
+            label: l.amount,
+            width: 118,
+            tightWidth: 96,
+            isNumber: true,
+            sortKey: (b) => b.finalAmount,
+            cell: (context, b, _) => TableCells.money(context, b.finalAmount),
+            total: (context) =>
+                TableCells.money(context, sum((b) => b.finalAmount)),
+          ),
+          AppTableColumn(
+            id: 'returned',
+            label: l.returnedLabel,
+            width: 104,
+            tightWidth: 84,
+            isNumber: true,
+            sortKey: (b) => b.totalReturnedAmount,
+            cell: (context, b, _) => TableCells.money(
+              context,
+              b.totalReturnedAmount,
+              color: b.totalReturnedAmount > 0
+                  ? AppTheme.toneRose
+                  : AppColors.mutedText(context),
+            ),
+            total: (context) =>
+                TableCells.money(context, sum((b) => b.totalReturnedAmount)),
+          ),
+          AppTableColumn(
+            id: 'net',
+            label: l.netSales,
+            width: 118,
+            tightWidth: 96,
+            isNumber: true,
+            canHide: false,
+            sortKey: net,
+            cell: (context, b, _) =>
+                TableCells.money(context, net(b), bold: true),
+            total: (context) =>
+                TableCells.money(context, _filteredSales, bold: true),
+          ),
+          TableCells.syncColumn(l, (b) => b.isSynced),
+          TableCells.actionsColumn(
+            l,
+            width: 84,
+            buttons: (context, b) => [
+              TableCells.action(
+                context,
+                icon: Icons.print_rounded,
+                tooltip: l.printBill,
+                onTap: () => _printBill(b),
+              ),
+              TableCells.action(
+                context,
+                icon: Icons.qr_code_2_rounded,
+                tooltip: l.viewQr,
+                onTap: () => showBillPaymentQrSheet(
+                  context: context,
+                  bill: b,
+                  shopRepository: _shopRepository,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

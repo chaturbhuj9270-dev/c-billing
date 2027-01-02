@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'product_filter_widget.dart';
@@ -19,6 +24,11 @@ class ProductListWidget extends StatelessWidget {
   final void Function(ProductEntity) onProductTap;
   final void Function(ProductEntity)? onProductLongPress;
 
+  /// Search and filters of the table on wide desktop windows.
+  final ValueChanged<String>? onSearchChanged;
+  final String searchHint;
+  final Widget? tableFilters;
+
   // Labels
   final String emptyTitle;
   final String emptySubtitle;
@@ -36,6 +46,9 @@ class ProductListWidget extends StatelessWidget {
     required this.onRefresh,
     required this.onProductTap,
     this.onProductLongPress,
+    this.onSearchChanged,
+    this.searchHint = '',
+    this.tableFilters,
     this.emptyTitle = 'No products yet',
     this.emptySubtitle = 'Add your first product to get started',
     this.noResultsTitle = 'No results found',
@@ -101,6 +114,8 @@ class ProductListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DesktopCanvas.wide(context)) return _buildTable(context);
+
     // Show shimmer while loading
     if (isLoading && products.isEmpty) {
       return _buildShimmerList();
@@ -175,6 +190,151 @@ class ProductListWidget extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget _buildTable(BuildContext context) {
+    final l = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    bool isOut(ProductEntity p) => p.currentStock <= 0;
+    bool isLow(ProductEntity p) => p.currentStock <= (p.minStockLevel ?? 5);
+
+    return AppDataTable<ProductEntity>(
+      id: 'product',
+      rows: _filteredAndSortedProducts,
+      rowId: (p) => p.id,
+      localizations: l,
+      sortedBy: switch (sortField) {
+        ProductSortField.name => 'name',
+        ProductSortField.stock => 'stock',
+        ProductSortField.price => 'sale',
+        ProductSortField.category => 'category',
+        ProductSortField.createdDate => 'added',
+      },
+      sortedAscending: sortAscending,
+      isLoading: isLoading && products.isEmpty,
+      emptyState: products.isEmpty
+          ? AppTableEmpty(
+              icon: Icons.inventory_2_outlined,
+              title: emptyTitle,
+              subtitle: emptySubtitle,
+            )
+          : AppTableEmpty(
+              icon: Icons.search_off_rounded,
+              title: noResultsTitle,
+              subtitle: noResultsSubtitle,
+            ),
+      filterKey: (searchQuery, selectedCategory),
+      searchQuery: searchQuery,
+      searchHint: searchHint,
+      onSearchChanged: onSearchChanged,
+      filters: tableFilters,
+      onRefresh: onRefresh,
+      onRowTap: onProductTap,
+      onRowMenu: onProductLongPress,
+      columns: [
+        AppTableColumn(
+          id: 'code',
+          label: l.stockCodeLabel,
+          width: 76,
+          sortKey: (p) => p.indexNo,
+          cell: (context, p, _) => TableCells.text(
+            context,
+            '#${p.indexNo}',
+            color: AppColors.secondaryText(context),
+          ),
+        ),
+        AppTableColumn(
+          id: 'name',
+          label: l.product,
+          width: 180,
+          flex: 6,
+          canHide: false,
+          sortKey: (p) => p.name.toLowerCase(),
+          cell: (context, p, look) =>
+              TableCells.title(context, p.name, look: look),
+        ),
+        AppTableColumn(
+          id: 'company',
+          label: l.company,
+          width: 120,
+          flex: 4,
+          sortKey: (p) => p.companyName.toLowerCase(),
+          cell: (context, p, _) => TableCells.text(context, p.companyName),
+        ),
+        AppTableColumn(
+          id: 'category',
+          label: l.category,
+          width: 112,
+          flex: 3,
+          sortKey: (p) => p.category.toLowerCase(),
+          cell: (context, p, _) => TableCells.text(context, p.category),
+        ),
+        AppTableColumn(
+          id: 'barcode',
+          label: l.barcode,
+          width: 140,
+          hiddenAtFirst: true,
+          sortKey: (p) => p.barcode ?? '',
+          cell: (context, p, _) => TableCells.text(context, p.barcode),
+        ),
+        AppTableColumn(
+          id: 'added',
+          label: l.tableAddedOn,
+          width: 112,
+          hiddenAtFirst: true,
+          descendingFirst: true,
+          sortKey: (p) => p.createdAt,
+          cell: (context, p, look) =>
+              TableCells.date(context, p.createdAt, look: look),
+        ),
+        AppTableColumn(
+          id: 'stock',
+          label: l.stock,
+          width: 104,
+          isNumber: true,
+          // What runs out is looked for first.
+          descendingFirst: false,
+          sortKey: (p) => p.currentStock,
+          cell: (context, p, _) => Text(
+            '${Qty.formatDisplay(p.currentStock)} ${p.unit ?? ''}'.trim(),
+            style: TableCells.style(context, weight: FontWeight.w700),
+          ),
+        ),
+        AppTableColumn(
+          id: 'status',
+          label: l.tableStatus,
+          width: 118,
+          gapBefore: 8,
+          sortKey: (p) => isOut(p)
+              ? 0
+              : isLow(p)
+              ? 1
+              : 2,
+          cell: (context, p, _) => isOut(p)
+              ? TableCells.chip(context, l.outOfStock, AppTheme.toneRose)
+              : isLow(p)
+              ? TableCells.chip(context, l.lowStock, AppTheme.toneAmber)
+              : TableCells.chip(context, l.inStock, AppTheme.teal400),
+        ),
+        AppTableColumn(
+          id: 'purchase',
+          label: l.purchasePrice,
+          width: 128,
+          isNumber: true,
+          sortKey: (p) => p.purchasePrice,
+          cell: (context, p, _) => TableCells.money(context, p.purchasePrice),
+        ),
+        AppTableColumn(
+          id: 'sale',
+          label: l.salesPrice,
+          width: 118,
+          isNumber: true,
+          sortKey: (p) => p.salesPrice,
+          cell: (context, p, _) =>
+              TableCells.money(context, p.salesPrice, bold: true),
+        ),
+        TableCells.syncColumn(l, (p) => p.syncStatus == SyncStatus.synced),
+      ],
     );
   }
 

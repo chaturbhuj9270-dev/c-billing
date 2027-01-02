@@ -20718,4 +20718,100 @@ class AppLocalizations {
     HindiLocalization.pageOfPages(page, pages),
     MarathiLocalization.pageOfPages(page, pages),
   );
+
+  String get tableActions => _tokenText(
+    EnglishLocalization.tableActions,
+    HindiLocalization.tableActions,
+    MarathiLocalization.tableActions,
+  );
+
+  String get tableTitle => _tokenText(
+    EnglishLocalization.tableTitle,
+    HindiLocalization.tableTitle,
+    MarathiLocalization.tableTitle,
+  );
+
+  String get tableType => _tokenText(
+    EnglishLocalization.tableType,
+    HindiLocalization.tableType,
+    MarathiLocalization.tableType,
+  );
+
+  String get tableStatus => _tokenText(
+    EnglishLocalization.tableStatus,
+    HindiLocalization.tableStatus,
+    MarathiLocalization.tableStatus,
+  );
+
+  String get tableDue => _tokenText(
+    EnglishLocalization.tableDue,
+    HindiLocalization.tableDue,
+    MarathiLocalization.tableDue,
+  );
+
+  String get tableAdvance => _tokenText(
+    EnglishLocalization.tableAdvance,
+    HindiLocalization.tableAdvance,
+    MarathiLocalization.tableAdvance,
+  );
+
+  String get tableAddedOn => _tokenText(
+    EnglishLocalization.tableAddedOn,
+    HindiLocalization.tableAddedOn,
+    MarathiLocalization.tableAddedOn,
+  );
+
+  String showingRows(int shown, int total) => _tokenText(
+    EnglishLocalization.showingRows(shown, total),
+    HindiLocalization.showingRows(shown, total),
+    MarathiLocalization.showingRows(shown, total),
+  );
+
+  String get tableInactive => _tokenText(
+    EnglishLocalization.tableInactive,
+    HindiLocalization.tableInactive,
+    MarathiLocalization.tableInactive,
+  );
+
+  String get tablePay => _tokenText(
+    EnglishLocalization.tablePay,
+    HindiLocalization.tablePay,
+    MarathiLocalization.tablePay,
+  );
+
+  String get tableCollect => _tokenText(
+    EnglishLocalization.tableCollect,
+    HindiLocalization.tableCollect,
+    MarathiLocalization.tableCollect,
+  );
+
+  String get tableInvoice => _tokenText(
+    EnglishLocalization.tableInvoice,
+    HindiLocalization.tableInvoice,
+    MarathiLocalization.tableInvoice,
+  );
+
+  String get tableMore => _tokenText(
+    EnglishLocalization.tableMore,
+    HindiLocalization.tableMore,
+    MarathiLocalization.tableMore,
+  );
+
+  String get tableReason => _tokenText(
+    EnglishLocalization.tableReason,
+    HindiLocalization.tableReason,
+    MarathiLocalization.tableReason,
+  );
+
+  String get tableNumber => _tokenText(
+    EnglishLocalization.tableNumber,
+    HindiLocalization.tableNumber,
+    MarathiLocalization.tableNumber,
+  );
+
+  String get tablePaidTo => _tokenText(
+    EnglishLocalization.tablePaidTo,
+    HindiLocalization.tablePaidTo,
+    MarathiLocalization.tablePaidTo,
+  );
 }

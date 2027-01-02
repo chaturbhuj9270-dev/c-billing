@@ -67,6 +67,12 @@ class TourCatalog {
     'bill_columns',
     () => const BillReportSettingsPage(),
   );
+  /// Lists of the web and desktop app.
+  static const _tableTitle = TourText(
+    'The Table',
+    'तालिका',
+    'तक्ता',
+  );
   static final _purchaseSettings = TourPlace.settings(
     'purchase_settings',
     () => const OwnerSettingsGate(child: PurchaseSettingsPage()),
@@ -438,6 +444,17 @@ class TourCatalog {
         ],
       ),
       const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Press a heading to sort, for example Stock. Right-click a row for more. Columns hides what you do not need.',
+          'क्रम बदलने के लिए शीर्षक दबाएं, जैसे स्टॉक। और विकल्पों के लिए पंक्ति पर राइट-क्लिक करें। कॉलम से गैर-जरूरी चीजें छिपाएं।',
+          'क्रम बदलण्यासाठी शीर्षक दाबा, उदा. साठा. आणखी पर्यायांसाठी ओळीवर राइट-क्लिक करा. कॉलम मधून नको ते लपवा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('product-table-columns'))],
+      ),
+      const TourStep(
         Icons.touch_app_rounded,
         TourText('Open A Product', 'उत्पाद खोलें', 'उत्पादन उघडा'),
         TourText(
@@ -578,9 +595,9 @@ class TourCatalog {
         Icons.table_rows_rounded,
         TourText('The Purchase Table', 'खरीद की तालिका', 'खरेदीचा तक्ता'),
         TourText(
-          'Press a heading to sort. Press a row to see it, or right-click to edit or delete. Tick rows to add up their amount.',
-          'क्रम बदलने के लिए शीर्षक दबाएं। देखने के लिए पंक्ति दबाएं, बदलने या हटाने के लिए राइट-क्लिक करें। जोड़ देखने के लिए टिक करें।',
-          'क्रम बदलण्यासाठी शीर्षक दाबा. पाहण्यासाठी ओळ दाबा, बदलण्यासाठी किंवा हटवण्यासाठी राइट-क्लिक करा. बेरीज पाहण्यासाठी टिक करा.',
+          'Batch shows the number on the packet and its expiry. Press a heading to sort, a row to see it, or right-click to edit or delete. Tick rows to add them up.',
+          'बैच में पैकेट का नंबर और एक्सपायरी दिखती है। क्रम के लिए शीर्षक दबाएं, देखने के लिए पंक्ति, बदलने या हटाने के लिए राइट-क्लिक करें। जोड़ के लिए टिक करें।',
+          'बॅच मध्ये पाकिटावरील नंबर आणि एक्सपायरी दिसते. क्रमासाठी शीर्षक दाबा, पाहण्यासाठी ओळ, बदलण्यासाठी किंवा हटवण्यासाठी राइट-क्लिक करा. बेरजेसाठी टिक करा.',
         ),
         on: TourOn.desktop,
         spots: [TourSpot.key(ValueKey('purchase-sort-date'))],
@@ -803,6 +820,17 @@ class TourCatalog {
         spots: [
           TourSpot.text((t) => [t.searchProducts]),
         ],
+      ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'What is missing or expired is on top. Batch shows the oldest lot; +1 means one more. Press a row to see all.',
+          'जो खत्म या एक्सपायर है वह सबसे ऊपर है। बैच में सबसे पुराना माल दिखता है; +1 यानी एक और। सब देखने के लिए पंक्ति दबाएं।',
+          'जे संपले किंवा एक्सपायर झाले ते सर्वात वर आहे. बॅच मध्ये सर्वात जुना माल दिसतो; +1 म्हणजे आणखी एक. सर्व पाहण्यासाठी ओळ दाबा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('stock-sort-status'))],
       ),
       const TourStep(
         Icons.edit_note_rounded,
@@ -1206,6 +1234,17 @@ class TourCatalog {
         ],
       ),
       const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Amount is the bill. Returned is what came back. Net Sales is what is left. Tick bills to add them up.',
+          'रकम बिल की है। वापस किया गया माल अलग दिखता है। शुद्ध बिक्री वह है जो बचता है। जोड़ देखने के लिए बिल पर टिक करें।',
+          'रक्कम बिलाची आहे. परत आलेला माल वेगळा दिसतो. निव्वळ विक्री म्हणजे उरलेली रक्कम. बेरीज पाहण्यासाठी बिलांवर टिक करा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('invoice-sort-net'))],
+      ),
+      const TourStep(
         Icons.touch_app_rounded,
         TourText('Open A Bill', 'बिल खोलें', 'बिल उघडा'),
         TourText(
@@ -1316,6 +1355,17 @@ class TourCatalog {
         spots: [
           TourSpot.text((t) => [t.searchCustomers]),
         ],
+      ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Press Pending in the heading to see who owes the most. Right-click a row for more. Columns hides what you do not need.',
+          'सबसे ज्यादा बकाया किसका है यह देखने के लिए शीर्षक में बकाया दबाएं। और विकल्पों के लिए पंक्ति पर राइट-क्लिक करें।',
+          'सर्वात जास्त बाकी कोणाची ते पाहण्यासाठी शीर्षकातील बाकी दाबा. आणखी पर्यायांसाठी ओळीवर राइट-क्लिक करा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('customer-sort-pending'))],
       ),
       TourStep(
         Icons.account_balance_wallet_rounded,
@@ -1552,6 +1602,17 @@ class TourCatalog {
         ],
       ),
       const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'See total, advance and due of every order. The three dots at the end of a row have QR, share, cancel and delete.',
+          'हर ऑर्डर का कुल, अग्रिम और बाकी देखें। पंक्ति के अंत में तीन बिंदुओं में QR, शेयर, रद्द और हटाना है।',
+          'प्रत्येक ऑर्डरचे एकूण, आगाऊ आणि बाकी पाहा. ओळीच्या शेवटी तीन ठिपक्यांत QR, शेअर, रद्द आणि हटवणे आहे.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('order-sort-due'))],
+      ),
+      const TourStep(
         Icons.touch_app_rounded,
         TourText('Open An Order', 'ऑर्डर खोलें', 'ऑर्डर उघडा'),
         TourText(
@@ -1670,6 +1731,17 @@ class TourCatalog {
         spots: [
           TourSpot.text((t) => [t.searchQuotations]),
         ],
+      ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Press a heading to sort. Press a row to open it. Tick rows to add up their amount. Columns hides what you do not need.',
+          'क्रम बदलने के लिए शीर्षक दबाएं। खोलने के लिए पंक्ति दबाएं। जोड़ देखने के लिए टिक करें।',
+          'क्रम बदलण्यासाठी शीर्षक दाबा. उघडण्यासाठी ओळ दाबा. बेरीज पाहण्यासाठी टिक करा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('quotation-table-columns'))],
       ),
       TourStep(
         Icons.print_outlined,
@@ -1897,6 +1969,19 @@ class TourCatalog {
           TourSpot.text((t) => [t.returnHistory]),
         ],
       ),
+      TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        const TourText(
+          'Press a heading to sort the old returns. Press a row to see all goods that went back.',
+          'पुरानी वापसी का क्रम बदलने के लिए शीर्षक दबाएं। वापस गया सारा माल देखने के लिए पंक्ति दबाएं।',
+          'जुन्या परताव्यांचा क्रम बदलण्यासाठी शीर्षक दाबा. परत गेलेला सर्व माल पाहण्यासाठी ओळ दाबा.',
+        ),
+        on: TourOn.desktop,
+        spots: [
+          TourSpot.text((t) => [t.returnHistory]),
+        ],
+      ),
     ],
   );
 
@@ -1974,6 +2059,17 @@ class TourCatalog {
           TourSpot.text((t) => [t.searchSuppliers]),
         ],
       ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Press Pending payable in the heading to see whom you owe the most. Pay is on the row. Right-click a row for more.',
+          'किसे सबसे ज्यादा देना है यह देखने के लिए शीर्षक में बकाया दबाएं। भुगतान का बटन पंक्ति में है। और के लिए राइट-क्लिक करें।',
+          'कोणाला सर्वात जास्त द्यायचे ते पाहण्यासाठी शीर्षकातील बाकी दाबा. पैसे देण्याचे बटण ओळीत आहे. आणखीसाठी राइट-क्लिक करा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('supplier-sort-pending'))],
+      ),
     ],
   );
 
@@ -2035,6 +2131,17 @@ class TourCatalog {
         spots: [
           TourSpot.text((t) => [t.searchCompanies]),
         ],
+      ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Press a heading to sort. Press a row to change it, or right-click for more. Columns hides what you do not need.',
+          'क्रम बदलने के लिए शीर्षक दबाएं। बदलने के लिए पंक्ति दबाएं, और विकल्पों के लिए राइट-क्लिक करें।',
+          'क्रम बदलण्यासाठी शीर्षक दाबा. बदलण्यासाठी ओळ दाबा, आणखी पर्यायांसाठी राइट-क्लिक करा.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('company-table-columns'))],
       ),
     ],
   );
@@ -2107,6 +2214,17 @@ class TourCatalog {
         spots: [
           TourSpot.text((t) => [t.allCategories, 'All Categories']),
         ],
+      ),
+      const TourStep(
+        Icons.table_rows_rounded,
+        _tableTitle,
+        TourText(
+          'Press Amount in the heading to see the biggest cost first. Tick rows to add them up. Edit and delete are on the row.',
+          'सबसे बड़ा खर्च पहले देखने के लिए शीर्षक में रकम दबाएं। जोड़ देखने के लिए टिक करें। बदलना और हटाना पंक्ति में है।',
+          'सर्वात मोठा खर्च आधी पाहण्यासाठी शीर्षकातील रक्कम दाबा. बेरीज पाहण्यासाठी टिक करा. बदलणे आणि हटवणे ओळीत आहे.',
+        ),
+        on: TourOn.desktop,
+        spots: [TourSpot.key(ValueKey('expense-sort-amount'))],
       ),
       TourStep(
         Icons.picture_as_pdf_rounded,

@@ -374,7 +374,7 @@ Status: Implemented
 As a shop owner or employee with purchase access, I want to see my purchases in a table on a computer, so that I can compare many of them at once.
 
 Acceptance criteria:
-- Success: Given the Purchase page on web, macOS or Windows in a window at least 980 wide, when it opens, then the purchases are rows of a table with the columns tick box, Date, Product, Company, Supplier, Quantity, Rate, Amount and Sync.
+- Success: Given the Purchase page on web, macOS or Windows in a window at least 980 wide, when it opens, then the purchases are rows of a table with the columns tick box, Date, Product, Batch, Company, Supplier, Quantity, Rate, Amount and Sync.
 - Success (total): Given the table has purchases, then its last row "Total" shows the quantity and the amount of all purchases that match the filters and the search, not only of the open page.
 - Success (pages): Given more than 50 purchases match, when I press the arrows at the bottom right, then the next or previous 50 are shown. "Showing X of Y purchases" and "Page X of Y" say where I am.
 - Success (narrower window): Given a window narrower than 980, or a phone, then the purchases are cards under day headings with the number and total of each day. The table has no day headings.
@@ -389,17 +389,18 @@ Business rules:
 - The quantity is the one that was bought. Returned goods do not lower it, nor the amount.
 - The total quantity is "—" when there is more than one unit and at least one is a weight or volume, such as kg, gram, litre or ml. Other units are added together, also tablets and boxes. The tooltip shows the quantity for each unit.
 - A product with returned goods has "Partial Return" or "Fully Returned" by its name. The tooltip shows how much was returned and, for a partial return, how much is available.
+- Batch shows the batch number with the expiry below it, for example "Exp 06/27" for June 2027. Without a batch number it is "—", with the expiry below when there is one. The tooltip has both in one line. The column is there even when entering batch numbers is switched off in Purchase Settings.
 - Sync shows "Synced" or "Unsynced".
 - A missing company or supplier is "—". A long name is cut, and the tooltip shows it in full.
 - The date has the form 30 Dec 2026, with the time below it.
 - X in "Showing X of Y purchases" is the number of rows on the open page.
-- When the table does not fit, Sync has only its icon, with the word in the tooltip. When it still does not fit, the table scrolls sideways.
+- When the table does not fit, the columns become narrower and Sync has only its icon, with the word in the tooltip. When it still does not fit, the table scrolls sideways.
 - The table only shows. It changes no purchase, stock or ledger entry.
 - The expanded purchase view has the same table in a wide window.
 
-Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState.build`, `_buildDesktopTable`, `_buildList`, `_loadPurchasesFromLocal`), `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseDesktopTable`, `_PurchaseDesktopTableState._table`, `_rowCell`, `_total`, `_totalQuantity`, `_returnChip`, `_footer`, `_skeleton`), `lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart` (`PurchaseListWidget`, `_PurchaseListWidgetState._buildEmptyState`, `_dateHeader`, `PurchaseSummaryWidget.isWeightUnit`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.displayLineTotal`, `displayUnitPrice`, `sumDisplayLineTotals`), `lib/features/inventory_management/domain/utils/purchase_batch_return_math.dart` (`PurchaseBatchReturnMath.badge`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState.build`, `_buildDesktopTable`, `_buildList`, `_loadPurchasesFromLocal`), `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseDesktopTable.build`, `_totalQuantity`, `_returnChip`), `lib/common_widgets/app_data_table.dart` (`AppDataTable`, the same table as in the other lists, US-CORE-017), `lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart` (`PurchaseListWidget`, `_PurchaseListWidgetState._buildEmptyState`, `_dateHeader`, `PurchaseSummaryWidget.isWeightUnit`), `lib/features/inventory_management/domain/utils/purchase_totals_math.dart` (`PurchaseTotalsMath.displayLineTotal`, `displayUnitPrice`, `sumDisplayLineTotals`), `lib/features/inventory_management/domain/utils/purchase_batch_return_math.dart` (`PurchaseBatchReturnMath.badge`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`), `lib/common_widgets/app_data_table.dart` (`TableCells.batch`, `batchLine`), `lib/core/printing/pharmacy_print_columns.dart` (`PharmacyPrintColumns.formatExpiry`)
 
-Inventory IDs: INV-PURC-044, INV-PURC-045, INV-PURC-046, INV-PURC-047, INV-PURC-048, INV-PURC-049
+Inventory IDs: INV-PURC-044, INV-PURC-045, INV-PURC-046, INV-PURC-047, INV-PURC-048, INV-PURC-049, INV-PURC-060
 
 ### US-PURC-016: Sort the purchase table
 Status: Implemented
@@ -417,11 +418,12 @@ Acceptance criteria:
 Business rules:
 - The table starts with the newest purchase first.
 - Product, Company, Supplier and Sync start from A, and Sync with the unsynced purchases. Date, Quantity, Rate and Amount start with the newest or largest.
+- Batch starts with the purchases without a batch number, then short numbers before long ones, so 9 comes before 10. The expiry is not used.
 - Capital and small letters count as the same.
 - Purchases with an equal value keep the newest first. When the order by date is turned around, the oldest is first.
 - The order is not saved. It does not change the report.
 
-Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`_PurchaseDesktopTableState._sortBy`, `_sorted`, `_sortKey`, `_headCell`)
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseDesktopTable.build`), `lib/common_widgets/app_data_table.dart` (`_AppDataTableState._sortBy`, `_sorted`, `_headCell`)
 
 Inventory IDs: INV-PURC-050
 
@@ -445,7 +447,7 @@ Business rules:
 - The report adds "Search: <text>" to its filters.
 - Only the table has this field. When the window becomes narrower than 980, the search is not applied to the cards, the summary or the report. It is applied again when the window becomes wide.
 
-Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`searchPurchases`, `_PurchaseDesktopTableState._searchField`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._activeSearch`, `_searchedPurchases`, `_filteredPurchases`, `_buildFilterDescription`)
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`searchPurchases`), `lib/common_widgets/app_data_table.dart` (`_AppDataTableState._searchField`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._activeSearch`, `_searchedPurchases`, `_filteredPurchases`, `_buildFilterDescription`)
 
 Inventory IDs: INV-PURC-051, INV-PURC-052
 
@@ -495,7 +497,7 @@ Business rules:
 - Ticked rows that the filters or the search hide are not counted. They are ticked again when they come back.
 - Ticks are not saved.
 
-Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`_PurchaseDesktopTableState._head`, `_row`, `_checkbox`, `_footer`)
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseDesktopTable._amount`), `lib/common_widgets/app_data_table.dart` (`_AppDataTableState._head`, `_row`, `_checkbox`, `_footer`)
 
 Inventory IDs: INV-PURC-055, INV-PURC-056
 
@@ -515,11 +517,11 @@ Acceptance criteria:
 
 Business rules:
 - At first the rows are normal and all columns are shown.
-- In small rows the time is only in the tooltip of the date, and the word for returned goods is beside the product name instead of below it.
+- In small rows the time is only in the tooltip of the date, the expiry only in the tooltip of the batch, and the word for returned goods is beside the product name instead of below it.
 - The choice is saved on the device only, for everyone who uses it.
 - It does not change the columns of the report. These are in the Report Settings (US-PURC-001).
 
-Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseColumn.canHide`, `_PurchaseDesktopTableState._toolbar`, `_columnsMenu`, `_loadLayout`, `_saveLayout`, `_rowCell`)
+Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`PurchaseDesktopTable.build`), `lib/common_widgets/app_data_table.dart` (`AppTableColumn.canHide`, `_AppDataTableState._toolbar`, `_columnsMenu`, `_loadLayout`, `_saveLayout`)
 
 Inventory IDs: INV-PURC-057, INV-PURC-058
 
@@ -539,6 +541,6 @@ Acceptance criteria:
 Business rules:
 - The details, Edit and Delete are the same as from the cards. They are not described yet, except in US-PURC-007 and US-PURC-010.
 
-Source: `lib/features/inventory_management/presentation/widgets/purchase_desktop_table.dart` (`_PurchaseDesktopTableState._row`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._showPurchaseDetails`, `_showPurchaseContextMenu`)
+Source: `lib/common_widgets/app_data_table.dart` (`_AppDataTableState._row`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState._showPurchaseDetails`, `_showPurchaseContextMenu`)
 
 Inventory IDs: INV-PURC-059

@@ -1,6 +1,6 @@
 # Quotation (QUOT)
 
-Coverage: partial. Only choosing the unit of a product with nested units, and what kind of content a new or older quotation can have, are described here. The rest of creating and editing, listing, printing and converting quotations, and the quotation settings, are not written yet.
+Coverage: partial. Only choosing the unit of a product with nested units, what kind of content a new or older quotation can have, and the quotation table on web and desktop are described here. The rest of creating and editing, the cards of the list, printing and converting quotations, and the quotation settings, are not written yet.
 
 ### US-QUOT-001: Quote a product in any of its units
 Status: Implemented
@@ -91,3 +91,30 @@ Business rules:
 Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._save`), `lib/features/quotation/offline/controllers/quotation_offline_controller.dart` (`updateQuotation`)
 
 Inventory IDs: INV-QUOT-007
+
+### US-QUOT-005: See my quotations in a table on a computer
+Status: Implemented
+
+As a shop owner or employee with quotations access, I want my quotations in a table on a computer, so that I find an offer and its amount quickly.
+
+The rules of every table (sorting, pages, ticking, Compact, Columns) are in US-CORE-017 to US-CORE-020.
+
+Acceptance criteria:
+- Success: Given the Quotations page in a wide window, when it opens, then each quotation is a row with Delivery Date, Number, Title, Customer with the phone number below, Type, Amount and Actions. The one made last is first.
+- Success (total): Given the table, then the total of Amount is for all quotations that match the search.
+- Success (search): Given a text in the search, then quotations stay with it in the title, customer name, number or phone number.
+- Success (print): Given a row, when I press its print button, then the preview of the quotation opens. The button shows a progress circle until then.
+- Success (open): Given a row, when I press it, then the quotation opens.
+- Validation: Given a preview is being made, when I press print on another row, then nothing happens.
+- Errors: None in code for the table.
+- Empty states: Given no quotations, then "No quotations found" is shown. Given none matches, then "No results found" and "Try a different search" are shown.
+- Permissions: Same as the quotation page.
+
+Business rules:
+- Type is Products, Services or Products + Services (US-QUOT-003).
+- There are no filters, no column Sync and no menu on a right-click. Above the table it says that quotations stay offline and do not change stock or ledger.
+- Title, Amount and Actions cannot be hidden.
+
+Source: `lib/features/quotation/presentation/pages/quotation_list_page.dart` (`_QuotationListPageState._buildTable`, `_visibleQuotations`, `_printQuotation`, `_typeLabel`), `lib/features/quotation/offline/controllers/quotation_offline_controller.dart` (`watchAllQuotations`)
+
+Inventory IDs: INV-QUOT-008, INV-QUOT-009, INV-QUOT-010

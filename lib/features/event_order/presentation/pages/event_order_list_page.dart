@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:c_billing/core/utils/app_text_case.dart';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_data_table.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
@@ -170,18 +171,15 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 ),
               Expanded(
                 child: Builder(
-                  builder: (context) => PullToRefresh(
-                    onRefresh: () async {
-                      await PullToRefresh.syncAndReload(
-                        entities: liveRefreshEntities,
-                        reload: () async {
-                          if (!mounted) return;
-                          await context.read<EventOrderCubit>().loadEventOrders(
-                            searchQuery: _searchQuery,
-                          );
-                        },
-                      );
-                    },
+                  builder: (context) => DesktopCanvas.wide(context)
+                      ? Column(
+                          children: [
+                            _buildStatsSection(),
+                            Expanded(child: _buildOrdersTable()),
+                          ],
+                        )
+                      : PullToRefresh(
+                    onRefresh: () => _refresh(context),
                     child: CustomScrollView(
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
@@ -204,6 +202,16 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       ),
     );
   }
+
+  Future<void> _refresh(BuildContext context) => PullToRefresh.syncAndReload(
+    entities: liveRefreshEntities,
+    reload: () async {
+      if (!context.mounted) return;
+      await context.read<EventOrderCubit>().loadEventOrders(
+        searchQuery: _searchQuery,
+      );
+    },
+  );
 
   Widget _buildPremiumAppBar(BuildContext context) {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
@@ -690,6 +698,252 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     );
   }
 
+  /// Order list of wide desktop windows. The totals are the sums of the orders
+  /// shown, as in the order report.
+  Widget _buildOrdersTable() {
+    final l = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    return BlocBuilder<EventOrderCubit, EventOrderState>(
+      builder: (context, state) {
+        if (state is EventOrderError) return _buildErrorState(context);
+        final orders = state is EventOrderLoaded
+            ? _visibleOrders(state.orders)
+            : const <EventOrder>[];
+        double sum(double Function(EventOrder o) of) =>
+            orders.fold(0.0, (total, o) => total + of(o));
+        AppTableColumn<EventOrder> money(
+          String id,
+          String label,
+          double Function(EventOrder o) of, {
+          Color? Function(EventOrder o)? color,
+          bool canHide = true,
+        }) => AppTableColumn(
+          id: id,
+          label: label,
+          width: 108,
+          tightWidth: 94,
+          isNumber: true,
+          canHide: canHide,
+          sortKey: of,
+          cell: (context, o, _) => TableCells.money(
+            context,
+            of(o),
+            bold: true,
+            color: color?.call(o),
+          ),
+          total: (context) => TableCells.money(context, sum(of), bold: true),
+        );
+
+        final side = widget.isEmbedded ? 24.0 : 16.0;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(side, 10, side, 16),
+          child: AppDataTable<EventOrder>(
+            id: 'order',
+            rows: orders,
+            rowId: (o) => o.id,
+            localizations: l,
+            amountOf: (o) => o.totalAmount,
+            // The search reads the orders again. The table stays, so the
+            // search field keeps the cursor.
+            isLoading: state is! EventOrderLoaded,
+            emptyState: AppTableEmpty(
+              icon: Icons.shopping_bag_outlined,
+              title: l.noOrdersFound,
+              subtitle: l.tapToCreateFirstOrder,
+            ),
+            filterKey: (
+              _searchQuery,
+              _selectedStatus,
+              _selectedDateFilter,
+              _customStartDate,
+              _customEndDate,
+            ),
+            searchQuery: _searchQuery,
+            searchHint: l.searchEventsOrOrders,
+            onSearchChanged: (value) {
+              _searchController.text = value;
+              setState(() => _searchQuery = value);
+              context.read<EventOrderCubit>().loadEventOrders(
+                searchQuery: value,
+              );
+            },
+            filtersBelow: true,
+            filters: AppTableSegments(
+              options: [
+                (DateFilter.all, l.all),
+                (DateFilter.thisWeek, 'This Week'),
+                (DateFilter.nextWeek, 'Next Week'),
+                (DateFilter.today, 'Today'),
+                (DateFilter.thisMonth, 'This Month'),
+                (DateFilter.nextMonth, 'Next Month'),
+                (DateFilter.thisYear, 'This Year'),
+                (DateFilter.passed, 'Passed'),
+                (DateFilter.custom, _customDateLabel),
+              ],
+              selected: _selectedDateFilter,
+              onSelected: _onDateFilterChanged,
+            ),
+            onRefresh: () => _refresh(context),
+            onRowTap: (o) => _navigateToEdit(context, o),
+            columns: [
+              AppTableColumn(
+                id: 'date',
+                label: l.eventOrderDate,
+                width: 120,
+                tightWidth: 104,
+                descendingFirst: true,
+                sortKey: (o) => o.eventDate,
+                cell: (context, o, look) =>
+                    TableCells.date(context, o.eventDate, look: look),
+              ),
+              AppTableColumn(
+                id: 'name',
+                label: l.order,
+                width: 150,
+                tightWidth: 120,
+                flex: 5,
+                canHide: false,
+                sortKey: (o) => o.orderName.toLowerCase(),
+                cell: (context, o, look) => TableCells.title(
+                  context,
+                  o.orderName,
+                  sub: [
+                    if (o.subEvents.isNotEmpty)
+                      '${o.subEvents.length} scheduled',
+                    if (o.items.isNotEmpty) '${o.items.length} ${l.items}',
+                  ].join(' · '),
+                  look: look,
+                ),
+                total: (context) =>
+                    TableCells.text(context, l.total, weight: FontWeight.w700),
+              ),
+              AppTableColumn(
+                id: 'customer',
+                label: l.customer,
+                width: 130,
+                tightWidth: 110,
+                flex: 4,
+                sortKey: (o) => o.customerName.toLowerCase(),
+                cell: (context, o, look) => TableCells.title(
+                  context,
+                  o.customerName,
+                  sub: o.customerContact,
+                  look: look,
+                ),
+              ),
+              AppTableColumn(
+                id: 'status',
+                label: l.tableStatus,
+                width: 124,
+                tightWidth: 104,
+                sortKey: (o) => o.status.index,
+                cell: (context, o, _) {
+                  final reason = o.cancellationReason?.trim() ?? '';
+                  return TableCells.chip(
+                    context,
+                    o.status.displayName,
+                    _getStatusInfo(o.status)['color'] as Color,
+                    message: o.isCancelled && reason.isNotEmpty
+                        ? '${l.cancellationReasonLabel}: $reason'
+                        : null,
+                  );
+                },
+              ),
+              money('total', l.total, (o) => o.totalAmount, canHide: false),
+              money('advance', l.tableAdvance, (o) => o.advanceAmount),
+              money(
+                'due',
+                l.tableDue,
+                (o) => o.remainingAmount,
+                canHide: false,
+                // Nothing is collected for a cancelled order.
+                color: (o) => o.remainingAmount > 0 && !o.isCancelled
+                    ? AppTheme.toneRose
+                    : AppColors.mutedText(context),
+              ),
+              TableCells.syncColumn(l, (o) => o.isSynced),
+              TableCells.actionsColumn(
+                l,
+                width: 118,
+                buttons: (_, o) => _orderButtons(context, l, o),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// The buttons used most. The others, also cancel and delete, are in the
+  /// menu, so they are not pressed by mistake.
+  List<Widget> _orderButtons(
+    BuildContext context,
+    AppLocalizations l,
+    EventOrder order,
+  ) {
+    final busy = _processingOrderId == order.id;
+    return [
+      TableCells.action(
+        context,
+        icon: Icons.receipt_long_rounded,
+        tooltip: l.tableInvoice,
+        busy: busy,
+        onTap: () => _showInvoicePreview(context, order),
+      ),
+      TableCells.action(
+        context,
+        icon: Icons.print_rounded,
+        tooltip: l.printOrder,
+        busy: busy,
+        onTap: () => _printOrder(context, order),
+      ),
+      MenuAnchor(
+        menuChildren: [
+          for (final (icon, label, color, onTap) in [
+            (
+              Icons.qr_code_2_rounded,
+              l.viewQr,
+              null,
+              () => showEventOrderPaymentQrSheet(
+                context: context,
+                order: order,
+              ),
+            ),
+            (
+              Icons.share_rounded,
+              l.share,
+              null,
+              () => _shareOrder(context, order),
+            ),
+            if (EventOrderCancelMath.canCancel(order.status))
+              (
+                Icons.cancel_outlined,
+                l.cancelOrder,
+                null,
+                () => _confirmCancel(context, order),
+              ),
+            (
+              Icons.delete_outline_rounded,
+              l.delete,
+              AppTheme.red,
+              () => _confirmDelete(context, order),
+            ),
+          ])
+            MenuItemButton(
+              leadingIcon: Icon(icon, size: 17, color: color),
+              onPressed: busy ? null : () => onTap(),
+              child: Text(label, style: TableCells.style(context, color: color)),
+            ),
+        ],
+        builder: (context, menu, _) => TableCells.action(
+          context,
+          icon: Icons.more_vert_rounded,
+          tooltip: l.tableMore,
+          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
+      ),
+    ];
+  }
+
   Widget _buildEmptyState() {
     return Center(
       child: Column(
@@ -1170,6 +1424,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     return MoneyFormat.amount(amount);
   }
 
+  String get _customDateLabel =>
+      _selectedDateFilter == DateFilter.custom && _customStartDate != null
+      ? '${DateFormat('dd/MM').format(_customStartDate!)} - ${DateFormat('dd/MM').format(_customEndDate ?? _customStartDate!)}'
+      : 'Custom';
+
   // Build date filter chips row
   Widget _buildDateFilterChips() {
     return AppHorizontalChipStrip(
@@ -1224,11 +1483,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           ),
           const SizedBox(width: 8),
           _buildDateFilterChip(
-            label:
-                _selectedDateFilter == DateFilter.custom &&
-                    _customStartDate != null
-                ? '${DateFormat('dd/MM').format(_customStartDate!)} - ${DateFormat('dd/MM').format(_customEndDate ?? _customStartDate!)}'
-                : 'Custom',
+            label: _customDateLabel,
             filter: DateFilter.custom,
             icon: Icons.date_range_rounded,
           ),

@@ -1,5 +1,29 @@
 # Changelog
 
+## 2027-01-02 (UPDATE, batch in the purchase and stock tables)
+
+- Reason: the user wanted to see the batch in both tables. The purchase table has a column with the batch number and expiry. The stock table has one with the oldest batch and the number of others. The opened batches in Stock show number and expiry too, also on phones. The app tour explains it. Amounts, stock, the ledger and the search are unchanged.
+- Added: none
+- Updated: US-PURC-015, US-PURC-016, US-PURC-020, US-STOCK-002, US-STOCK-003, US-TOUR-002, US-TOUR-008
+- Removed: none
+- Questions: none
+
+## 2027-01-02 (UPDATE, corrections after the tables)
+
+- Reason: mistakes found while writing the stories of the tables were corrected in the app. The menu "Columns" has no line without a name. The bill list and its report sort by the final amount, on phones too. The figures above the company list use the same search as the list, on all devices. The expense table says "No results found" when a search, a category, or a period other than All and This Month finds nothing. The stock table shows that stock expired. In the invoice table, Custom shows dates only while they are applied.
+- Added: none
+- Updated: US-CORE-020, US-BILL-007, US-BILL-048, US-COMP-001, US-EXPN-001, US-STOCK-002
+- Removed: none
+- Questions: Q-135, Q-136, Q-137, Q-139, Q-140 resolved; Q-142 partly resolved (phones still show the dates)
+
+## 2027-01-02 (UPDATE, tables for all lists on web and desktop)
+
+- Reason: the user wanted the table of the purchases on all product, supplier and sales pages of the web and desktop app. Products, stock, suppliers, companies, customers, invoices, quotations, orders, expenses and the return history are now tables in wide windows. They share one table, described once in Shared parts of the app. Phones and narrower windows keep the cards. The figures above the supplier list now follow the same search as the list, on all devices. The app tour has a step "The Table" in ten tours. Saved data and the ledger are unchanged.
+- Added: US-CORE-017, US-CORE-018, US-CORE-019, US-CORE-020, US-PROD-004, US-STOCK-002, US-STOCK-003, US-SUPP-005, US-COMP-001, US-CUST-013, US-CUST-014, US-BILL-048, US-QUOT-005, US-EVNT-015, US-EXPN-001, US-PRET-002
+- Updated: US-SUPP-004, US-EVNT-004, US-BILL-007, US-BILL-046, US-TOUR-002, US-TOUR-008; only the source paths of US-PURC-015, US-PURC-016, US-PURC-017, US-PURC-019, US-PURC-020, US-PURC-021
+- Removed: none
+- Questions: Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142 added; Q-114 extended
+
 ## 2027-01-02 (UPDATE, purchase table on web and desktop)
 
 - Reason: the user wanted a better purchase list on the computer, as a table. In wide windows on web, macOS and Windows the purchases are now a table with sorting, search, pages, a total row, tick boxes, and a choice of columns and row height. The report follows the search. Phones and narrower windows keep the cards. The filters, which had no story yet, are now described. The app tour has three new steps. Saved data, amounts and the ledger are unchanged.
